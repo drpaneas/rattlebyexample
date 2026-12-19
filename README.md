@@ -59,6 +59,10 @@ unzip -q site/rattle-examples.zip
 python3 -u examples/check.py --include-upstream content/systems.json
 ```
 
+## Contributing
+
+See the [contribution guide](CONTRIBUTING.md) to edit a lesson, check a proof or submit a pull request. Please [report security issues privately](SECURITY.md).
+
 ## Credits
 
 The tutorial format takes inspiration from [Go by Example](https://gobyexample.com/). Portions of the examples adapt the Rattle repository, copyright 2026 Anthropic PBC. See [the adaptation notes](licenses/README.txt), [notice](licenses/Rattle-NOTICE.txt) and [Apache License 2.0](licenses/Rattle-Apache-2.0.txt).
