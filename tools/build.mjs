@@ -4,7 +4,7 @@ import { resolve, relative, join, dirname } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
-import { examples, lessons, projectFiles, revision } from './catalog.mjs'
+import { examples, lessons, projectFiles, revision, upstream } from './catalog.mjs'
 import { landscape, logo } from './scene.mjs'
 import { home, setup, lesson } from './views.mjs'
 
@@ -67,7 +67,9 @@ local_path_override(
       join(dir, 'README.txt'),
       `Rattle by Example
 
-Unzip beside the Rattle repository at revision ${revision}.
+Unzip beside a checkout of Anthropic's Rattle at this revision.
+${upstream}/tree/${revision}
+
 The compiler must already be built on x86-64 Linux. Adjust MODULE.bazel if
 the checkout is elsewhere. Run the commands below from this directory.
 Each binary has an expected.txt. Libraries have proofs and no executable.

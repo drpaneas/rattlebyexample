@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync } from 'node
 import { join } from 'node:path'
 import { tmpdir, homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
-import { examples, lessons, projectFiles } from './catalog.mjs'
+import { examples, lessons, projectFiles, revision, upstream } from './catalog.mjs'
 
 const read = (file) => readFileSync(file, 'utf8')
 const page = (slug) => read('site/' + slug + '.html')
@@ -69,11 +69,30 @@ test('syntax highlighting preserves every line of Rattle and AnTT', () => {
   }
 })
 
+test('the setup guide, lesson sources and workflows use the official Rattle pin', () => {
+  assert.equal(upstream, 'https://github.com/anthropics/rattle')
+  assert.match(revision, /^[a-f0-9]{40}$/)
+  const tree = `${upstream}/tree/${revision}`
+  assert(read('README.md').includes(tree))
+  assert(page('setup').includes(`href="${tree}"`))
+  for (const slug of ['setup', ...lessons.map((l) => l.slug)]) {
+    const html = page(slug)
+    for (const [, path] of html.matchAll(/data-source="([^"]+)"/g))
+      assert(html.includes(`href="${upstream}/blob/${revision}/${path}"`), path)
+  }
+  for (const name of ['pages', 'examples']) {
+    const workflow = read(`.github/workflows/${name}.yml`)
+    assert(workflow.includes('repository: anthropics/rattle'), name)
+    assert(workflow.includes('ref: ${{ steps.rattle.outputs.revision }}'), name)
+  }
+})
+
 test('archive contains complete crates, proof files and expected output', () => {
   const temp = mkdtempSync(join(tmpdir(), 'example-check-'))
   try {
     execFileSync('unzip', ['-q', 'site/rattle-examples.zip', '-d', temp])
     const dir = join(temp, 'examples')
+    assert(read(join(dir, 'README.txt')).includes(`${upstream}/tree/${revision}`))
     assert.equal(read(join(dir, 'note.txt')), 'hello\n')
     assert(read(join(dir, 'MODULE.bazel')).includes('path = "../rattle/rattle"'))
     for (const item of lessons.filter((l) => l.excerpt)) assert(!existsSync(join(dir, item.slug)))
