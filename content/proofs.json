@@ -47,9 +47,10 @@
     ],
     "outcome": {
       "label": "Walkthrough",
-      "text": "Call        Caller proves    Caller learns on return\nnext(254)   254 < 255        result ≡ 254 + 1 ≡ 255\nnext(255)   255 < 255 fails  call rejected"
+      "text": "next(254)   254 < 255   → returns 255\nnext(255)   255 < 255 fails → rejected"
     },
     "try": "Change the argument to `253`. Which function now promises the wrong result? Fix its postcondition.",
+    "answer": "`next(253)` is allowed and returns 254. The broken promise belongs to `last_step`. Change its clause to `ensures { result ≡ 254 }` and leave `next` unchanged.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/tests/prover/tactics/src/lib.rt",
@@ -89,6 +90,7 @@
       "text": "predecessor(7) → 6\npredecessor(1) → 0\npredecessor(0) → 0"
     },
     "try": "Replace the body with `n - 1`. Use the zero case to explain why the same expression is valid in the contract but unsafe in the body.",
+    "answer": "At zero, natural-number subtraction in the contract gives `0 - 1 ≡ 0`. In the body, subtracting 1 from `0u32` would underflow. The branch handles that input before the machine subtraction.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/compiler/proving/proof-terms/tests/examples/scalars/src/lib.rt",
@@ -128,6 +130,7 @@
       "text": "let mut n = 8;\nbump(&mut n);   old = 8, new = 9\nread(&n)        now = 9 → returns 9"
     },
     "try": "Write a `reset` function that accepts even 255 and guarantees `count.new ≡ 0`. Which precondition can you drop?",
+    "answer": "Drop `requires { count.old < 255 }`. The function `pub fn reset(count: &mut u8) ensures { count.new ≡ 0 } { *count = 0; }` overwrites the byte regardless of its previous value.",
     "refs": [
       "rattle/docs/REFERENCE.md",
       "rattle/tests/programs/by_hand/clauses/src/lib.rt",
@@ -167,6 +170,7 @@
       "text": "For n = 7        sum        ordered\n(3, 4) actual    3 + 4 = 7  3 ≤ 4\n(4, 3)           4 + 3 = 7  fails\n(2, 5)           2 + 5 = 7  2 ≤ 5"
     },
     "try": "Add a third clause named `balanced` that rules out `(2, 5)` by bounding the second share by the first plus one.",
+    "answer": "Add `ensures balanced { result.1 ≤ result.0 + 1 }`. For `(2, 5)` this would require `5 ≤ 3`. For `(3, 4)` it requires `4 ≤ 4`, which holds.",
     "refs": [
       "rattle/tests/programs/by_hand/clauses/src/lib.rt",
       "rattle/tests/programs/by_hand/clauses/proofs/Lib.antt",
@@ -220,6 +224,7 @@
       "text": "Given       count < 255\nTo prove    count + 1 < 256\nWorst case  254 + 1 = 255 < 256"
     },
     "try": "Replace `omega` with `?` and find the bound on `count` in the diagnostic. Restore `omega`, then change `< 255` to `≤ 255`. Can a stronger tactic close this goal?",
+    "answer": "No. The weaker precondition admits 255. Substituting it gives `256 < 256`, a false claim. Restore `count < 255` and run the full build again.",
     "refs": [
       "rattle/tests/prover/tactics/src/lib.rt",
       "rattle/tests/prover/tactics/proofs/Lib.antt",
@@ -270,9 +275,10 @@
     ],
     "outcome": {
       "label": "Walkthrough",
-      "text": "sum_of_halves(255, 255) → 127 + 127 → 254"
+      "text": "sum_of_halves(255, 255)\n  = 127 + 127\n  = 254"
     },
     "try": "Try `(3, 5)`. How does the result differ from adding the inputs first and then dividing by two? Does the local proof claim anything about that difference?",
+    "answer": "`3 / 2 + 5 / 2` gives `1 + 2 = 3`, while `(3 + 5) / 2` gives 4. Each separate division loses half a unit. The proof only establishes that the final sum fits in one byte.",
     "refs": [
       "rattle/compiler/proving/proof-terms/tests/examples/claims/src/lib.rt",
       "rattle/compiler/proving/proof-terms/tests/examples/claims/proofs/Lib.antt",
@@ -313,9 +319,10 @@
     ],
     "outcome": {
       "label": "Walkthrough",
-      "text": "Test            Build checks       Runner checks\nkeeps_zero      0 is even, r ≡ 0   returns 0\nhalves_eight    8 is even          4 == 4"
+      "text": "Test          Build checks     Run\nkeeps_zero    0 even, r ≡ 0    exit 0\nhalves_eight  8 even           4 == 4"
     },
     "try": "Change the expected 4 to 5 and run the test. Then restore 4 and change the input to 7. Which mistake can the precondition catch before execution?",
+    "answer": "`half(7)` violates the precondition because 7 is odd. The build rejects that call. `half(8)` is allowed and returns 4. Comparing it with 5 makes the assertion fail when the test runs.",
     "refs": [
       "rattle/tests/runner/README.md",
       "rattle/tests/runner/halves/src/lib.rt",
@@ -368,9 +375,10 @@
     ],
     "outcome": {
       "label": "Walkthrough",
-      "text": "twice 127 ≡ 254\ntwice 128 ≡ 256, outside the range of u8"
+      "text": "twice 127 ≡ 254   fits in a byte\ntwice 128 ≡ 256   exceeds 255"
     },
     "try": "Change the body to `count + count` and leave the specification alone. Then change it to `count + 1` and find an input that distinguishes the two.",
+    "answer": "Use `count = 0`. The specification and `count + count` both give 0, while `count + 1` gives 1. Testing only `count = 1` would miss the mistake because both versions give 2.",
     "refs": [
       "rattle/docs/REFERENCE.md",
       "rattle/tests/prover/tactics/src/lib.rt",
@@ -439,6 +447,7 @@
       "text": "max(2, 5) → 5  (first branch)\nmax(5, 2) → 5  (second branch)\nmax(5, 5) → 5  (second branch)"
     },
     "try": "Return `x` from the first branch. Which of the three calls exposes the error, and which proof arm loses its justification?",
+    "answer": "`max(2, 5)` would return 2. In the `inl` arm, `x < y` makes the specification choose `y`, so returning `x` cannot satisfy the equation. The other two calls take the unchanged branch.",
     "refs": [
       "rattle/tests/programs/separate/a/src/lib.rt",
       "rattle/tests/programs/separate/a/specs/Lib.antt",
@@ -483,6 +492,7 @@
       "text": "Invariant     0 % 2 ≡ 0\nPostcondition 0 ≡ 0"
     },
     "try": "Change the stored number to 2, then to 3, keeping the postcondition fixed. Which of the two obligations fails in each case?",
+    "answer": "With 2, the invariant holds but the postcondition would require `2 ≡ 0`. With 3, both claims fail. The number is odd and its model is also different from zero.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/docs/REFERENCE.md",
@@ -551,9 +561,10 @@
     ],
     "outcome": {
       "label": "Walkthrough",
-      "text": "Unread      count + hits left   count + unread length\n[6, 4, 8]       0 + 2 = 2           0 + 3 ≤ 3\n[4, 8]          1 + 1 = 2           1 + 2 ≤ 3\n[8]             1 + 1 = 2           1 + 1 ≤ 3\n[]              2 + 0 = 2           2 + 0 ≤ 3"
+      "text": "Unread     Count + hits   Count + unread\n[6, 4, 8]    0 + 2 = 2       0 + 3 ≤ 3\n[4, 8]       1 + 1 = 2       1 + 2 ≤ 3\n[8]          1 + 1 = 2       1 + 1 ≤ 3\n[]           2 + 0 = 2       2 + 0 ≤ 3"
     },
-    "try": "Count readings equal to the limit as well. Update both the Rattle test and the Boolean comparison in the specification, then trace the same three readings.",
+    "try": "Count readings equal to the limit as well. Update the Rattle condition and the Boolean comparison in the specification, then trace the same three readings.",
+    "answer": "Use `x >= limit` in Rattle. In the spec, import `leb` from `native.Bool` in place of `ltb` and use `leb limit x`. All three readings now qualify. The count plus hits left goes from `0 + 3` through `1 + 2` and `2 + 1` to `3 + 0`.",
     "refs": [
       "rattle/docs/REFERENCE.md",
       "rattle/compiler/proving/derivation/README.md",
@@ -563,7 +574,7 @@
   {
     "slug": "termination-measures",
     "title": "Termination measures",
-    "intro": "A loop invariant describes what stays true. To prove a `while` loop in a total function eventually stops, find a natural number that falls on every iteration.",
+    "intro": "What counts down when `index` counts up? On a slice of length 3, the first step takes `index` from 0 to 1 and leaves two steps to go. The number of steps left is our termination measure.",
     "files": [
       {
         "path": "src/lib.rt",
@@ -571,15 +582,15 @@
         "notes": [
           {
             "line": 2,
-            "text": "This small loop only advances a cursor. With no return value to specify, we can focus on the proof that it stops."
+            "text": "This loop only advances a cursor. It never reads the values, so `[6, 4, 8]` and `[0, 0, 0]` take the same number of steps."
           },
           {
             "line": 4,
-            "text": "The condition leaves at least one entry ahead of the cursor. It also guarantees room for the increment in `usize`."
+            "text": "The test asks whether any steps remain. An empty slice starts with `0 < 0`, so the loop never runs."
           },
           {
             "line": 5,
-            "text": "The index increases, but the distance to the end decreases. Use that distance as the measure."
+            "text": "With three items, the last pass takes `index` from 2 to 3. The next test fails. That makes three trips through the body and four checks of the condition."
           }
         ]
       },
@@ -593,11 +604,11 @@
           },
           {
             "line": 10,
-            "text": "Here `Unit {0}` is a proposition that always holds. The proof needs no extra relationship carried between turns."
+            "text": "An invariant says what stays true. Here `Unit {0}` always holds, even if the cursor never moves. We need a separate proof of progress."
           },
           {
             "line": 11,
-            "text": "A measure sees the referenced list directly as `now.items`. Subtracting the index gives the number of steps left."
+            "text": "A measure sees the list directly as `now.items`. Subtracting the index from its length gives a natural number. If that number falls on every pass, the loop must stop because it can’t fall below zero."
           }
         ]
       },
@@ -611,20 +622,21 @@
           },
           {
             "line": 9,
-            "text": "To rule out overflow, combine the loop test with the range of the length returned by `len`."
+            "text": "The test gives `index < items.len()`, so `index + 1` is at most the length. The length fits in a `usize`, and so does the incremented index."
           },
           {
             "line": 11,
-            "text": "For strict decrease, use the test, the contract of `len`, and the equation for the updated cursor. These are the facts passed to `omega`."
+            "text": "On the first pass, the goal is `3 - 1 < 3 - 0`. The tactic `omega` proves the general case using the loop test, the contract of `len` and the update to `index`."
           }
         ]
       }
     ],
     "outcome": {
       "label": "Walkthrough",
-      "text": "length = 3\nindex      0   1   2   3\nmeasure    3   2   1   0"
+      "text": "Index   Steps left   Test\n  0     3 - 0 = 3    0 < 3   run\n  1     3 - 1 = 2    1 < 3   run\n  2     3 - 2 = 1    2 < 3   run\n  3     3 - 3 = 0    3 < 3   stop"
     },
-    "try": "Replace the measure with `now.index`. Which proof field can no longer be filled, even though the Rattle loop still terminates?",
+    "try": "Trace the first step with `now.index` as the measure. Then restore the measure and change the step to `index += 0`. Which edit would make the loop run forever on three items?",
+    "answer": "Both edits fail `loop-index-smaller`. With `now.index`, the measure rises from 0 to 1 even though the loop still finishes. With a step of zero, the measure stays at 3 and the test stays true forever.",
     "refs": [
       "rattle/compiler/proving/proof-terms/tests/examples/scalars/ranges/src/lib.rt",
       "rattle/compiler/proving/proof-terms/tests/examples/scalars/ranges/proofs/Invariants.antt",
@@ -635,19 +647,23 @@
   {
     "slug": "recursive-proofs",
     "title": "Recursion and size",
-    "intro": "A total recursive function must make progress on every recursive call. In a countdown, the argument itself measures the work left.",
+    "intro": "Start with `down(3)`. Which call finishes first? Follow the arguments down to zero, then follow the answer back to the caller.",
     "files": [
       {
         "path": "src/lib.rt",
         "code": "#[total]\npub fn down(n: u8) -> u8\n    ensures { result ≡ 0 }\n{\n    if n == 0 { 0 } else { down(n - 1) }\n}",
         "notes": [
           {
+            "line": 1,
+            "text": "`#[total]` asks us to prove that the countdown ends without panicking. As with the loop, we can count how many steps are left."
+          },
+          {
             "line": 3,
-            "text": "The promised answer is the same for every input. The recursive branch can use this promise for a smaller call."
+            "text": "Every call promises to return zero. For example, `down(3)` returns exactly what `down(2)` gives it. The promise for `down(2)` therefore proves the result for `down(3)`."
           },
           {
             "line": 5,
-            "text": "Zero ends the recursion. In the other branch, the fact that `n` is positive both justifies subtraction and proves that the next argument is smaller."
+            "text": "The base case, `down(0)`, answers immediately. In the recursive case, `n` is positive, so subtracting one is safe and the next call has a smaller argument."
           }
         ]
       },
@@ -665,16 +681,17 @@
           },
           {
             "line": 4,
-            "text": "The identity function suffices. Every recursive step reduces the size by one, and natural numbers cannot decrease forever."
+            "text": "Why can we use the same function’s promise in its own proof? Each call relies only on a smaller one. With `down-size n = n`, the sizes fall from 3 to 2 to 1 to 0, where we can check the answer directly."
           }
         ]
       }
     ],
     "outcome": {
       "label": "Walkthrough",
-      "text": "down(3) → down(2) → down(1) → down(0) → 0\nSizes     3 → 2 → 1 → 0"
+      "text": "Arguments   3 → 2 → 1 → 0\nResults     0 ← 0 ← 0 ← 0\n\n4 calls, 3 recursive steps"
     },
-    "try": "Replace the recursive call with `down(n)`. The return value would still satisfy the postcondition if the call returned. Which part of `#[total]` prevents this change?",
+    "try": "Trace `down(1)` with two separate edits. First return 1 in the base case. Then restore 0 and replace `down(n - 1)` with `down(n)`. Which edit breaks the promised result? Which breaks termination?",
+    "answer": "The first version reaches `down(0)` and returns 1, violating `result ≡ 0`. The second calls `down(1)` again. Its size stays at 1, so it never reaches the base case.",
     "refs": [
       "rattle/tests/programs/levels/hidden/src/lib.rt",
       "rattle/tests/programs/levels/hidden/proofs/Invariants.antt",

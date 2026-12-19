@@ -33,6 +33,7 @@
   --sky: #f4f0ff;
   --horizon: #e0d4ff;
   --scene: url(scene.svg);
+  --valley: url(valley.svg);
   --mono: JetBrains, 'SFMono-Regular', Consolas, monospace;
   --code: #f8f7fd;
   --key: #8040cc;
@@ -63,6 +64,7 @@
   --sky: #251c3c;
   --horizon: #3b2b5b;
   --scene: url(night.svg);
+  --valley: url(valley-night.svg);
   --code: #211b31;
   --key: #c499ff;
   --string: #70e1b5;
@@ -562,11 +564,133 @@ p code {
   background: var(--hint);
   border-radius: 4px;
 }
+.walk,
 .listing,
 .after {
   display: grid;
   grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
   gap: clamp(32px, 4.1vw, 62px);
+}
+/* The drawings align with the sample code, and their captions with the notes. */
+.walk {
+  align-items: center;
+  margin-bottom: 32px;
+}
+.walk-pictures {
+  overflow: hidden;
+  background: var(--sky) var(--valley) center / cover no-repeat;
+  border-radius: 11px;
+  container-type: inline-size;
+}
+.walk-pictures svg {
+  display: block;
+  width: 100%;
+}
+.walk-pictures path {
+  shape-rendering: crispEdges;
+}
+.walk-pictures text {
+  fill: var(--title);
+  text-anchor: middle;
+  dominant-baseline: central;
+  font: 600 9px var(--mono);
+}
+.walk-pictures .index {
+  fill: var(--accent-deep);
+}
+.walk-pictures .large {
+  font-size: 13px;
+}
+.walk-pictures .value,
+.walk-pictures .station {
+  font-size: 12px;
+  fill: #291942;
+}
+.walk-pictures .screen {
+  fill: #a9ffe0;
+}
+.walk-pictures .station {
+  fill: #ffe49b;
+}
+.walk-pictures .pointer {
+  fill: var(--accent);
+}
+.crate {
+  --wood: #ffc268;
+  --shine: #fff9e6;
+  --shade: #b95d64;
+  --paper-label: #fff0c1;
+}
+.crate.mint {
+  --wood: #3addbd;
+  --shine: #ecffef;
+  --shade: #4098a6;
+  --paper-label: #a9ffe0;
+}
+.crate.muted {
+  --wood: #b4a6cd;
+  --shine: #e4ddf0;
+  --shade: #8576a6;
+  --paper-label: #e4ddf0;
+  opacity: .8;
+}
+.walk-notes {
+  display: grid;
+}
+/* Reserve space for the longest step so the controls stay under the pointer. */
+.walk-notes > div {
+  grid-area: 1 / 1;
+}
+.walk-notes [aria-hidden] {
+  visibility: hidden;
+}
+.walk-notes code {
+  white-space: nowrap;
+}
+.walk-controls,
+.walk-controls button {
+  display: flex;
+  align-items: center;
+}
+.walk-controls {
+  gap: 16px;
+  margin-top: 16px;
+  color: var(--body);
+  font-size: 14px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+.walk-controls button {
+  height: 40px;
+  justify-content: center;
+  border-radius: 8px;
+  font-weight: 650;
+  gap: 7px;
+}
+.walk-back {
+  width: 40px;
+  background: var(--soft);
+  color: var(--accent);
+}
+.walk-back:disabled {
+  cursor: default;
+  opacity: .48;
+}
+.walk-next {
+  width: 119px;
+  background: var(--accent);
+  color: var(--paper);
+}
+.walk-next:hover {
+  background: var(--accent-deep);
+}
+.walk-back:enabled:hover {
+  background: var(--lit);
+}
+@container (max-width: 430px) {
+  .walk-pictures text:not(.value, .large, .station) {
+    font-size: 10.5px;
+  }
 }
 .listing {
   align-items: start;
@@ -879,6 +1003,7 @@ article summary {
     font-size: 15px;
     gap: 12px;
   }
+  .walk,
   .listing,
   .after {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
@@ -922,6 +1047,7 @@ article summary {
   .chapter li a {
     font-size: 16px;
   }
+  .walk,
   .listing,
   .after {
     grid-template-columns: minmax(0, 1fr);
@@ -1126,7 +1252,18 @@ article summary {
     overflow-wrap: anywhere;
   }
 }
+@media (max-width: 425px) {
+  .result pre {
+    padding-inline: 12px;
+  }
+  .result code {
+    font-size: 12px;
+  }
+}
 @media (max-width: 375px) {
+  .result pre {
+    padding-inline: 7px;
+  }
   .brand {
     font-size: 17px;
   }
