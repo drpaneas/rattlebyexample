@@ -183,9 +183,11 @@ export function setup() {
     <p>The lessons use plain Rattle unless they explicitly select a dialect. Arithmetic, casts and indexing can generate proof obligations. The <code>#![dialect(Rust)]</code> mode has different rules. For example, an out-of-bounds index in that dialect can panic at runtime.</p>
     <p>Expected output describes what a program should print for the supplied input. Walkthroughs trace values by hand. See the ${ext(project + '/actions/workflows/examples.yml', 'Linux checks')} for build results, proofs, tests and output comparisons.</p>
     <h2>1. Prepare the compiler</h2>
-    <p>Use a trusted checkout of ${ext(upstream, 'Rattle')} at revision <code>${revision.slice(0, 9)}</code>. The compiler is a research preview. Use an isolated environment with trusted code and caches. The current toolchain cannot run natively on macOS.</p>
+    <p>These examples use ${ext(upstream + '/tree/' + revision, 'Anthropic’s Rattle')} at revision <code>${revision.slice(0, 9)}</code>. The compiler is a research preview. Use an isolated environment with trusted code and caches. The current toolchain cannot run natively on macOS.</p>
     <p>Allow 32 GiB of RAM, about 10 GB of free disk, and network access. Install GCC, rustup, Bash 4.4 or newer, GNU coreutils 8.31 or newer, and Bazelisk as <code>bazel</code>. Follow the ${local('rattle/README.md', 'compiler build instructions')}.</p>
-    <p>From the directory containing the checkout, check for <code>rattle/rattle/build/rattle</code> first. If it’s missing, a bootstrap takes roughly four to six hours on 12 cores.</p>
+    <p>For a fresh checkout, run these commands from the directory where you want to keep Rattle and the examples.</p>
+    ${command(`git clone ${upstream}.git rattle\ngit -C rattle checkout --detach ${revision}`)}
+    <p>Check for <code>rattle/rattle/build/rattle</code> first. If it’s missing, a bootstrap takes roughly four to six hours on 12 cores.</p>
     ${command('(cd rattle/antt && rustup target add x86_64-unknown-linux-musl)\n(cd rattle/rattle && ./bootstrap.sh)')}
     <h2>2. Get the examples</h2>
     <p>The download contains ${examples.length} standalone crates and a plain-text sample for the file lesson. The other ${lessons.length - examples.length} lessons are excerpts. Their commands run inside the original checkout, with the original proofs and test inputs.</p>

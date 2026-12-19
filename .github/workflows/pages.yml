@@ -26,7 +26,7 @@ jobs:
         run: node --input-type=module -e "import {revision} from './tools/catalog.mjs'; console.log('revision='+revision)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: sujayakar/rattle
+          repository: anthropics/rattle
           ref: ${{ steps.rattle.outputs.revision }}
           path: rattle
           persist-credentials: false

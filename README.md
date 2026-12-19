@@ -17,7 +17,7 @@ Each example has an illustrated walkthrough. Select **Next step** or focus the c
 
 ## Rebuild or edit
 
-`npm run build` reads `~/github/rattle` by default. To use another checkout, set `RATTLE_REPO` to the directory containing both `antt/` and `rattle/`. The material follows [revision 4130089df](https://github.com/sujayakar/rattle/tree/4130089dfda3b62e07f206d0dfb3dbb35529425f). When a checkout is available, the build checks reference paths and compares each excerpt to the original source. Opening pages directly uses links to that checkout. When serving over HTTP or building without a checkout, those links use GitHub at the pinned revision.
+`npm run build` reads `~/github/rattle` by default. To use another checkout, set `RATTLE_REPO` to the directory containing both `antt/` and `rattle/`. The tutorial uses [Anthropic’s Rattle revision 3237c1496](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56). When a checkout is available, the build checks reference paths and compares each excerpt to the original source. Opening pages directly uses links to that checkout. When serving over HTTP or building without a checkout, those links use GitHub at the pinned revision.
 
 For an optional local HTTP preview, `npm start` builds the site and runs Python 3's static server on [localhost](http://127.0.0.1:4173/). Stop it with Control-C.
 
@@ -32,7 +32,7 @@ For an optional local HTTP preview, `npm start` builds the site and runs Python 
 
 The [source archive](https://rattlebyexample.com/rattle-examples.zip) contains 57 individual crates in one Bazel module. There are 44 binary examples with expected output and 13 libraries, including a test target. Eight more lessons use excerpts from larger upstream projects. Each excerpt page gives the command for its original project.
 
-Rattle needs x86-64 Linux with AVX2. Follow the [compiler instructions](https://github.com/sujayakar/rattle/blob/4130089dfda3b62e07f206d0dfb3dbb35529425f/rattle/README.md) in a trusted, isolated environment. Place the extracted `examples/` next to the repository directory `rattle/`, or adjust the override in `examples/MODULE.bazel`.
+Rattle needs x86-64 Linux with AVX2. Follow the [compiler instructions](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md) in a trusted, isolated environment. Place the extracted `examples/` next to the repository directory `rattle/`, or adjust the override in `examples/MODULE.bazel`.
 
 ```sh
 cd examples
@@ -42,14 +42,14 @@ bazel test //testing:testing_test
 python3 check.py
 ```
 
-The included checker builds the crates, runs the test target and compares stdout with the saved predictions. The research toolchain has known limitations. See the [threat model](https://github.com/sujayakar/rattle/blob/4130089dfda3b62e07f206d0dfb3dbb35529425f/rattle/docs/THREAT_MODEL.md).
+The included checker builds the crates, runs the test target and compares stdout with the saved predictions. The research toolchain has known limitations. See the [threat model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md).
 
 ## GitHub Actions
 
 Both workflows run on standard Ubuntu 24.04 x86-64 runners on pull requests, pushes to `main` and manual dispatch.
 
 - [Pages](.github/workflows/pages.yml) runs `npm test` with the pinned Rattle checkout. It checks the website, excerpts, source links and archive. Only a successful build on `main` can deploy `site/` to GitHub Pages at [rattlebyexample.com](https://rattlebyexample.com/).
-- [Examples](.github/workflows/examples.yml) unpacks the archive and runs the native compiler and proof checks independently of publication. It reuses a compiler cached by revision, verifies a matching upstream release when available, or bootstraps from AnTT. The first bootstrap can take several hours. No proof results are cached between runs.
+- [Examples](.github/workflows/examples.yml) unpacks the archive and runs the native compiler and proof checks independently of publication. On a cache miss it builds the compiler from the pinned Anthropic sources with AnTT. This can take several hours. Only `main` saves the compiler cache, keyed by revision. Every run checks proofs afresh.
 
 To repeat the full check from the tutorial root on a supported host, place a prepared Rattle checkout at `./rattle` and start with no extracted `examples/` directory.
 
