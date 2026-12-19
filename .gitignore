@@ -1,0 +1,6 @@
+site/
+.DS_Store
+node_modules/
+/rattle/
+/examples/
+__pycache__/

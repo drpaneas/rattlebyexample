@@ -1,0 +1,801 @@
+[
+  {
+    "slug": "hello-world",
+    "title": "Hello World",
+    "intro": "Our first Rattle program writes one line to the terminal. In the example archive, open `hello-world/src/main.rt`. It’s the entry point of a binary crate, a project that builds an executable.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    println!(\"Hello, world!\");\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "Printing counts as I/O. The `#[unconfined]` attribute lets this function do I/O freely. Its contract makes no promise about the text it prints."
+          },
+          {
+            "line": 2,
+            "text": "Execution begins in `main`. The empty parentheses mean it takes no arguments."
+          },
+          {
+            "line": 3,
+            "text": "The `!` marks a macro call. `println!` formats the string and adds a newline."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Hello, world!"
+    },
+    "try": "Add a second `println!` with your name. What happens if you take away `#[unconfined]`?",
+    "refs": [
+      "rattle/docs/GUIDE.md",
+      "rattle/tests/programs/assembly/src/main.rt"
+    ]
+  },
+  {
+    "slug": "values",
+    "title": "Values and types",
+    "intro": "A temperature can fall below zero. A count of samples cannot. Choose types that describe the values you need.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    let celsius: i32 = -3;\n    let samples: u8 = 8;\n    let freezing: bool = celsius <= 0;\n\n    println!(\"{celsius} C, {samples} samples\");\n    println!(\"Freezing? {freezing}\");\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "`i32` is a signed 32-bit integer. The colon separates the binding from its type."
+          },
+          {
+            "line": 4,
+            "text": "`u8` holds integers from 0 through 255. A literal outside that range cannot be stored here."
+          },
+          {
+            "line": 5,
+            "text": "The comparison produces a `bool`. Rattle can infer that type if you leave off `: bool`."
+          },
+          {
+            "line": 7,
+            "text": "Braces inside the format string refer to the bindings by name."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "-3 C, 8 samples\nFreezing? true"
+    },
+    "try": "Set the temperature to zero, then change `<=` to `<`. Which line of output changes?",
+    "refs": [
+      "rattle/docs/REFERENCE.md",
+      "rattle/tests/first_programs/bank/src/main.rt"
+    ]
+  },
+  {
+    "slug": "variables",
+    "title": "Variables",
+    "intro": "A binding made with `let` is immutable by default. Give the parts that change their own mutable bindings.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    let start = 10u8;\n    let mut score = start;\n    score += 5;\n\n    println!(\"{start} -> {score}\");\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "A suffix on the literal fixes its type. Here `10u8` is the same value as `10` in a binding annotated with `: u8`."
+          },
+          {
+            "line": 4,
+            "text": "`mut` permits assignment. A byte is copied, so `start` keeps its original value."
+          },
+          {
+            "line": 5,
+            "text": "Before the program can run, Rattle needs proof that the sum fits in a byte. Here the arithmetic rules in `proofs/Lib.antt` can establish that `10 + 5 ≤ 255`. This check adds no work at runtime."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "10 -> 15"
+    },
+    "try": "Remove `mut` while keeping the update. Then replace both lines with one immutable binding for the final score.",
+    "refs": [
+      "rattle/docs/GUIDE.md",
+      "rattle/library/core/src/num/unsigned/arithmetic.rt"
+    ]
+  },
+  {
+    "slug": "constants",
+    "title": "Constants",
+    "intro": "Use a constant when a value has a name and a type you want to share across functions.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "const MINUTES_PER_HOUR: u32 = 60;\n\n#[unconfined]\nfn main() {\n    let minutes = 135u32;\n    let hours = minutes / MINUTES_PER_HOUR;\n    let rest = minutes % MINUTES_PER_HOUR;\n    println!(\"{hours}h {rest}m\");\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "This `const` belongs to the module. Its value is available at compile time."
+          },
+          {
+            "line": 6,
+            "text": "Integer division counts whole hours. Two full hours fit into 135 minutes."
+          },
+          {
+            "line": 7,
+            "text": "`%` gives the remainder. The two results account for every minute because `2 × 60 + 15 = 135`."
+          },
+          {
+            "line": 8,
+            "text": "The letters `h` and `m` outside the braces print literally."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "2h 15m"
+    },
+    "try": "Change the input to 59, 60 and 61. Why would a zero divisor be a problem for both operations?",
+    "refs": [
+      "rattle/docs/REFERENCE.md",
+      "rattle/library/core/src/num/unsigned/dividing.rt"
+    ]
+  },
+  {
+    "slug": "arithmetic",
+    "title": "Arithmetic and casts",
+    "intro": "Two bytes can add up to more than a byte can hold. Widen each input before performing the addition.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "fn sum(a: u8, b: u8) -> u16 {\n    let left = a as u16;\n    let right = b as u16;\n    left + right\n}\n\n#[unconfined]\nfn main() {\n    println!(\"{}\", sum(200, 80));\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "Each parameter can be as large as 255. The return type `u16` has room for a sum as large as 510."
+          },
+          {
+            "line": 2,
+            "text": "In plain Rattle, a numeric cast creates a goal that the value fits. Widening a byte to 16 bits always works."
+          },
+          {
+            "line": 4,
+            "text": "The last expression is returned. The addition itself takes place at the wider type."
+          },
+          {
+            "line": 9,
+            "text": "Moving the cast after the addition would be too late. Evaluating `a + b` as a byte already requires the sum to fit."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "280"
+    },
+    "try": "For `a = 200`, what is the smallest `b` that would overflow the addition in `(a + b) as u16`? Try that pair with `sum`.",
+    "refs": [
+      "rattle/docs/GUIDE.md",
+      "rattle/docs/REFERENCE.md"
+    ]
+  },
+  {
+    "slug": "overflow",
+    "title": "Handling overflow",
+    "intro": "A counter at 255 needs a policy for the next increment. Compare three ways to express that decision explicitly.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    let last = 255u8;\n    println!(\"{}\", last.wrapping_add(1));\n    println!(\"{}\", last.saturating_add(1));\n    println!(\"{:?}\", last.checked_add(1));\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "Writing `last + 1` in plain Rattle would require a proof that 256 fits in a byte."
+          },
+          {
+            "line": 4,
+            "text": "Wrapping takes the remainder modulo 256, giving zero. This is useful for a counter that cycles."
+          },
+          {
+            "line": 5,
+            "text": "Saturating addition stops at the largest representable value."
+          },
+          {
+            "line": 6,
+            "text": "`checked_add` returns an `Option`. The debug formatter `{:?}` displays `None` on overflow and `Some(value)` otherwise."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "0\n255\nNone"
+    },
+    "try": "Use 254 as the starting value. Compare all three results before and after the boundary.",
+    "refs": [
+      "rattle/library/core/src/num/unsigned/arithmetic.rt",
+      "rattle/docs/GUIDE.md"
+    ]
+  },
+  {
+    "slug": "formatting",
+    "title": "String formatting",
+    "intro": "Print a price using integer cents, keeping two digits after the decimal point even when the last part is small.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    let cents = 305u32;\n    let dollars = cents / 100;\n    let change = cents % 100;\n\n    let tag = format!(\"${dollars}.{change:02}\");\n    println!(\"Price: {tag}\");\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "Keeping the price in cents lets us split it with integer operations. The remainder is always below 100."
+          },
+          {
+            "line": 7,
+            "text": "`format!` creates an owned `String`. In `{change:02}`, the width is two and the padding character is zero."
+          },
+          {
+            "line": 8,
+            "text": "`println!` writes the formatted value. Keeping the label in `tag` makes it available for another print."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Price: $3.05"
+    },
+    "try": "Try 9 cents and then 100 cents. Remove `:02` and compare the two prices.",
+    "refs": [
+      "rattle/tests/first_programs/bank/src/main.rt",
+      "rattle/docs/MACROS.md"
+    ]
+  },
+  {
+    "slug": "if-else",
+    "title": "If and else",
+    "intro": "Can the whole party sit together? Use an `if` expression to choose a message, then print it once.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    let seats = 4u8;\n    let guests = 5u8;\n    let message = if guests <= seats {\n        \"Welcome!\"\n    } else {\n        \"Full house\"\n    };\n    println!(\"{message}\");\n}",
+        "notes": [
+          {
+            "line": 5,
+            "text": "The comparison yields a `bool`. Five guests need more than four seats, so `guests <= seats` is false and the `else` branch runs."
+          },
+          {
+            "line": 8,
+            "text": "The chosen branch supplies the value of `message`. Both branches have the same type, `&str`."
+          },
+          {
+            "line": 9,
+            "text": "The semicolon ends the whole binding. A semicolon inside either branch would discard its string."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Full house"
+    },
+    "try": "Change `<=` to `<` and add an `else if guests == seats` branch for an exact fit. Predict the messages for 3, 4 and 5 guests.",
+    "refs": [
+      "rattle/docs/GUIDE.md",
+      "rattle/tests/programs/separate/a/src/lib.rt"
+    ]
+  },
+  {
+    "slug": "for-loops",
+    "title": "For loops",
+    "intro": "Repeat an action for each value in a range. The endpoints tell you exactly which numbers to expect.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    for tick in 1u8..4 {\n        println!(\"tick {tick}\");\n    }\n    println!(\"go\");\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "`1u8..4` starts at 1 and stops before 4. The range supplies a fresh value for `tick` on each iteration."
+          },
+          {
+            "line": 4,
+            "text": "The macro uses the current number. No manual increment is needed."
+          },
+          {
+            "line": 6,
+            "text": "When the range runs out, execution resumes after the closing brace. The loop variable is out of scope here."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "tick 1\ntick 2\ntick 3\ngo"
+    },
+    "try": "Compare `1u8..4`, `1u8..=4` and `4u8..4`. Which includes tick 4? Which prints only `go`?",
+    "refs": [
+      "rattle/docs/GUIDE.md",
+      "rattle/library/core/src/iter/step.rt"
+    ]
+  },
+  {
+    "slug": "while-loops",
+    "title": "While loops",
+    "intro": "Use a `while` loop when the next step depends on the state you have now.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    let mut remaining = 3u8;\n    while remaining > 0 {\n        println!(\"{remaining}\");\n        remaining -= 1;\n    }\n    println!(\"Lift off!\");\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "The counter must change, so the binding is mutable."
+          },
+          {
+            "line": 4,
+            "text": "Rattle tests the condition before entering the body, even on the first iteration."
+          },
+          {
+            "line": 6,
+            "text": "The smallest value that reaches this line is 1. Subtracting 1 gives 0, which fits in a `u8`. The next condition check stops the loop."
+          },
+          {
+            "line": 8,
+            "text": "This line runs even if the countdown starts at zero. To prove termination in Rattle, move the countdown into a `#[total]` helper without printing. Use `remaining` as the measure because it falls on every pass and can’t go below zero."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "3\n2\n1\nLift off!"
+    },
+    "try": "Start at 3 and change the step to `remaining -= 2`. Trace the second pass. What condition would make it safe to subtract 2?",
+    "refs": [
+      "rattle/docs/REFERENCE.md",
+      "rattle/tests/programs/counter/src/main.rt"
+    ]
+  },
+  {
+    "slug": "break-and-continue",
+    "title": "Break and continue",
+    "intro": "Print seat numbers for one side of an aisle. Even numbers are on the other side, and the back section is closed from seat 7 onward.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    for n in 1u8..10 {\n        if n == 7 {\n            break;\n        }\n        if n % 2 == 0 {\n            continue;\n        }\n        println!(\"{n}\");\n    }\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "The range can supply the numbers 1 through 9. The loop may stop before using all of them."
+          },
+          {
+            "line": 4,
+            "text": "`break` leaves the loop immediately. Seven never reaches the print statement."
+          },
+          {
+            "line": 7,
+            "text": "`continue` skips the rest of this iteration. Taking the remainder by two lets us identify even numbers."
+          },
+          {
+            "line": 10,
+            "text": "After skipping seat 2, the loop still prints seat 3. After reaching seat 7, it never checks seat 9."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "1\n3\n5"
+    },
+    "try": "Change the cutoff to 6. If you also move the even check before the cutoff, will the loop ever take the break?",
+    "refs": [
+      "rattle/docs/REFERENCE.md",
+      "rattle/tests/first_programs/prime_explorer/src/main.rt"
+    ]
+  },
+  {
+    "slug": "functions",
+    "title": "Functions",
+    "intro": "With 12 guests and 8 seats, how many people can sit down? A helper returns the smaller count and leaves the printing to `main`.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[total]\nfn smaller(a: u8, b: u8) -> u8\n    ensures { result ≡ min a b }\n{\n    if a < b { a } else { b }\n}\n\n#[unconfined]\nfn main() {\n    let limit = smaller(12, 8);\n    println!(\"Limit: {limit}\");\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "`#[total]` asks for a proof that the helper will terminate and avoid panics, subject to Rattle’s execution assumptions."
+          },
+          {
+            "line": 2,
+            "text": "`a` and `b` name the two inputs. The type after `->` tells the caller to expect a single `u8` back."
+          },
+          {
+            "line": 3,
+            "text": "Inside `ensures` we switch to AnTT. Read `min a b` as applying the mathematical minimum function to two numbers. The `≡` sign means equality."
+          },
+          {
+            "line": 5,
+            "text": "The final `if` has no trailing semicolon, so its value is the return value. For `smaller(12, 8)`, the comparison is false and the function returns `b`."
+          },
+          {
+            "line": 8,
+            "text": "Only the caller needs permission to print. The helper’s contract can be used by any caller without inspecting its body."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Limit: 8"
+    },
+    "try": "Reverse the comparison while keeping the promise. Find a pair of arguments that exposes the mistake.",
+    "refs": [
+      "rattle/docs/GUIDE.md",
+      "rattle/compiler/proving/statements/README.md",
+      "rattle/logic/generated/src/Prelude.antt"
+    ]
+  },
+  {
+    "slug": "tuples",
+    "title": "Tuples and return values",
+    "intro": "Return two related answers in a single value. A tuple keeps them in order without requiring a new type declaration.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "fn split_seconds(total: u32) -> (u32, u32) {\n    (total / 60, total % 60)\n}\n\n#[unconfined]\nfn main() {\n    let time = split_seconds(125);\n    let (minutes, seconds) = time;\n    println!(\"{minutes}:{seconds:02}\");\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "The return type is a pair of unsigned integers. The first counts whole minutes and the second counts leftover seconds."
+          },
+          {
+            "line": 2,
+            "text": "For 125 seconds, integer division gives 2 and the remainder is 5. The function returns `(2, 5)`."
+          },
+          {
+            "line": 7,
+            "text": "`time` holds the entire pair. You can read its components individually as `time.0` and `time.1`."
+          },
+          {
+            "line": 8,
+            "text": "Destructuring binds names by position. Swapping the names would still type-check because both components are `u32`."
+          },
+          {
+            "line": 9,
+            "text": "`:02` pads the seconds to two digits. The number 5 appears as `05` only when printed."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "2:05"
+    },
+    "try": "Return a triple of hours, minutes and seconds. Use 3665 as a check. The clock should read `1:01:05`.",
+    "refs": [
+      "rattle/docs/GUIDE.md",
+      "rattle/tests/programs/counter/src/main.rt",
+      "rattle/tests/first_programs/weekly_timesheet/src/main.rt"
+    ]
+  },
+  {
+    "slug": "rust-dialect",
+    "title": "The Rust dialect",
+    "intro": "Rattle can apply its Rust dialect to a whole module. See what changes when a function narrows an integer to a single byte.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#![dialect(Rust)]\n\nfn low_byte(value: u16) -> u8 {\n    value as u8\n}\n\nfn main() {\n    println!(\"{}\", low_byte(258));\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "This attribute affects the module. Rattle still compiles the program and can check memory safety. An ordinary `.rs` file also selects the Rust dialect."
+          },
+          {
+            "line": 3,
+            "text": "There are 16 bits in the input and eight in the output. In plain Rattle, this cast requires a proof that the entire value fits."
+          },
+          {
+            "line": 4,
+            "text": "Here the integer cast keeps the low eight bits. That rule is specific to casts. Ordinary overflowing addition in the dialect can still panic."
+          },
+          {
+            "line": 7,
+            "text": "A clause-free `main` in a Rust-dialect root can print. The number 258 is 256 plus 2, so the low byte is 2."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "2"
+    },
+    "try": "Remove the dialect attribute. Add `#[unconfined]` to `main` and replace the cast with `(value % 256) as u8`. What bound makes the new cast safe?",
+    "refs": [
+      "rattle/tests/dialect/README.md",
+      "rattle/tests/first_programs/bank/src/main.rt",
+      "rattle/docs/GUIDE.md"
+    ]
+  },
+  {
+    "slug": "arrays",
+    "title": "Arrays",
+    "intro": "An array keeps a fixed number of values of the same type. Its length is part of its type.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    let mut samples: [u8; 3] = [3, 5, 8];\n    samples[1] = 7;\n\n    println!(\"{:?}\", samples);\n    println!(\"Length: {}\", samples.len());\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "`[u8; 3]` is the type of an array of three bytes. The initializer lists all three values. To fill every position with zero, write `[0u8; 3]`."
+          },
+          {
+            "line": 4,
+            "text": "Positions start at zero. Updating position 1 changes the second byte. Since both the index and length are literals, Rattle can see directly that `1 < 3`."
+          },
+          {
+            "line": 6,
+            "text": "Debug formatting shows the contents. Changing an element leaves the length alone."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "[3, 7, 8]\nLength: 3"
+    },
+    "try": "Initialize the array with `[0u8; 3]` and update its last element. Why can’t you update index 3?",
+    "refs": [
+      "rattle/docs/GUIDE.md",
+      "rattle/library/core/src/slice/arrays.rt",
+      "rattle/library/core/src/array/traits.rt"
+    ]
+  },
+  {
+    "slug": "slices",
+    "title": "Slices",
+    "intro": "A slice borrows a contiguous part of an array. What should a helper return when that part is empty and zero is a valid reading?",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "fn first_byte(items: &[u8]) -> Option<u8> {\n    if items.is_empty() { return None; }\n    Some(items[0])\n}\n\n#[unconfined]\nfn main() {\n    let row = [10u8, 20, 30, 0];\n    let middle = &row[1..3];\n    println!(\"{:?}\", first_byte(middle));\n    println!(\"{:?}\", first_byte(&row[3..4]));\n    println!(\"{:?}\", first_byte(&row[3..3]));\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "A `&[u8]` carries a pointer and a length. All three calls borrow bytes from the same array without copying the array."
+          },
+          {
+            "line": 2,
+            "text": "An empty slice has no first byte, so return `None`. On the remaining path, the length is positive. That proves index zero is in bounds."
+          },
+          {
+            "line": 3,
+            "text": "`Some` wraps a copy of the first byte. The caller can distinguish `Some(0)` from `None`."
+          },
+          {
+            "line": 9,
+            "text": "The range starts at index 1 and stops before 3. Within the slice, numbering starts over at zero, so `middle[0]` is `row[1]`."
+          },
+          {
+            "line": 11,
+            "text": "For `start..end`, Rattle needs `start ≤ end ≤ row.len()`. The range `3..4` includes the final byte. The range `3..3` includes no bytes at all."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Some(20)\nSome(0)\nNone"
+    },
+    "try": "Compare `&row[4..4]` with `&row[4..5]`. Which one gives an empty slice, and which fails before the helper can run?",
+    "refs": [
+      "rattle/library/core/src/slice.rt",
+      "rattle/library/core/src/slice/index.rt",
+      "rattle/library/core/src/slice/ends.rt",
+      "rattle/library/core/specs/Sequences/Slice.antt"
+    ]
+  },
+  {
+    "slug": "vectors",
+    "title": "Vectors",
+    "intro": "A vector owns storage that can grow. Use it as a stack by pushing and popping at the same end.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    let mut history: Vec<u8> = Vec::new();\n    history.push(4);\n    history.push(9);\n\n    let latest = history.pop();\n    println!(\"{latest:?}\");\n    println!(\"{history:?}\");\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "`Vec::new()` starts empty. The type parameter fixes the kind of element we can add."
+          },
+          {
+            "line": 4,
+            "text": "Each `push` adds one element to the length. Capacity is how many elements fit in the current buffer. Pushing when the buffer is full can move the elements to a larger one."
+          },
+          {
+            "line": 7,
+            "text": "`pop` removes the last element and returns it in `Some`. An empty vector produces `None`."
+          },
+          {
+            "line": 9,
+            "text": "After the pop, `history` holds just `4`. Its length falls to one, and its capacity stays the same."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Some(9)\n[4]"
+    },
+    "try": "Pop two more times and print both results. Which call first returns `None`?",
+    "refs": [
+      "rattle/library/alloc/src/vec.rt",
+      "rattle/library/alloc/src/vec/editing.rt",
+      "rattle/docs/GUIDE.md"
+    ]
+  },
+  {
+    "slug": "strings",
+    "title": "Strings",
+    "intro": "Build an owned string out of borrowed text and one character. The punctuation can change without altering the original name.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    let name = \"Ada\";\n    let mut greeting = String::new();\n    greeting.push_str(\"Hello, \");\n    greeting.push_str(name);\n    greeting.push('!');\n\n    println!(\"{greeting}\");\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "A string literal gives a borrowed `&str`. The new `String` owns its own growable buffer."
+          },
+          {
+            "line": 6,
+            "text": "`push_str` copies the bytes of `name` into `greeting`. The two pieces now form `\"Hello, Ada\"`, and `name` still points to `\"Ada\"`."
+          },
+          {
+            "line": 7,
+            "text": "`push` takes one `char`, written with single quotes. Both operations preserve valid UTF-8."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Hello, Ada!"
+    },
+    "try": "Replace `'!'` with `'…'`. Print `greeting.len()` before and after the last push. How many bytes did one `char` add?",
+    "refs": [
+      "rattle/library/std/src/string.rt",
+      "rattle/library/core/src/str.rt"
+    ]
+  },
+  {
+    "slug": "utf-8",
+    "title": "UTF-8 and characters",
+    "intro": "Where does the exclamation mark start in `\"café!\"`? Count the Unicode scalar values, then look at their starting byte offsets.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    let word = \"café!\";\n    println!(\"bytes: {}\", word.len());\n    println!(\"chars: {}\", word.chars().count());\n\n    for (offset, c) in word.char_indices() {\n        println!(\"{offset}: {c}\");\n    }\n}",
+        "notes": [
+          {
+            "line": 4,
+            "text": "`len()` counts bytes. Four ASCII characters use one byte each, and `é` uses two."
+          },
+          {
+            "line": 5,
+            "text": "`chars()` decodes one Unicode scalar value at a time. Here the count is five. A single visible character can also consist of several scalar values."
+          },
+          {
+            "line": 7,
+            "text": "`char_indices()` pairs each `char` with its starting byte offset. The `é` occupies bytes 3 and 4, so the next character starts at 5."
+          },
+          {
+            "line": 8,
+            "text": "A string slice must start and end on character boundaries. The range `3..5` covers all of `é`. Ending at 4 would cut through it."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "bytes: 6\nchars: 5\n0: c\n1: a\n2: f\n3: é\n5: !"
+    },
+    "try": "Replace `word.char_indices()` with `word.chars().enumerate()`. Which number changes when you count characters from zero instead of tracking bytes?",
+    "refs": [
+      "rattle/library/core/src/str.rt",
+      "rattle/library/core/src/str/chars.rt",
+      "rattle/library/core/src/iter/counting.rt",
+      "rattle/library/core/src/str/index.rt"
+    ]
+  },
+  {
+    "slug": "number-parsing",
+    "title": "Parsing numbers",
+    "intro": "Read a decimal string as a byte. A number can be well formed and still be too large for the type you requested.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    for text in [\"255\", \"256\", \"4x\", \"42\"] {\n        match text.parse::<u8>() {\n            Ok(number) => println!(\"value {number}\"),\n            Err(error) => println!(\"{text}: {error}\"),\n        }\n    }\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "The first two strings straddle the upper bound of a byte. The last one lets us see whether parsing continues after an error."
+          },
+          {
+            "line": 4,
+            "text": "`::<u8>` asks for a byte. The parser returns a `Result`, and `match` chooses an arm according to whether the conversion succeeded."
+          },
+          {
+            "line": 5,
+            "text": "For `\"255\"`, the parser returns `Ok(255)`. The pattern gives that byte the name `number`."
+          },
+          {
+            "line": 6,
+            "text": "`Err(error)` keeps the reason for the failure. Printing it alongside the input shows why `\"256\"` and `\"4x\"` fail in different ways. The loop then moves to the next string."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "value 255\n256: number too large to fit in target type\n4x: invalid digit found in string\nvalue 42"
+    },
+    "try": "Change the target to `u16`. Which of the two failed inputs can the new type accept?",
+    "refs": [
+      "rattle/library/core/src/str/parse.rt",
+      "rattle/library/std/src/fmt/errors.rt",
+      "rattle/tests/library/text/text.rt",
+      "rattle/tests/programs/text/src/main.rt"
+    ]
+  },
+  {
+    "slug": "iterators",
+    "title": "Iterator chains",
+    "intro": "Collect the words on a line without copying each word into a new owned string.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    let line = \"  red   green blue  \";\n    let words: Vec<&str> = line\n        .split_whitespace()\n        .take(2)\n        .collect();\n    println!(\"{words:?}\");\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "The input contains leading, trailing and repeated spaces."
+          },
+          {
+            "line": 4,
+            "text": "The result type tells `collect` to build a vector of borrowed string slices. Each slice still points into `line`."
+          },
+          {
+            "line": 5,
+            "text": "`split_whitespace()` creates an iterator. It skips runs of whitespace as you ask for words."
+          },
+          {
+            "line": 6,
+            "text": "`take(2)` builds another iterator. It passes along at most two words. Neither step has asked for a word yet."
+          },
+          {
+            "line": 7,
+            "text": "`collect()` requests words until the iterator reports `None`. After `\"red\"` and `\"green\"`, `take` stops without asking for `\"blue\"`."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "[\"red\", \"green\"]"
+    },
+    "try": "Ask for five words. What happens when the source runs out after three?",
+    "refs": [
+      "rattle/library/core/src/str/split.rt",
+      "rattle/library/core/src/iter/iterator.rt",
+      "rattle/library/core/src/iter/counting.rt",
+      "rattle/docs/GUIDE.md"
+    ]
+  }
+]

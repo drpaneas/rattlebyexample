@@ -1,0 +1,174 @@
+;(() => {
+  const $ = (selector) => document.querySelector(selector)
+  const all = (selector) => [...document.querySelectorAll(selector)]
+
+  const theme = $('#theme')
+  function syncTheme() {
+    const dark = document.documentElement.dataset.theme === 'dark'
+    theme.setAttribute('aria-pressed', String(dark))
+    theme.title = dark ? 'Use light theme' : 'Use dark theme'
+  }
+  theme.onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next
+    try {
+      localStorage.setItem('theme', next)
+    } catch {}
+    syncTheme()
+  }
+  window.addEventListener('pageshow', () => {
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'
+    } catch {}
+    syncTheme()
+  })
+  const menu = $('.toggle')
+  function setMenu(visible) {
+    menu.setAttribute('aria-expanded', String(visible))
+    $('#navigation').classList.toggle('open', visible)
+  }
+  menu.onclick = () => setMenu(menu.getAttribute('aria-expanded') === 'false')
+  document.addEventListener('click', (event) => {
+    if (!menu.contains(event.target)) setMenu(false)
+  })
+
+  if (location.protocol === 'file:' && document.body.dataset.checkout) {
+    for (const a of all('a[data-source]')) a.href = document.body.dataset.checkout + a.dataset.source
+  }
+
+  const search = $('#search')
+  if (search) {
+    const chapters = all('.chapter'),
+      items = all('.chapter li')
+    const normalize = (s) => s.toLowerCase().replaceAll(/\s+/g, ' ').trim()
+    const titles = items.map((li) => normalize(li.querySelector('.num + span').textContent))
+    const index = items.map((li, i) =>
+      normalize(li.querySelector('.num').textContent + ' ' + titles[i] + ' ' + li.dataset.index),
+    )
+    const clear = $('.search button')
+    function filter() {
+      const phrase = normalize(search.value)
+      const words = phrase.split(' ')
+      let count = 0
+      items.forEach((item, i) => {
+        item.hidden = !words.every((word) => index[i].includes(word))
+        if (!item.hidden) count++
+      })
+      for (const chapter of chapters) chapter.hidden = !chapter.querySelector('li:not([hidden])')
+      $('.badge').textContent = count
+      $('#all span').textContent = phrase ? 'Search results' : 'All examples'
+      $('#empty').hidden = count > 0
+      $('.search kbd').hidden = !!search.value
+      clear.hidden = !search.value
+    }
+    function reset() {
+      search.value = ''
+      search.focus()
+      filter()
+    }
+    clear.onclick = reset
+    $('#empty button').onclick = reset
+    search.oninput = filter
+    search.onkeydown = (event) => {
+      if (event.key === 'Escape') {
+        if (search.value) reset()
+        else search.blur()
+      } else if (event.key === 'Enter') {
+        const exact = titles.indexOf(normalize(search.value))
+        const match = items[exact] || items.find((item) => !item.hidden)
+        match?.querySelector('a').click()
+      }
+    }
+    function focusFromHash() {
+      if (location.hash === '#search') search.focus({ preventScroll: true })
+    }
+    addEventListener('hashchange', focusFromHash)
+    addEventListener('pageshow', () => {
+      filter()
+      focusFromHash()
+    })
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.defaultPrevented)
+      return
+    if (event.key === 'Escape') setMenu(false)
+    if (
+      event.target.closest('input, textarea, select, [contenteditable], pre') ||
+      window.getSelection()?.toString()
+    )
+      return
+    if (event.key === '/') {
+      event.preventDefault()
+      if (search) {
+        search.focus({ preventScroll: true })
+        $('#examples').scrollIntoView()
+      } else location.href = 'index.html#search'
+    }
+    if (event.key === 'ArrowRight') $('.pager .next')?.click()
+    if (event.key === 'ArrowLeft') $('.pager .prev')?.click()
+  })
+
+  for (const listing of all('.listing')) {
+    let chosen
+    const buttons = [...listing.querySelectorAll('.notes button')]
+    function highlight(button) {
+      listing.querySelector('.lit')?.classList.remove('lit')
+      if (button) listing.querySelector('[data-num="' + button.dataset.line + '"]').classList.add('lit')
+    }
+    for (const b of buttons) {
+      const note = b.parentElement
+      note.onmouseenter = () => highlight(b)
+      note.onmouseleave = () => highlight(chosen)
+      b.onfocus = () => highlight(b)
+      b.onblur = () => highlight(chosen)
+      b.onclick = () => {
+        chosen = chosen === b ? undefined : b
+        buttons.forEach((other) => other.setAttribute('aria-pressed', String(other === chosen)))
+        highlight(chosen)
+        const line = listing.querySelector('.lit')
+        if (line) line.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
+    }
+  }
+
+  function legacyCopy(value) {
+    const oldFocus = document.activeElement
+    const area = document.createElement('textarea')
+    area.value = value
+    area.style = 'position:fixed;left:0;top:0;opacity:0'
+    document.body.append(area)
+    area.select()
+    try {
+      return document.execCommand('copy')
+    } finally {
+      area.remove()
+      oldFocus.focus({ preventScroll: true })
+    }
+  }
+  for (const button of all('.copy')) {
+    let timer
+    button.onclick = async () => {
+      const code = button.closest('.snippet').querySelector('pre code')
+      let copied = false
+      try {
+        await navigator.clipboard.writeText(code.textContent)
+        copied = true
+      } catch {
+        try {
+          copied = legacyCopy(code.textContent)
+        } catch {}
+      }
+      if (!copied) window.getSelection().selectAllChildren(code)
+      button.classList.toggle('done', copied)
+      button.querySelector('span').textContent = copied ? 'Copied' : 'Selected'
+      button.setAttribute('aria-label', copied ? 'Copied' : 'Code selected. Use your keyboard to copy.')
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        button.classList.remove('done')
+        button.querySelector('span').textContent = 'Copy'
+        button.setAttribute('aria-label', 'Copy code')
+      }, 2000)
+    }
+  }
+})()

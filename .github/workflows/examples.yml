@@ -1,0 +1,69 @@
+name: Examples
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: examples-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Read the tutorial's Rattle revision
+        id: rattle
+        run: node --input-type=module -e "import {revision} from './tools/catalog.mjs'; console.log('revision='+revision)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sujayakar/rattle
+          ref: ${{ steps.rattle.outputs.revision }}
+          path: rattle
+          persist-credentials: false
+      - name: Extract the same archive readers download
+        run: |
+          RATTLE_REPO="$PWD/rattle" npm test
+          unzip -q site/rattle-examples.zip
+      - name: Install Bazelisk and check the runner
+        run: |
+          grep -qw avx2 /proc/cpuinfo
+          mkdir -p "$RUNNER_TEMP/bin"
+          bazel="$RUNNER_TEMP/bin/bazel"
+          curl -fsSL --retry 3 -o "$bazel" https://github.com/bazelbuild/bazelisk/releases/download/v1.28.0/bazelisk-linux-amd64
+          echo "1d03e564dab205d7da72fbbf506679931ab2b33bc2bc92d1dc886dfedb6ef8a7  $bazel" | sha256sum --check --strict
+          chmod +x "$bazel"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Check Bazel targets before bootstrapping
+        working-directory: examples
+        run: bazel build --nobuild //...
+      - name: Restore compiler for the pinned revision
+        id: compiler
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: rattle/rattle/build/rattle
+          key: compiler-linux-x64-${{ steps.rattle.outputs.revision }}
+      - name: Install matching upstream compiler or bootstrap from source
+        if: steps.compiler.outputs.cache-hit != 'true'
+        run: bash tools/compiler.sh
+      - name: Cache compiler only from main
+        if: steps.compiler.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: rattle/rattle/build/rattle
+          key: ${{ steps.compiler.outputs.cache-primary-key }}
+      - name: Prove crates, run tests and compare program output
+        run: python3 -u examples/check.py --include-upstream content/systems.json

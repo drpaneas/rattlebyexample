@@ -1,0 +1,61 @@
+# Rattle by Example
+
+[![Pages](https://github.com/drpaneas/rattlebyexample/actions/workflows/pages.yml/badge.svg)](https://github.com/drpaneas/rattlebyexample/actions/workflows/pages.yml)
+[![Examples](https://github.com/drpaneas/rattlebyexample/actions/workflows/examples.yml/badge.svg)](https://github.com/drpaneas/rattlebyexample/actions/workflows/examples.yml)
+
+Learn Rattle in 64 examples. Start with [the index](https://rattlebyexample.com/), [Hello World](https://rattlebyexample.com/hello-world.html) or the [setup guide](https://rattlebyexample.com/setup.html). The annotated programs, search, illustrations, fonts and source archive work offline after a local build.
+
+## Build and read offline
+
+Run `npm test` with Node 20 or newer, `zip` and `unzip` installed. Then open `site/index.html` in any browser. There are no npm dependencies.
+
+Press `/` to search lesson titles, topics, introductions and code. Use the left and right arrow keys on a lesson page to move between examples. Select a numbered annotation to highlight its line. Copy buttons preserve the original source, including AnTT symbols.
+
+Each lesson ends with a **Try it** exercise. Predict what will happen, then expand **Check your answer** for the reasoning. You can do this offline without installing Rattle.
+
+## Rebuild or edit
+
+`npm run build` reads `~/github/rattle` by default. To use another checkout, set `RATTLE_REPO` to the directory containing both `antt/` and `rattle/`. The material follows [revision 4130089df](https://github.com/sujayakar/rattle/tree/4130089dfda3b62e07f206d0dfb3dbb35529425f). When a checkout is available, the build checks reference paths and compares each excerpt to the original source. Opening pages directly uses links to that checkout. When serving over HTTP or building without a checkout, those links use GitHub at the pinned revision.
+
+For an optional local HTTP preview, `npm start` builds the site and runs Python 3's static server on [localhost](http://127.0.0.1:4173/). Stop it with Control-C.
+
+- `content/*.json` holds the lessons in reading order. Annotations use one-based line numbers. Backticks mark inline code. Keep each `try` exercise and its `answer` together.
+- `tools/catalog.mjs` groups lessons, derives crate names and constructs Bazel files. Update the chapter boundaries if you rename an opening lesson.
+- `tools/views.mjs` and `tools/highlight.mjs` render the pages. `tools/scene.mjs` and `tools/icons.mjs` generate the pixel artwork.
+- `assets/` contains styles, keyboard controls, local fonts and their licenses.
+- `site/` is generated and ignored by Git. Rebuild it after source changes or a fresh clone.
+
+## Running Rattle
+
+The [source archive](https://rattlebyexample.com/rattle-examples.zip) contains 56 individual crates in one Bazel module. There are 43 binary examples with expected output and 13 libraries, including a test target. Eight more lessons use excerpts from larger upstream projects. Each excerpt page gives the command for its original project.
+
+Rattle needs x86-64 Linux with AVX2. Follow the [compiler instructions](https://github.com/sujayakar/rattle/blob/4130089dfda3b62e07f206d0dfb3dbb35529425f/rattle/README.md) in a trusted, isolated environment. Place the extracted `examples/` next to the repository directory `rattle/`, or adjust the override in `examples/MODULE.bazel`.
+
+```sh
+cd examples
+bazel run //hello-world:hello_world
+bazel build //requires-and-ensures:requires_and_ensures
+bazel test //testing:testing_test
+python3 check.py
+```
+
+The included checker builds the crates, runs the test target and compares stdout with the saved predictions. The research toolchain has known limitations. See the [threat model](https://github.com/sujayakar/rattle/blob/4130089dfda3b62e07f206d0dfb3dbb35529425f/rattle/docs/THREAT_MODEL.md).
+
+## GitHub Actions
+
+Both workflows run on standard Ubuntu 24.04 x86-64 runners on pull requests, pushes to `main` and manual dispatch.
+
+- [Pages](.github/workflows/pages.yml) runs `npm test` with the pinned Rattle checkout. It checks the website, excerpts, source links and archive. Only a successful build on `main` can deploy `site/` to GitHub Pages at [rattlebyexample.com](https://rattlebyexample.com/).
+- [Examples](.github/workflows/examples.yml) unpacks the archive and runs the native compiler and proof checks independently of publication. It reuses a compiler cached by revision, verifies a matching upstream release when available, or bootstraps from AnTT. The first bootstrap can take several hours. No proof results are cached between runs.
+
+To repeat the full check from the tutorial root on a supported host, place a prepared Rattle checkout at `./rattle` and start with no extracted `examples/` directory.
+
+```sh
+RATTLE_REPO="$PWD/rattle" npm test
+unzip -q site/rattle-examples.zip
+python3 -u examples/check.py --include-upstream content/systems.json
+```
+
+## Credits
+
+The tutorial format takes inspiration from [Go by Example](https://gobyexample.com/). Portions of the examples adapt the Rattle repository, copyright 2026 Anthropic PBC. See [the adaptation notes](licenses/README.txt), [notice](licenses/Rattle-NOTICE.txt) and [Apache License 2.0](licenses/Rattle-Apache-2.0.txt).

@@ -1,0 +1,685 @@
+[
+  {
+    "slug": "requires-and-ensures",
+    "title": "Requires and ensures",
+    "intro": "A contract divides the proof between a function and its callers. Here the caller must leave room for one more item in a byte-sized counter.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "pub fn next(count: u8) -> u8\n    requires { count < 255 }\n    ensures { result ≡ count + 1 }\n{\n    count + 1\n}\n\npub fn last_step() -> u8\n    ensures { result ≡ 255 }\n{\n    next(254)\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "A `u8` holds integers from 0 through 255. Adding one to 255 would overflow."
+          },
+          {
+            "line": 2,
+            "text": "Each verified caller proves this precondition. The braces contain AnTT, the language Rattle uses to state and prove facts. There is no runtime check here."
+          },
+          {
+            "line": 3,
+            "text": "If the function returns, its postcondition must hold. AnTT uses `≡` for equality and treats `count` as a natural number."
+          },
+          {
+            "line": 5,
+            "text": "Here the same addition runs on a byte. From `count < 255` the checker gets `count ≤ 254`, so the sum fits even at the upper limit."
+          },
+          {
+            "line": 11,
+            "text": "The argument satisfies `254 < 255`. The caller uses the contract of `next` to conclude that the answer is 255, even without seeing its body."
+          }
+        ]
+      },
+      {
+        "path": "proofs/Lib.antt",
+        "code": "-- Try the standard rules on unanswered goals.\npub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic",
+        "notes": [
+          {
+            "line": 1,
+            "text": "Put proof instructions in `proofs/Lib.antt`. A goal is a fact the checker needs before it can accept the code."
+          },
+          {
+            "line": 2,
+            "text": "Exporting `auto` as `default_tactic` asks the checker to try a standard set of rules. The same line works for other simple arithmetic contracts."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Walkthrough",
+      "text": "Call        Caller proves    Caller learns on return\nnext(254)   254 < 255        result ≡ 254 + 1 ≡ 255\nnext(255)   255 < 255 fails  call rejected"
+    },
+    "try": "Change the argument to `253`. Which function now promises the wrong result? Fix its postcondition.",
+    "refs": [
+      "rattle/docs/GUIDE.md",
+      "rattle/tests/prover/tactics/src/lib.rt",
+      "rattle/compiler/proving/derivation/README.md"
+    ]
+  },
+  {
+    "slug": "total-functions",
+    "title": "Total functions",
+    "intro": "An `ensures` clause describes a return value. Use `#[total]` when you also need a guarantee that the computation ends without panicking.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "#[total]\npub fn predecessor(n: u32) -> u32\n    ensures { result ≡ n - 1 }\n{\n    if n == 0 { 0 } else { n - 1 }\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "A total function must terminate and avoid panics, assuming no thread is starved. `#[never_panics]` alone still allows an infinite loop. Resource failures such as stack exhaustion remain possible."
+          },
+          {
+            "line": 2,
+            "text": "There is no `requires` clause. Every `u32`, including zero, is a legal input."
+          },
+          {
+            "line": 3,
+            "text": "In AnTT, subtracting from a natural number stops at zero. The postcondition therefore gives an answer even for `n = 0`."
+          },
+          {
+            "line": 5,
+            "text": "The executable subtraction needs a proof that it cannot underflow. The zero branch returns immediately, so only positive inputs reach `n - 1`."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Walkthrough",
+      "text": "predecessor(7) → 6\npredecessor(1) → 0\npredecessor(0) → 0"
+    },
+    "try": "Replace the body with `n - 1`. Use the zero case to explain why the same expression is valid in the contract but unsafe in the body.",
+    "refs": [
+      "rattle/docs/GUIDE.md",
+      "rattle/compiler/proving/proof-terms/tests/examples/scalars/src/lib.rt",
+      "rattle/docs/REFERENCE.md"
+    ]
+  },
+  {
+    "slug": "reference-contracts",
+    "title": "Contracts on references",
+    "intro": "A shared reference gives a proof one value to read. A mutable reference lets the proof relate the value at entry to the one left behind.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "pub fn read(count: &u8) -> u8\n    ensures { result ≡ count.now }\n{\n    *count\n}\n\npub fn bump(count: &mut u8)\n    requires { count.old < 255 }\n    ensures { count.new ≡ count.old + 1 }\n{\n    *count += 1;\n}",
+        "notes": [
+          {
+            "line": 2,
+            "text": "Use `.now` to read the value behind `&u8` in a contract. The body uses `*count` for the same read."
+          },
+          {
+            "line": 7,
+            "text": "The exclusive borrow lets `bump` update the caller’s counter in place. The useful promise concerns that counter, so no return value is needed."
+          },
+          {
+            "line": 8,
+            "text": "The caller supplies a counter whose value on entry, `count.old`, leaves room for the increment."
+          },
+          {
+            "line": 9,
+            "text": "The value when the mutable borrow ends is `count.new`. The equation specifies the exact change, ruling out implementations that simply reset the counter."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Walkthrough",
+      "text": "let mut n = 8;\nbump(&mut n);   old = 8, new = 9\nread(&n)        now = 9 → returns 9"
+    },
+    "try": "Write a `reset` function that accepts even 255 and guarantees `count.new ≡ 0`. Which precondition can you drop?",
+    "refs": [
+      "rattle/docs/REFERENCE.md",
+      "rattle/tests/programs/by_hand/clauses/src/lib.rt",
+      "rattle/compiler/proving/proof-terms/tests/examples/borrows/src/lib.rt"
+    ]
+  },
+  {
+    "slug": "named-clauses",
+    "title": "Named clauses",
+    "intro": "Give independent promises names so you can cite each one in a proof. This function splits a quantity into two shares and gives the second share any remainder.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "pub fn halves(n: u8) -> (u8, u8)\n    requires small { n < 100 }\n    ensures sum { result.0 + result.1 ≡ n }\n    ensures ordered { result.0 ≤ result.1 }\n{\n    (n / 2, n - n / 2)\n}",
+        "notes": [
+          {
+            "line": 2,
+            "text": "The name `small` identifies an input restriction. The bound is part of this interface even though the arithmetic works for larger bytes too."
+          },
+          {
+            "line": 3,
+            "text": "AnTT numbers tuple components from zero. The goal `returns-clause-sum` says the split loses nothing."
+          },
+          {
+            "line": 4,
+            "text": "A separate goal, `returns-clause-ordered`, rules out returning the larger share first."
+          },
+          {
+            "line": 6,
+            "text": "Integer division rounds down. Subtracting the first share from the original amount sends the leftover unit to the second share."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Walkthrough",
+      "text": "For n = 7        sum        ordered\n(3, 4) actual    3 + 4 = 7  3 ≤ 4\n(4, 3)           4 + 3 = 7  fails\n(2, 5)           2 + 5 = 7  2 ≤ 5"
+    },
+    "try": "Add a third clause named `balanced` that rules out `(2, 5)` by bounding the second share by the first plus one.",
+    "refs": [
+      "rattle/tests/programs/by_hand/clauses/src/lib.rt",
+      "rattle/tests/programs/by_hand/clauses/proofs/Lib.antt",
+      "rattle/docs/REFERENCE.md"
+    ]
+  },
+  {
+    "slug": "open-goals",
+    "title": "Reading an open goal",
+    "intro": "When a build reports an open goal, find the operation and ask whether its inputs make the claim true. A single counterexample can save a lot of proof work.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "pub fn next(count: u8) -> u8\n    requires { count < 255 }\n{\n    count + 1\n}",
+        "notes": [
+          {
+            "line": 2,
+            "text": "Imagine removing this clause. A byte can be 255, so a proof that every input leaves room for another unit would be impossible."
+          },
+          {
+            "line": 4,
+            "text": "Rattle names the addition goal `overflow_add-result` because the expression supplies the return value. With the bound restored, the largest sum is 255."
+          }
+        ]
+      },
+      {
+        "path": "proofs/Lib.antt",
+        "code": "from RattleGenerated.Prelude use ThisTarget\nmod proofs ⦃this_target : ThisTarget⦄ where\n\nfrom Rattle.open_goals.crate.needs use next-overflow_add-result-goal\n\npub next-overflow_add-result {𝓁} : next-overflow_add-result-goal {𝓁}\nnext-overflow_add-result known = omega",
+        "notes": [
+          {
+            "line": 1,
+            "text": "These two lines make the target platform available to a proof that mentions a generated goal."
+          },
+          {
+            "line": 4,
+            "text": "The checker generates `needs` for the crate named `open_goals`. Copy the exact name from its diagnostic. There is no hand-authored file called `needs`."
+          },
+          {
+            "line": 6,
+            "text": "An AnTT declaration puts the proof name before the colon and its required type after it. Forward the universe level `{𝓁}` from the generated signature."
+          },
+          {
+            "line": 7,
+            "text": "`known.requires` holds the precondition. The arithmetic tactic `omega` uses it to prove that the sum fits in a byte. To tell callers which byte the function returns, add an `ensures` clause."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Proof goal",
+      "text": "Given       count < 255\nTo prove    count + 1 < 256\nWorst case  254 + 1 = 255 < 256"
+    },
+    "try": "Replace `omega` with `?` and find the bound on `count` in the diagnostic. Restore `omega`, then change `< 255` to `≤ 255`. Can a stronger tactic close this goal?",
+    "refs": [
+      "rattle/tests/prover/tactics/src/lib.rt",
+      "rattle/tests/prover/tactics/proofs/Lib.antt",
+      "rattle/compiler/proving/derivation/README.md"
+    ]
+  },
+  {
+    "slug": "local-proofs",
+    "title": "Local facts with prove!",
+    "intro": "Sometimes a fact is useful only inside a function. Give it a name in the proof by writing `prove!` just before the operation that needs it.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "pub fn sum_of_halves(a: u8, b: u8) -> u8 {\n    let (left, right) = (a / 2, b / 2);\n    prove! { left + right < 256 };\n    left + right\n}",
+        "notes": [
+          {
+            "line": 2,
+            "text": "Each division discards any remainder, leaving two values of at most 127."
+          },
+          {
+            "line": 3,
+            "text": "The claim adds a proof goal named `prove`. It emits no runtime assertion and gives callers no extra guarantee."
+          },
+          {
+            "line": 4,
+            "text": "The addition still generates its own overflow goal. The proof can reuse the fact established one line earlier."
+          }
+        ]
+      },
+      {
+        "path": "proofs/Lib.antt",
+        "code": "from RattleGenerated.Prelude use ThisTarget\nmod proofs ⦃this_target : ThisTarget⦄ where\n\nfrom Rattle.local_proofs.crate.needs use sum_of_halves-needs\n\npub sum_of_halves {𝓁} : sum_of_halves-needs {𝓁}\nsum_of_halves = record {\n  prove = λ known. omega;\n  overflow_add-result = λ known. known.prove;\n}",
+        "notes": [
+          {
+            "line": 4,
+            "text": "The generated `sum_of_halves-needs` record groups all the goals for this function."
+          },
+          {
+            "line": 8,
+            "text": "Read `λ known.` as a function taking the facts in scope. Here `omega` proves the bound using those facts."
+          },
+          {
+            "line": 9,
+            "text": "The earlier claim is now available as `known.prove`. Its statement matches the addition goal exactly."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Walkthrough",
+      "text": "sum_of_halves(255, 255) → 127 + 127 → 254"
+    },
+    "try": "Try `(3, 5)`. How does the result differ from adding the inputs first and then dividing by two? Does the local proof claim anything about that difference?",
+    "refs": [
+      "rattle/compiler/proving/proof-terms/tests/examples/claims/src/lib.rt",
+      "rattle/compiler/proving/proof-terms/tests/examples/claims/proofs/Lib.antt",
+      "rattle/docs/REFERENCE.md"
+    ]
+  },
+  {
+    "slug": "testing",
+    "title": "Tests and contracts",
+    "intro": "Both tests call `half` with even numbers. What if the function gave the wrong answer for 2? The tests only cover 0 and 8, but Rattle checks the contract for every even byte.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "#[total]\npub fn half(even: u8) -> u8\n    requires { even % 2 ≡ 0 }\n    ensures { result + result ≡ even }\n{\n    even / 2\n}\n\n#[test]\nfn keeps_zero() -> u8\n    ensures { result ≡ 0 }\n{\n    half(0)\n}\n\n#[test]\nfn halves_eight() {\n    assert_eq!(half(8), 4);\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "Every caller must prove that the argument is even. This includes calls inside a `#[test]` function."
+          },
+          {
+            "line": 4,
+            "text": "Doubling the result must recover the input. For `half(2)`, only 1 satisfies the equation. The checker can rule out a wrong answer even without a test for 2."
+          },
+          {
+            "line": 9,
+            "text": "The test runner executes each `#[test]` in a separate process. A test that returns `u8` passes when it returns zero."
+          },
+          {
+            "line": 11,
+            "text": "The test makes its own promise. If `half(0)` returns `r`, then `r + r ≡ 0`. That forces `r` to be zero, so the postcondition holds."
+          },
+          {
+            "line": 18,
+            "text": "The build checks that 8 is even. The test runner checks the comparison with 4. Since `halves_eight` allows panics, a false assertion here can pass the build and fail at runtime."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Walkthrough",
+      "text": "Test            Build checks       Runner checks\nkeeps_zero      0 is even, r ≡ 0   returns 0\nhalves_eight    8 is even          4 == 4"
+    },
+    "try": "Change the expected 4 to 5 and run the test. Then restore 4 and change the input to 7. Which mistake can the precondition catch before execution?",
+    "refs": [
+      "rattle/tests/runner/README.md",
+      "rattle/tests/runner/halves/src/lib.rt",
+      "rattle/tests/runner/halves/BUILD.bazel",
+      "rattle/bazel/run_tests.sh"
+    ],
+    "test": true
+  },
+  {
+    "slug": "specifications",
+    "title": "Writing a specification",
+    "intro": "A contract can refer to a mathematical function defined in `specs/Lib.antt`. The specification gives callers a name for the result, independent of how the code computes it.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "pub fn double(count: u8) -> u8\n    requires { count < 128 }\n    ensures { result ≡ specs.twice count }\n{\n    count * 2\n}",
+        "notes": [
+          {
+            "line": 2,
+            "text": "Multiplication happens in a byte. The precondition limits the product to 254."
+          },
+          {
+            "line": 3,
+            "text": "AnTT applies a function by writing its arguments after its name. Here `specs.twice count` calls the definition in the next file."
+          },
+          {
+            "line": 5,
+            "text": "The machine operation is multiplication. The checker must show both that it fits and that it agrees with the specification."
+          }
+        ]
+      },
+      {
+        "path": "specs/Lib.antt",
+        "code": "from Prim.Native.Nat use ℕ, ◌+◌\n\nabbrev pub twice : ℕ → ℕ\ntwice count = count + count",
+        "notes": [
+          {
+            "line": 1,
+            "text": "A standalone AnTT file imports its own names. Each circle in `◌+◌` marks a place for an operand."
+          },
+          {
+            "line": 3,
+            "text": "The type `ℕ → ℕ` maps one natural number to another. `pub` exports the definition, and `abbrev` lets the tactic unfold it."
+          },
+          {
+            "line": 4,
+            "text": "The specification uses unbounded addition. Spaces around the operator matter in AnTT. Without them, `count+count` would be a single name."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Walkthrough",
+      "text": "twice 127 ≡ 254\ntwice 128 ≡ 256, outside the range of u8"
+    },
+    "try": "Change the body to `count + count` and leave the specification alone. Then change it to `count + 1` and find an input that distinguishes the two.",
+    "refs": [
+      "rattle/docs/REFERENCE.md",
+      "rattle/tests/prover/tactics/src/lib.rt",
+      "rattle/tests/prover/tactics/specs/Lib.antt",
+      "rattle/compiler/proving/derivation/README.md"
+    ]
+  },
+  {
+    "slug": "branch-proof",
+    "title": "A proof by cases",
+    "intro": "To prove that a maximum function agrees with its specification, follow the same two branches as the program. Each branch supplies a different fact about the inputs.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "#[total]\npub fn max(x: u8, y: u8) -> u8\n    ensures { result ≡ specs.larger x y }\n{\n    if x < y { y } else { x }\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "The postcondition equates the returned byte to a mathematical choice between the two arguments."
+          },
+          {
+            "line": 5,
+            "text": "When the test succeeds, the result is `y`. Otherwise the result is `x`, including when the arguments tie."
+          }
+        ]
+      },
+      {
+        "path": "specs/Lib.antt",
+        "code": "from Prim.Native.Nat use ℕ\nfrom native.Bool use ltb\nfrom std.Bool use cond\n\nabbrev pub larger : ℕ → ℕ → ℕ\nlarger x y = cond (ltb x y) y x",
+        "notes": [
+          {
+            "line": 2,
+            "text": "The function `ltb` returns a Boolean. A conditional needs that Boolean, while the proposition `x < y` would describe a fact to prove."
+          },
+          {
+            "line": 6,
+            "text": "Read `cond test yes no` as choosing the first value when the test succeeds and the second otherwise."
+          }
+        ]
+      },
+      {
+        "path": "proofs/Lib.antt",
+        "code": "from RattleGenerated.Prelude use ThisTarget\nmod proofs ⦃this_target : ThisTarget⦄ where\n\nuse Rattle.branch_proof.crate.needs as needs\nfrom std.Logic use inl, inr\n\npub max {𝓁} : needs.max-needs {𝓁}\nmax = record {\n  returns = λ known. elim known.if-x-y.branch [\n    | inl way ↦ grind_qf\n    | inr way ↦ grind_qf\n  ];\n}",
+        "notes": [
+          {
+            "line": 4,
+            "text": "Import the generated goals under a short name. The crate name in this example is `branch_proof`."
+          },
+          {
+            "line": 7,
+            "text": "The record for `max` needs just one field, a proof of the postcondition on return."
+          },
+          {
+            "line": 9,
+            "text": "The compiler recorded the outcome of the comparison in `known.if-x-y.branch`. The AnTT term `elim` splits that information into cases."
+          },
+          {
+            "line": 10,
+            "text": "Each arm receives its own branch facts as `way`. The tactic `grind_qf` combines the comparison and the returned value to prove the equation in that arm."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Walkthrough",
+      "text": "max(2, 5) → 5  (first branch)\nmax(5, 2) → 5  (second branch)\nmax(5, 5) → 5  (second branch)"
+    },
+    "try": "Return `x` from the first branch. Which of the three calls exposes the error, and which proof arm loses its justification?",
+    "refs": [
+      "rattle/tests/programs/separate/a/src/lib.rt",
+      "rattle/tests/programs/separate/a/specs/Lib.antt",
+      "rattle/tests/programs/separate/a/proofs/Lib.antt",
+      "rattle/docs/GUIDE.md"
+    ]
+  },
+  {
+    "slug": "ghost-fields",
+    "title": "Ghost fields and models",
+    "intro": "Use a ghost field to record a fact every valid value must satisfy. A model then chooses the mathematical value that callers see in contracts.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "use std::marker::Model;\n\n#[derive(Drop)]\npub struct Even {\n    n: u8,\n    ghost even: { n % 2 ≡ 0 },\n}\n\nimpl Model for Even {\n    ghost Value = { ℕ };\n    ghost Even = { λ n. n };\n}\n\nimpl Even {\n    #[total]\n    pub fn new() -> Even\n        ensures { result ≡ 0 }\n    {\n        Even { n: 0 }\n    }\n}",
+        "notes": [
+          {
+            "line": 6,
+            "text": "The invariant says the remainder after division by two is zero. Only `n` occupies storage. Code constructing an `Even` must establish the ghost fact."
+          },
+          {
+            "line": 9,
+            "text": "Implementing `Model` gives the type a mathematical representation for use in contracts."
+          },
+          {
+            "line": 11,
+            "text": "The function `λ n. n` maps the stored byte directly to a natural number. The model omits the proof field."
+          },
+          {
+            "line": 17,
+            "text": "This equation compares the model of the returned struct to zero. A caller can use it without knowing the private field name."
+          },
+          {
+            "line": 19,
+            "text": "The constructor has two obligations. The field value must be even, and its model must match the promised result."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Proof goal",
+      "text": "Invariant     0 % 2 ≡ 0\nPostcondition 0 ≡ 0"
+    },
+    "try": "Change the stored number to 2, then to 3, keeping the postcondition fixed. Which of the two obligations fails in each case?",
+    "refs": [
+      "rattle/docs/GUIDE.md",
+      "rattle/docs/REFERENCE.md",
+      "rattle/compiler/proving/proof-terms/tests/examples/invariants/src/lib.rt"
+    ]
+  },
+  {
+    "slug": "loop-invariants",
+    "title": "Loop invariants",
+    "intro": "Count readings strictly above 4. Each time the loop finds a hit, the running count goes up by one and the number of hits left goes down by one. Their sum stays the same.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "#[total]\npub fn count_above(readings: &[u32], limit: u32) -> usize\n    ensures { result ≡ specs.above limit readings.now }\n{\n    let mut count = 0;\n    for &x in readings {\n        if x > limit {\n            count += 1;\n        }\n    }\n    count\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "A contract sees the slice as a list of natural numbers. The specification counts the qualifying entries in the entire list."
+          },
+          {
+            "line": 6,
+            "text": "The name `x` gives this loop the generated name `loop-x`. Its iterator advances by one entry on every turn."
+          },
+          {
+            "line": 8,
+            "text": "The addition needs an overflow proof even though the answer can never exceed the slice length. The invariant makes that bound available."
+          }
+        ]
+      },
+      {
+        "path": "specs/Lib.antt",
+        "code": "from Prim.Native.Nat use ℕ, ◌+◌\nfrom native.Bool use ltb\nfrom std.Bool use cond\nfrom std.List use List, [], ◌∷◌\n\nabbrev pub above : ℕ → List ℕ → ℕ\nabove _ [] = 0\nabove limit (x ∷ rest) = cond (ltb limit x) 1 0 + above limit rest",
+        "notes": [
+          {
+            "line": 7,
+            "text": "An empty list contributes zero for any limit. The underscore marks the unused argument."
+          },
+          {
+            "line": 8,
+            "text": "The pattern `x ∷ rest` separates the first reading from the tail. Add one exactly when `limit < x` and recurse on the tail."
+          }
+        ]
+      },
+      {
+        "path": "proofs/Invariants.antt",
+        "code": "from RattleGenerated.Prelude use ThisTarget\nmod invariants ⦃this_target : ThisTarget⦄ where\n\nfrom Rattle.loop_invariants.crate.given use count_above-given\nfrom Rattle.loop_invariants.specs use above\nfrom Prim.Native.Nat use ◌+◌, ◌≤◌\nfrom native.List use length\nfrom std.Path use ◌≡◌\n\nabbrev pub count_above {𝓁} : count_above-given {𝓁, _}\ncount_above = record {\n  loop-x = λ now.\n      (now.count + above now.limit now.x-iterator ≡ above now.limit now.readings.now)\n      × (now.count + length now.x-iterator ≤ length now.readings.now);\n}",
+        "notes": [
+          {
+            "line": 4,
+            "text": "The generated `given` record tells you which inputs to the proof you must supply. Here you supply an invariant for the loop."
+          },
+          {
+            "line": 12,
+            "text": "The parameter `now` gives the loop state. The list `now.x-iterator` holds the readings still to visit."
+          },
+          {
+            "line": 13,
+            "text": "At entry, `count` is zero and all the hits are still ahead. Skipping the reading 4 changes neither term. At exit the list is empty, so this equation becomes the function’s postcondition."
+          },
+          {
+            "line": 14,
+            "text": "`×` joins two claims. The second counts every unread entry as a possible hit. With at least one entry left, `count + 1` is at most the original length, which fits in `usize`."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Walkthrough",
+      "text": "Unread      count + hits left   count + unread length\n[6, 4, 8]       0 + 2 = 2           0 + 3 ≤ 3\n[4, 8]          1 + 1 = 2           1 + 2 ≤ 3\n[8]             1 + 1 = 2           1 + 1 ≤ 3\n[]              2 + 0 = 2           2 + 0 ≤ 3"
+    },
+    "try": "Count readings equal to the limit as well. Update both the Rattle test and the Boolean comparison in the specification, then trace the same three readings.",
+    "refs": [
+      "rattle/docs/REFERENCE.md",
+      "rattle/compiler/proving/derivation/README.md",
+      "rattle/logic/generated/src/Prelude.antt"
+    ]
+  },
+  {
+    "slug": "termination-measures",
+    "title": "Termination measures",
+    "intro": "A loop invariant describes what stays true. To prove a `while` loop in a total function eventually stops, find a natural number that falls on every iteration.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "#[total]\npub fn each_index(items: &[u32]) {\n    let mut index = 0;\n    while index < items.len() {\n        index += 1;\n    }\n}",
+        "notes": [
+          {
+            "line": 2,
+            "text": "This small loop only advances a cursor. With no return value to specify, we can focus on the proof that it stops."
+          },
+          {
+            "line": 4,
+            "text": "The condition leaves at least one entry ahead of the cursor. It also guarantees room for the increment in `usize`."
+          },
+          {
+            "line": 5,
+            "text": "The index increases, but the distance to the end decreases. Use that distance as the measure."
+          }
+        ]
+      },
+      {
+        "path": "proofs/Invariants.antt",
+        "code": "from RattleGenerated.Prelude use ThisTarget\nmod invariants ⦃this_target : ThisTarget⦄ where\n\nfrom Prim.Native.Nat use ◌-◌\nfrom Rattle.termination_measures.crate.given use each_index-given\nfrom native.List use length\n\nabbrev pub each_index {𝓁} : each_index-given {𝓁, _}\neach_index = record {\n  loop-index = λ _. Unit {0};\n  loop-index-measure = λ now. length now.items - now.index;\n}",
+        "notes": [
+          {
+            "line": 5,
+            "text": "Import the generated record for this function. The name of its loop comes from `index`, the first variable in the condition."
+          },
+          {
+            "line": 10,
+            "text": "Here `Unit {0}` is a proposition that always holds. The proof needs no extra relationship carried between turns."
+          },
+          {
+            "line": 11,
+            "text": "A measure sees the referenced list directly as `now.items`. Subtracting the index gives the number of steps left."
+          }
+        ]
+      },
+      {
+        "path": "proofs/Lib.antt",
+        "code": "from RattleGenerated.Prelude use ThisTarget\nmod proofs ⦃this_target : ThisTarget⦄ where\n\nfrom Rattle.termination_measures.crate.needs use each_index-needs\n\npub each_index {𝓁} : each_index-needs {𝓁}\neach_index = record {\n  loop-index-init = λ _. tt;\n  overflow_add-index = λ known. omega (known.loop-index-test.is, known.len.range);\n  loop-index-preserved = λ _. tt;\n  loop-index-smaller = λ known. omega (\n      known.loop-index-test.is, known.len.ensures.value, known.index.is);\n}",
+        "notes": [
+          {
+            "line": 8,
+            "text": "The proof `tt` establishes the trivial invariant at entry and again after each turn."
+          },
+          {
+            "line": 9,
+            "text": "To rule out overflow, combine the loop test with the range of the length returned by `len`."
+          },
+          {
+            "line": 11,
+            "text": "For strict decrease, use the test, the contract of `len`, and the equation for the updated cursor. These are the facts passed to `omega`."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Walkthrough",
+      "text": "length = 3\nindex      0   1   2   3\nmeasure    3   2   1   0"
+    },
+    "try": "Replace the measure with `now.index`. Which proof field can no longer be filled, even though the Rattle loop still terminates?",
+    "refs": [
+      "rattle/compiler/proving/proof-terms/tests/examples/scalars/ranges/src/lib.rt",
+      "rattle/compiler/proving/proof-terms/tests/examples/scalars/ranges/proofs/Invariants.antt",
+      "rattle/compiler/proving/proof-terms/tests/examples/scalars/ranges/proofs/Lib.antt",
+      "rattle/compiler/proving/derivation/README.md"
+    ]
+  },
+  {
+    "slug": "recursive-proofs",
+    "title": "Recursion and size",
+    "intro": "A total recursive function must make progress on every recursive call. In a countdown, the argument itself measures the work left.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "#[total]\npub fn down(n: u8) -> u8\n    ensures { result ≡ 0 }\n{\n    if n == 0 { 0 } else { down(n - 1) }\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "The promised answer is the same for every input. The recursive branch can use this promise for a smaller call."
+          },
+          {
+            "line": 5,
+            "text": "Zero ends the recursion. In the other branch, the fact that `n` is positive both justifies subtraction and proves that the next argument is smaller."
+          }
+        ]
+      },
+      {
+        "path": "proofs/Invariants.antt",
+        "code": "from Prim.Native.Nat use ℕ\n\nabbrev pub down-size : ℕ → ℕ\ndown-size n = n",
+        "notes": [
+          {
+            "line": 1,
+            "text": "The contract interprets a byte as a natural number, so the size function takes a natural number too."
+          },
+          {
+            "line": 3,
+            "text": "For a function named `down`, the checker looks for `down-size` in `proofs/Invariants.antt`. The result must be a natural number."
+          },
+          {
+            "line": 4,
+            "text": "The identity function suffices. Every recursive step reduces the size by one, and natural numbers cannot decrease forever."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Walkthrough",
+      "text": "down(3) → down(2) → down(1) → down(0) → 0\nSizes     3 → 2 → 1 → 0"
+    },
+    "try": "Replace the recursive call with `down(n)`. The return value would still satisfy the postcondition if the call returned. Which part of `#[total]` prevents this change?",
+    "refs": [
+      "rattle/tests/programs/levels/hidden/src/lib.rt",
+      "rattle/tests/programs/levels/hidden/proofs/Invariants.antt",
+      "rattle/tests/prover/advice.sh",
+      "rattle/compiler/proving/derivation/README.md"
+    ]
+  }
+]

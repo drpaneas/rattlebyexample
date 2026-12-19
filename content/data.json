@@ -1,0 +1,626 @@
+[
+  {
+    "slug": "ownership",
+    "title": "Ownership and moves",
+    "intro": "A ticket goes through a stamping machine. We can hand the machine the original `String` and get it back with a stamp, all without cloning the text.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "fn stamp(mut ticket: String) -> String {\n    ticket.push_str(\" paid\");\n    ticket\n}\n\n#[unconfined]\nfn main() {\n    let draft = String::from(\"B12\");\n    let issued = stamp(draft);\n    println!(\"{issued}\");\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "A `String` parameter takes ownership of the text. The `mut` here lets the function edit its local binding even though the caller’s binding is immutable."
+          },
+          {
+            "line": 2,
+            "text": "`push_str` appends the stamp to the string that `ticket` now owns."
+          },
+          {
+            "line": 3,
+            "text": "Returning `ticket` moves the edited string back to the caller. The caller gives it a new name, `issued`."
+          },
+          {
+            "line": 9,
+            "text": "Ownership passes from `draft` to `ticket` to `issued`. Since `String` isn’t `Copy`, the first move makes `draft` unusable. Calling `draft.clone()` before the move would create an independent string."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "B12 paid"
+    },
+    "try": "Try printing `draft` after the call. Why does that fail? Change the call to `stamp(draft.clone())` and predict what each ticket says.",
+    "refs": [
+      "rattle/library/std/src/string.rt",
+      "rattle/compiler/borrowck/README.md"
+    ]
+  },
+  {
+    "slug": "shared-borrows",
+    "title": "Shared borrows",
+    "intro": "A platform sign and a ticket printer can read the same station name. Each has a different limit on the number of bytes it can hold.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "fn fits(name: &String, limit: usize) -> bool {\n    name.len() <= limit\n}\n\n#[unconfined]\nfn main() {\n    let station = String::from(\"Oxford\");\n    let sign = &station;\n    let printer = &station;\n    println!(\"{}\", fits(sign, 8));\n    println!(\"{}\", fits(printer, 4));\n    println!(\"{station}\");\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "`&String` is the type of a shared reference. Through it, `fits` can read the length in UTF-8 bytes."
+          },
+          {
+            "line": 8,
+            "text": "`&station` creates a reference. Both `sign` and `printer` can read the same string, and neither can change it."
+          },
+          {
+            "line": 10,
+            "text": "The name takes six bytes. The sign has room, but the printer doesn’t."
+          },
+          {
+            "line": 12,
+            "text": "`station` owned the text throughout both calls. That’s why `fits` can return just a `bool` and we can still print the name."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "true\nfalse\nOxford"
+    },
+    "try": "Remove the `sign` binding and pass `&station` directly to `fits`. Can the printer still borrow the same string and can you still print `station`?",
+    "refs": [
+      "rattle/compiler/borrowck/README.md",
+      "rattle/library/std/src/string.rt"
+    ]
+  },
+  {
+    "slug": "mutable-borrows",
+    "title": "Mutable borrows",
+    "intro": "A change of platform needs an update and a record of the previous number. An exclusive borrow lets one function do both.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "fn reroute(platform: &mut u8, next: u8) -> u8 {\n    let previous = *platform;\n    *platform = next;\n    previous\n}\n\n#[unconfined]\nfn main() {\n    let mut platform = 3u8;\n    let before = reroute(&mut platform, 7);\n    println!(\"{before} to {platform}\");\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "`&mut u8` gives the function exclusive access to a byte for the duration of this loan."
+          },
+          {
+            "line": 2,
+            "text": "The `*` follows the reference to read the current number. Since `u8` implements `Copy`, `previous` keeps its own copy of `3`."
+          },
+          {
+            "line": 3,
+            "text": "Putting `*platform` on the left of `=` writes through the reference to the caller’s variable."
+          },
+          {
+            "line": 9,
+            "text": "`let mut` allows changes to the caller’s variable. `&mut platform` lends it to `reroute` for this call. Once the call ends, the caller can read the new value."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "3 to 7"
+    },
+    "try": "Add `let reader = &platform;` before the call and `println!(\"{}\", *reader);` after it. Which borrows overlap? Move that print just before the call and try again.",
+    "refs": [
+      "rattle/compiler/borrowck/README.md",
+      "rattle/docs/GUIDE.md"
+    ]
+  },
+  {
+    "slug": "structs",
+    "title": "Structs",
+    "intro": "A departure has a destination and a platform. A struct keeps the two fields together and gives each a name and a type.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[derive(Drop)]\nstruct Departure {\n    destination: String,\n    platform: u8,\n}\n\n#[unconfined]\nfn main() {\n    let destination = String::from(\"Dover\");\n    let train = Departure { destination, platform: 4 };\n    println!(\"{} on platform {}\", train.destination, train.platform);\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "Plain Rattle makes new structs linear by default. `#[derive(Drop)]` lets this one go out of scope, dropping its fields in turn."
+          },
+          {
+            "line": 3,
+            "text": "The departure owns the `String`. Its platform takes one byte."
+          },
+          {
+            "line": 10,
+            "text": "A local name matching a field lets us shorten `destination: destination` to `destination`. This moves the string into `train`."
+          },
+          {
+            "line": 11,
+            "text": "Dot syntax selects a field. Formatting borrows the destination, so the struct still owns it when `main` ends."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Dover on platform 4"
+    },
+    "try": "Add a `delayed: bool` field and include its value in the printed line.",
+    "refs": [
+      "rattle/tests/language/proved/src/main.rt",
+      "rattle/docs/REFERENCE.md"
+    ]
+  },
+  {
+    "slug": "methods",
+    "title": "Methods",
+    "intro": "A departure board can show a train at a platform or in transit. Put the operations that inspect and change that state on the type itself.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[derive(Drop)]\nstruct Train {\n    at_platform: bool,\n}\n\nimpl Train {\n    fn new() -> Self {\n        Self { at_platform: true }\n    }\n\n    fn is_here(&self) -> bool {\n        self.at_platform\n    }\n\n    fn depart(&mut self) {\n        self.at_platform = false;\n    }\n}\n\n#[unconfined]\nfn main() {\n    let mut train = Train::new();\n    println!(\"{}\", train.is_here());\n    train.depart();\n    println!(\"{}\", train.is_here());\n}",
+        "notes": [
+          {
+            "line": 6,
+            "text": "Inside `impl Train`, `Self` stands for `Train`. Call `Train::new()` on the type because `new` takes no `self` argument."
+          },
+          {
+            "line": 11,
+            "text": "`&self` lends the method a shared reference. Reading the field leaves the train unchanged."
+          },
+          {
+            "line": 15,
+            "text": "`&mut self` gives `depart` permission to write a new value into the field."
+          },
+          {
+            "line": 24,
+            "text": "Read `train.depart()` as `Train::depart(&mut train)`. The compiler supplies the borrow. It ends in time for `is_here()` to read the updated field."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "true\nfalse"
+    },
+    "try": "Remove `mut` from `let mut train`. Which of the three method calls needs it? Check your prediction against each method’s first parameter.",
+    "refs": [
+      "rattle/tests/language/items/src/main.rt",
+      "rattle/library/std/src/string.rt"
+    ]
+  },
+  {
+    "slug": "linear-types",
+    "title": "Linear types",
+    "intro": "A conductor should collect a boarding pass exactly once. A linear type lets the compiler catch both a forgotten pass and an attempt to collect it twice.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "struct Pass(u8);\n\nfn collect(pass: Pass) -> u8 {\n    let Pass(seat) = pass;\n    seat\n}\n\n#[unconfined]\nfn main() {\n    let pass = Pass(12);\n    let seat = collect(pass);\n    println!(\"Seat {seat}\");\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "A tuple struct has positional fields. Without `Drop` or `Copy`, `Pass` is linear even though the byte inside it can be copied."
+          },
+          {
+            "line": 3,
+            "text": "`collect` takes ownership of the pass. It must consume the pass before it returns."
+          },
+          {
+            "line": 4,
+            "text": "The pattern names every field, consuming the wrapper. Reading `pass.0` alone would just copy the seat number and leave a live `Pass`."
+          },
+          {
+            "line": 11,
+            "text": "After this call, `main` owns the seat number. Calling `collect(pass)` again would reuse a moved value."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Seat 12"
+    },
+    "try": "Delete the last two statements in `main`. Why can’t the compiler discard the unused `Pass`? Add `#[derive(Drop)]` above the struct and try again.",
+    "refs": [
+      "rattle/tests/programs/linear/src/main.rt",
+      "rattle/docs/REFERENCE.md"
+    ]
+  },
+  {
+    "slug": "drop-and-copy",
+    "title": "Drop and Copy",
+    "intro": "A seat number can appear on two slips. A passenger’s receipt owns text and can be discarded once the slips are printed.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[derive(Clone, Copy)]\nstruct Seat(u8);\n\n#[derive(Drop)]\nstruct Receipt {\n    name: String,\n    seat: Seat,\n}\n\n#[unconfined]\nfn main() {\n    let seat = Seat(12);\n    let receipt = Receipt { name: String::from(\"Mira\"), seat };\n    let slip = seat;\n    println!(\"{} has seat {}\", receipt.name, receipt.seat.0);\n    println!(\"Seat {}\", slip.0);\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "`Copy` allows implicit duplication. Rattle also requires a `Clone` implementation for a `Copy` type, so we derive both."
+          },
+          {
+            "line": 4,
+            "text": "When `main` ends, Rattle drops the receipt and its fields. The `String` releases its buffer. A receipt can’t be `Copy` because its `name` field isn’t `Copy`."
+          },
+          {
+            "line": 13,
+            "text": "Putting `seat` into `receipt` copies the value. The original binding is still available to make `slip`."
+          },
+          {
+            "line": 15,
+            "text": "`.0` reads the first field of the tuple struct. Both copies contain the same byte."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Mira has seat 12\nSeat 12"
+    },
+    "try": "Give `Seat` just `#[derive(Drop)]`. Find the use that now fails because `seat` moved into the receipt.",
+    "refs": [
+      "rattle/tests/language/derives/proved/src/main.rt",
+      "rattle/tests/language/errors/copy_alone.stderr",
+      "rattle/docs/REFERENCE.md"
+    ]
+  },
+  {
+    "slug": "enums-and-match",
+    "title": "Enums and match",
+    "intro": "A cancelled service has no arrival time. Use an enum so that only a service that is running carries a minute count.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[derive(Drop)]\nenum Arrival {\n    Cancelled,\n    In(u8),\n}\n\nfn message(arrival: Arrival) -> &'static str {\n    match arrival {\n        Arrival::Cancelled => \"cancelled\",\n        Arrival::In(0) => \"here\",\n        Arrival::In(_) => \"on the way\",\n    }\n}\n\n#[unconfined]\nfn main() {\n    println!(\"{}\", message(Arrival::In(5)));\n    println!(\"{}\", message(Arrival::In(0)));\n    println!(\"{}\", message(Arrival::Cancelled));\n}",
+        "notes": [
+          {
+            "line": 2,
+            "text": "Each value has exactly one variant. `In` carries a `u8`, while `Cancelled` carries nothing."
+          },
+          {
+            "line": 7,
+            "text": "The return type `&'static str` suits these fixed messages. Each string literal lives for the entire program."
+          },
+          {
+            "line": 8,
+            "text": "`match` is an expression. The first matching arm supplies the return value, and the arms must cover all possible arrivals."
+          },
+          {
+            "line": 10,
+            "text": "Both `In(0)` and `In(_)` match a train that has arrived. Putting the specific case first gives it the message `here`."
+          },
+          {
+            "line": 11,
+            "text": "The underscore ignores the minute count within `In`. If you add a new variant such as `Delayed`, this arm won’t cover it. The compiler will ask you to handle it too."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "on the way\nhere\ncancelled"
+    },
+    "try": "Add `Arrival::In(1)` before `In(_)` and give it the message `due soon`. Change the first call to pass `In(1)`. Which other messages change?",
+    "refs": [
+      "rattle/tests/language/items/src/main.rt",
+      "rattle/library/core/src/result.rt"
+    ]
+  },
+  {
+    "slug": "option",
+    "title": "Option",
+    "intro": "A coach with every seat booked has exactly zero free seats. If the booking count exceeds capacity, there is no valid unsigned answer. `Option` keeps those cases separate.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "fn free_seats(capacity: u8, booked: u8) -> Option<u8> {\n    capacity.checked_sub(booked)\n}\n\n#[unconfined]\nfn main() {\n    println!(\"{:?}\", free_seats(8, 8));\n    println!(\"{:?}\", free_seats(8, 9));\n    match free_seats(8, 5) {\n        Some(n) => println!(\"{n} seats free\"),\n        None => println!(\"overbooked\"),\n    }\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "`Option` is an enum. In `Option<u8>`, the `Some` variant holds one byte. `None` carries no value, so every number from 0 to 255 remains available for a legitimate seat count."
+          },
+          {
+            "line": 2,
+            "text": "Plain subtraction would require a proof that `booked` is at most `capacity`. The library’s `checked_sub` tests this condition and returns `None` on underflow."
+          },
+          {
+            "line": 7,
+            "text": "Debug formatting with `{:?}` shows the variant. Booking the eighth seat gives `Some(0)`. Booking a ninth would give `None`."
+          },
+          {
+            "line": 9,
+            "text": "Matching on `Some(n)` binds the number for that arm alone. The `None` arm supplies a message for invalid input."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Some(0)\nNone\n3 seats free"
+    },
+    "try": "Append `.unwrap_or(0)` to the first two calls to `free_seats`. Which two situations now look identical on the display?",
+    "refs": [
+      "rattle/library/core/src/num/unsigned/arithmetic.rt",
+      "rattle/library/core/src/option.rt",
+      "rattle/library/std/src/fmt.rt"
+    ]
+  },
+  {
+    "slug": "result",
+    "title": "Result and errors",
+    "intro": "Two groups request seats in sequence. If either request fails, return a message identifying which group could not fit.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "fn reserve(free: u8, first: u8, second: u8)\n    -> Result<u8, &'static str>\n{\n    let left = free.checked_sub(first).ok_or(\"first group\")?;\n    left.checked_sub(second).ok_or(\"second group\")\n}\n\n#[unconfined]\nfn main() {\n    println!(\"{:?}\", reserve(8, 3, 4));\n    println!(\"{:?}\", reserve(8, 9, 1));\n    println!(\"{:?}\", reserve(8, 3, 6));\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "`Result<T, E>` holds either `Ok(T)` or `Err(E)`. Success carries the number of seats left and failure carries a string literal."
+          },
+          {
+            "line": 4,
+            "text": "For eight seats and three people, `ok_or` converts `Some(5)` to `Ok(5)` and `?` extracts 5. For nine people, it converts `None` to `Err(\"first group\")` and `?` returns that error immediately."
+          },
+          {
+            "line": 5,
+            "text": "The second subtraction uses the seats left after the first group. Leave off `?` here because the caller needs the whole `Result`, including any error."
+          },
+          {
+            "line": 12,
+            "text": "Each group could fit on its own. Together they need nine seats, so the second request fails. The error tells the caller which request to revise."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Ok(1)\nErr(\"first group\")\nErr(\"second group\")"
+    },
+    "try": "Try `reserve(8, 9, 9)`. Why does only one group appear in the error?",
+    "refs": [
+      "rattle/library/core/src/result.rt",
+      "rattle/library/core/src/option.rt",
+      "rattle/tests/programs/replace/src/main.rt"
+    ]
+  },
+  {
+    "slug": "generics",
+    "title": "Generics",
+    "intro": "A booking system picks one of two alternatives and discards the other. The same function can choose a station name or a platform number.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "fn choose<T: Drop>(first: T, second: T, early: bool) -> T {\n    if early { first } else { second }\n}\n\n#[unconfined]\nfn main() {\n    let a = String::from(\"York\");\n    let b = String::from(\"Leeds\");\n    let town = choose(a, b, true);\n    let platform = choose(2u8, 5u8, false);\n    println!(\"{town} on platform {platform}\");\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "`T` stands for one type shared by both alternatives and the return value. Rattle treats an unconstrained type parameter as linear."
+          },
+          {
+            "line": 2,
+            "text": "Each branch returns one value and lets the other go out of scope. That second step needs `T: Drop`. Returning the chosen value requires no clone."
+          },
+          {
+            "line": 9,
+            "text": "Both strings move into `choose`. The caller gets York back as `town`, and the function drops Leeds. Neither `a` nor `b` can be used again."
+          },
+          {
+            "line": 10,
+            "text": "Here the compiler infers `u8` for `T`. A single proof of `choose` covers both calls and every other type that satisfies the bound."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "York on platform 5"
+    },
+    "try": "Remove `: Drop` and return a pair `(T, T)` with the chosen value first. What should each branch return? Why can a linear type now work?",
+    "refs": [
+      "rattle/docs/REFERENCE.md",
+      "rattle/library/core/src/result.rt"
+    ]
+  },
+  {
+    "slug": "traits",
+    "title": "Traits",
+    "intro": "Rail and ferry tickets follow different pricing rules. A trait lets the ticket desk ask for a fare without knowing which kind of ticket it holds.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "trait Fare {\n    fn price(&self) -> u8;\n}\n\n#[derive(Drop)]\nstruct Rail(u8);\n\n#[derive(Drop)]\nstruct Ferry;\n\nimpl Fare for Rail {\n    fn price(&self) -> u8 { self.0 }\n}\n\nimpl Fare for Ferry {\n    fn price(&self) -> u8 { 6 }\n}\n\nfn quote<T: Fare>(ticket: &T) -> u8 {\n    ticket.price()\n}\n\n#[unconfined]\nfn main() {\n    println!(\"{}\", quote(&Rail(9)));\n    println!(\"{}\", quote(&Ferry));\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "The trait lists a method every implementation must provide. Each price can be read through a shared reference."
+          },
+          {
+            "line": 6,
+            "text": "A rail ticket stores its price. `Ferry` is a unit struct, so a ferry ticket contains no fields."
+          },
+          {
+            "line": 11,
+            "text": "Both implementations have the same signature. `Rail` reads a stored price and `Ferry` always charges six."
+          },
+          {
+            "line": 19,
+            "text": "`quote` borrows the ticket, so its caller still owns it. This is why `quote` can omit the `T: Drop` bound that `choose` needed."
+          },
+          {
+            "line": 20,
+            "text": "The bound `T: Fare` guarantees a `price` method. Reading `ticket.0` here would fail because the trait promises no such field. For example, `Ferry` has none."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "9\n6"
+    },
+    "try": "Add a `Bus` type with a flat fare of four and pass it to the same `quote` function.",
+    "refs": [
+      "rattle/tests/programs/allowing/src/main.rt",
+      "rattle/tests/programs/orders/sorted/src/lib.rt"
+    ]
+  },
+  {
+    "slug": "named-impls",
+    "title": "Named implementations",
+    "intro": "One route has two prices. Rattle can give the same type a default implementation of a trait and a second one that callers select by name.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "trait Fare {\n    fn price(&self) -> u8;\n}\n\n#[derive(Drop)]\nstruct Route {\n    regular: u8,\n    reduced: u8,\n}\n\nimpl Fare for Route {\n    fn price(&self) -> u8 { self.regular }\n}\n\nimpl Fare for Route as OffPeak {\n    fn price(&self) -> u8 { self.reduced }\n}\n\nfn quote<T: Fare>(route: &T) -> u8 {\n    route.price()\n}\n\n#[unconfined]\nfn main() {\n    let route = Route { regular: 10, reduced: 6 };\n    println!(\"{}\", quote(&route));\n    println!(\"{}\", quote::<OffPeak>(&route));\n}",
+        "notes": [
+          {
+            "line": 11,
+            "text": "A type can have at most one default implementation of a given trait. Here the default uses the regular fare."
+          },
+          {
+            "line": 15,
+            "text": "`as OffPeak` names another implementation of `Fare` for exactly the same `Route` type. Its declaration alone leaves the default in place."
+          },
+          {
+            "line": 19,
+            "text": "The bound on `T` is where `quote` receives the chosen implementation. The body can stay the same for both calls."
+          },
+          {
+            "line": 26,
+            "text": "With no name supplied, `quote(&route)` uses the regular fare of 10."
+          },
+          {
+            "line": 27,
+            "text": "Here `T` is still `Route`. The name `OffPeak` tells Rattle which implementation satisfies `T: Fare` for this call. The route itself never changes."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "10\n6"
+    },
+    "try": "Add `impl Fare for Route as FreeDay` with a price of zero. Print `quote::<FreeDay>(&route)`, then `quote(&route)` again. Which price comes back on the last call?",
+    "refs": [
+      "rattle/tests/programs/orders/README.md",
+      "rattle/tests/language/named_impls/src/main.rt",
+      "rattle/tests/programs/orders/up/src/lib.rt"
+    ]
+  },
+  {
+    "slug": "closures",
+    "title": "Closures",
+    "intro": "A group needs seats on both legs of a trip. A closure remembers the group size while a helper applies the same test to two seat counts.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "fn both<F: Fn(u8) -> bool + Unconditional + Drop>(\n    first: u8,\n    second: u8,\n    test: F,\n) -> bool {\n    test(first) && test(second)\n}\n\n#[unconfined]\nfn main() {\n    let group = 4u8;\n    let fits = |seats: u8| seats >= group;\n    println!(\"{}\", both(5, 3, fits));\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "`Fn(u8) -> bool` lets `both` call the same test twice. `Unconditional` lets it pass any byte without proving a precondition. `Drop` lets it discard the closure afterward."
+          },
+          {
+            "line": 6,
+            "text": "`&&` short-circuits. If the first leg fails the test, the answer is already `false` and the second call never runs."
+          },
+          {
+            "line": 12,
+            "text": "The bars enclose the parameter `seats`, supplied on each call. The closure captures `group` by borrowing it from `main`, so `both` never needs to know the group size."
+          },
+          {
+            "line": 13,
+            "text": "For four passengers, `fits(5)` succeeds and `fits(3)` fails. Both legs must have room for the trip to work."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "false"
+    },
+    "try": "Swap the seat counts to `both(3, 5, fits)`. Does the answer change? How many calls to `fits` does each ordering make?",
+    "refs": [
+      "rattle/library/core/src/marker.rt",
+      "rattle/tests/programs/allowing/listed/src/main.rt"
+    ]
+  },
+  {
+    "slug": "boxes",
+    "title": "Boxes",
+    "intro": "A `Box<T>` owns a value on the heap. Transferring the box lets a second owner take over the same allocation.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    let mut booking = Box::new(4u8);\n    let original = *booking;\n    *booking = 9;\n    let confirmed = booking;\n    println!(\"{original} to {}\", *confirmed);\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "`Box::new` puts the seat number on the heap. In a Rattle contract the box is represented by its contents, here the number `4`."
+          },
+          {
+            "line": 4,
+            "text": "Dereferencing the box reads the byte. The byte is `Copy`, so `original` keeps its own copy even after the next statement updates the boxed seat."
+          },
+          {
+            "line": 6,
+            "text": "Moving `booking` transfers the pointer and ownership to `confirmed`. The byte stays in the same allocation. When `confirmed` goes out of scope, the box drops the byte and frees that allocation."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "4 to 9"
+    },
+    "try": "Move the assignment to `*booking` below the move. Which binding now owns the allocation, and which one needs `mut`?",
+    "refs": [
+      "rattle/library/alloc/src/boxed.rt",
+      "rattle/tests/language/proved/src/main.rt"
+    ]
+  },
+  {
+    "slug": "hash-maps",
+    "title": "Hash maps",
+    "intro": "A departure board looks up platforms by destination. A hash map can tell us both a route’s previous platform and its new one.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "use std::collections::HashMap;\n\n#[unconfined]\nfn main() {\n    let mut board: HashMap<&str, u8> = HashMap::new();\n    board.insert(\"York\", 4);\n    let previous = board.insert(\"York\", 7);\n    let current = board.get(\"York\");\n    println!(\"{previous:?} to {current:?}\");\n    println!(\"{:?}\", board.get(\"Leeds\"));\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "Import `HashMap` from `std::collections`. This map uses string slices as keys and bytes as values."
+          },
+          {
+            "line": 6,
+            "text": "York has no previous platform, so this call returns `None`. We ignore it here."
+          },
+          {
+            "line": 7,
+            "text": "The key is still `\"York\"`. The map returns `Some(4)` and replaces 4 with 7. Its length stays at one."
+          },
+          {
+            "line": 8,
+            "text": "`get` borrows the stored value. The type of `current` is `Option<&u8>`, while `previous` has type `Option<u8>` and owns its byte."
+          },
+          {
+            "line": 10,
+            "text": "Looking up an absent key returns `None` and leaves the board unchanged."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Some(4) to Some(7)\nNone"
+    },
+    "try": "Use `board.insert(\"Leeds\", 7)` for the second insertion. Predict both lines and the value of `board.len()`.",
+    "refs": [
+      "rattle/library/std/src/collections/hash_map/map.rt",
+      "rattle/library/std/src/collections/hash_key.rt"
+    ]
+  }
+]
