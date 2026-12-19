@@ -29,6 +29,8 @@ export function walkthrough(slug) {
         <button type="button" class="walk-back" disabled aria-label="Previous step">${icon('back')}</button>
         <span>Step <b>1</b> of ${steps.length}</span>
         <button type="button" class="walk-next"><span>Next step</span>${icon('arrow', 17)}</button>
+        <button type="button" class="walk-link" aria-label="Copy link to this step" title="Copy link to this step" hidden>${icon('link', 18)}</button>
+        <output></output>
       </div>
     </div>
   </section>`

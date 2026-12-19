@@ -37,7 +37,7 @@ test('the chapters include every lesson once, in reading order', () => {
 test('links and fragments resolve, static assets need no network', () => {
   for (const name of readdirSync('site').filter((f) => f.endsWith('.html'))) {
     const html = read('site/' + name)
-    assert(!/<(?:script|img|link)\b[^>]+(?:src|href)="https?:/i.test(html))
+    assert(!/<(?:script|img|link(?! rel="canonical"))\b[^>]+(?:src|href)="https?:/i.test(html))
     for (const [, url] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
       if (url.startsWith('https://')) continue
       const [path, id] = url.split('#')
@@ -48,6 +48,23 @@ test('links and fragments resolve, static assets need no network', () => {
   }
   for (const [, path] of read('assets/styles.css').matchAll(/url\(([^)]+)\)/g))
     assert(existsSync('site/assets/' + path), path)
+})
+
+test('shared URLs and previews identify the published lesson even in an offline build', () => {
+  const image = readFileSync('site/assets/social-preview.png')
+  assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [1280, 640])
+  assert(image.length < 1_000_000)
+  const site = 'https://rattlebyexample.com/'
+  for (const slug of ['index', 'setup', ...lessons.map((l) => l.slug)]) {
+    const html = page(slug)
+    const url = slug === 'index' ? site : site + slug + '.html'
+    assert(html.includes(`<link rel="canonical" href="${url}">`))
+    assert(html.includes(`<meta property="og:url" content="${url}">`))
+    assert(html.includes(`<meta property="og:image" content="${site}assets/social-preview.png">`))
+    const [, title] = html.match(/<title>(.*?)<\/title>/)
+    assert(html.includes(`<meta property="og:title" content="${title}">`))
+    assert.equal(html.includes('class="walk-link"'), slug !== 'index' && slug !== 'setup')
+  }
 })
 
 test('syntax highlighting preserves every line of Rattle and AnTT', () => {

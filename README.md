@@ -3,17 +3,47 @@
 [![Pages](https://github.com/drpaneas/rattlebyexample/actions/workflows/pages.yml/badge.svg)](https://github.com/drpaneas/rattlebyexample/actions/workflows/pages.yml)
 [![Examples](https://github.com/drpaneas/rattlebyexample/actions/workflows/examples.yml/badge.svg)](https://github.com/drpaneas/rattlebyexample/actions/workflows/examples.yml)
 
-Learn Rattle in 65 examples. Start with [the index](https://rattlebyexample.com/), [Hello World](https://rattlebyexample.com/hello-world.html) or the [setup guide](https://rattlebyexample.com/setup.html). The annotated programs, search, illustrations, fonts and source archive work offline after a local build.
+An independent guide to [Rattle](https://github.com/anthropics/rattle), Anthropic’s Rust-like research language. Follow 65 illustrated examples from your first `println!` to proving what a function returns. You can read the code and try the exercises without installing a compiler.
+
+**[Start with Hello World](https://rattlebyexample.com/hello-world.html)** · [Browse all 65 examples](https://rattlebyexample.com/#examples) · [Set up the compiler](https://rattlebyexample.com/setup.html)
+
+[![Two tests check 0 and 8. The proof covers all 128 even bytes, including 2.](.github/testing.gif)](https://rattlebyexample.com/testing.html)
+
+## Which mistake does Rattle catch before the test runs?
+
+```rattle
+#[total]
+pub fn half(even: u8) -> u8
+    requires { even % 2 ≡ 0 }
+    ensures { result + result ≡ even }
+{
+    even / 2
+}
+```
+
+The test calls `assert_eq!(half(8), 4);`. Try changing **one** number. What happens if you replace `8` with `7`? What if you replace `4` with `5` instead?
+
+<details>
+<summary>Check your prediction</summary>
+
+- **Change 8 to 7.** The build rejects `half(7)`. Every caller, including a test, must prove that the input is even.
+- **Change 4 to 5.** The build succeeds. The test fails when it runs because `half(8)` returns `4`.
+
+The lesson tests just two inputs, 0 and 8. The `ensures` clause says that doubling the result must recover the input for every even byte. Even without a test for `half(2)`, only `1` satisfies that promise.
+
+</details>
+
+[See all 128 even inputs light up](https://rattlebyexample.com/testing.html#step-3) or [try a byte counter at 255](https://rattlebyexample.com/requires-and-ensures.html).
 
 ## Build and read offline
 
-Run `npm test` with Node 20 or newer, `zip` and `unzip` installed. Then open `site/index.html` in any browser. There are no npm dependencies.
+Run `npm test` with Node 20 or newer, `zip` and `unzip` installed. Then open `site/index.html` in any browser. There are no npm dependencies. The annotated programs, search, illustrations, fonts and source archive work offline after a local build.
 
 Press `/` to search lesson titles, topics, introductions and code. Use the left and right arrow keys on a lesson page to move between examples. Select a numbered annotation to highlight its line. Copy buttons preserve the original source, including AnTT symbols.
 
 Each lesson ends with a **Try it** exercise. Predict what will happen, then expand **Check your answer** for the reasoning. You can do this offline without installing Rattle.
 
-Each example has an illustrated walkthrough. Select **Next step** or focus the controls and use the arrow keys to step through it. Try [Binary search](https://rattlebyexample.com/binary-search.html) and follow the two 20 kg crates.
+Each example has an illustrated walkthrough. Select **Next step** or focus the controls and use the arrow keys to step through it. Use the link button to share a particular step. Try [Binary search](https://rattlebyexample.com/binary-search.html) and follow the two 20 kg crates.
 
 ## Rebuild or edit
 
