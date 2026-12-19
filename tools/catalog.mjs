@@ -25,8 +25,8 @@ export const chapters = [
 export const lessons = chapters.flatMap(([chapter, entries], group) =>
   entries.map((item) => Object.assign(item, { chapter, group })),
 )
-export const revision = '4130089dfda3b62e07f206d0dfb3dbb35529425f'
-export const upstream = 'https://github.com/sujayakar/rattle'
+export const revision = '3237c1496bb7566637d2bacf51c67d8c984d4e56'
+export const upstream = 'https://github.com/anthropics/rattle'
 export const examples = lessons.filter((l) => !l.excerpt)
 for (const [i, l] of lessons.entries()) {
   l.number = String(i + 1).padStart(2, '0')
