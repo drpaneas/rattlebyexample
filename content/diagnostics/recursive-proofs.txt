@@ -1,0 +1,49 @@
+Rattle by Example / recursive-proofs
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 5333718c829830ac2624cce84d67c88e206b27b15988486895e244a40b9c0a41
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py recursive-proofs
+
+Original file SHA-256 fb994ae74e88aa7c8c0913288a4ef6bbcd85de680a31847e8aad8f7ad5587821
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //recursive-proofs:recursive_proofs
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -2,5 +2,5 @@
+ pub fn down(n: u8) -> u8
+     ensures { result ≡ 0 }
+ {
+-    if n == 0 { 0 } else { down(n - 1) }
++    if n == 0 { 0 } else { down(n) }
+ }
+
+Edited file SHA-256 ef2d1b8a99caf817894f2d1ce8dd055edcb3173de3ce3b9ec553649496688a19
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-yuykhl0t:recursive_proofs
+Status 1
+
+Compiler output
+error: `down` has goals that its tactic doesn't prove
+ --> probe-yuykhl0t/src/lib.rt:2:1
+  |
+2 | pub fn down(n: u8) -> u8
+  | ^
+      this-call : ThisCall
+      args : { n : ℕ; }
+      ranges : { n : args.n < (2 ^ 8); }
+      if-n-eq0 : { is : ¬ (args.n ≡ 0); }
+    goal down-smaller, line 5 : (down-total_if this-call args.n) → ((down-size args.n) < (down-size args.n))
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Prim.Native.Nat.◌<◌ (Rattle.recursive_proofs.crate.invariants.down-size known.args.n) (Rattle.recursive_proofs.crate.invariants.down-size known.args.n)`
+      -- at `known.args.n` = `1`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.recursive_proofs.crate.needs use down-down-smaller-goal
+      pub down-down-smaller {𝓁} : down-down-smaller-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      down-down-smaller known = grind_qf
+
+found 1 error

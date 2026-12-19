@@ -3,7 +3,7 @@
 [![Pages](https://github.com/drpaneas/rattlebyexample/actions/workflows/pages.yml/badge.svg)](https://github.com/drpaneas/rattlebyexample/actions/workflows/pages.yml)
 [![Examples](https://github.com/drpaneas/rattlebyexample/actions/workflows/examples.yml/badge.svg)](https://github.com/drpaneas/rattlebyexample/actions/workflows/examples.yml)
 
-Learn Rattle in 65 examples. Start with [the index](https://rattlebyexample.com/), [Hello World](https://rattlebyexample.com/hello-world.html) or the [setup guide](https://rattlebyexample.com/setup.html). The annotated programs, search, illustrations, fonts and source archive work offline after a local build.
+Learn Rattle in 78 illustrated examples. Start with [Why Rattle?](https://rattlebyexample.com/rust-bug.html) to follow a binary search overflow through six lessons, or jump straight to [Hello World](https://rattlebyexample.com/hello-world.html). See the [index](https://rattlebyexample.com/) and [setup guide](https://rattlebyexample.com/setup.html). The annotated programs, search, illustrations, fonts and source archive work offline after a local build.
 
 ## Build and read offline
 
@@ -14,6 +14,16 @@ Press `/` to search lesson titles, topics, introductions and code. Use the left 
 Each lesson ends with a **Try it** exercise. Predict what will happen, then expand **Check your answer** for the reasoning. You can do this offline without installing Rattle.
 
 Each example has an illustrated walkthrough. Select **Next step** or focus the controls and use the arrow keys to step through it. Try [Binary search](https://rattlebyexample.com/binary-search.html) and follow the two 20 kg crates.
+
+In [Two passing tests](https://rattlebyexample.com/missed-by-tests.html), move a ten-record window across the first overflowing sum. [Break the proof](https://rattlebyexample.com/first-failure.html#compare) shows why the addition can overflow even when the average fits.
+
+In 31 lessons, switch between the original code, a broken edit and the result of building the edited crate. Open **View edit and log** for the patch, commands, statuses and compiler output. The small AnTT model underneath the explanation checks one claim in isolation. Some **Try it** exercises also include a recorded result. Compare a [test that panicked](content/diagnostics/wrong-expectation.txt) with a [call rejected before testing](content/diagnostics/odd-input.txt).
+
+Each opening lesson has a [Rust vs Rattle comparison](https://rattlebyexample.com/rust-bug.html#rust-comparison). We compiled [one Rust program](content/rust/midpoint.rs) twice with optimization, once with overflow checks enabled and once with them disabled. The [run log](content/rust/midpoint-results.txt) includes the commands and all 13 inputs. Rust’s built-in `u32::midpoint` and the gap formula agree with the 64-bit reference in both runs.
+
+We also [built all 78 examples](content/rattle/suite.txt) and tried eight edits to the opening lessons. In Rattle’s Rust dialect the [overflow stopped a running test](content/rattle/missed-by-tests.txt). With a total contract the [compiler rejected the addition](content/rattle/first-failure.txt) and found two endpoints of 2,147,483,648. The Rust program replays that exact pair.
+
+The final chapter covers a stack, sorting, a memory allocator, a [6502 instruction](https://rattlebyexample.com/verified-inx.html), AVX2 assembly, zlib decompression and an [expression compiler](https://rattlebyexample.com/verified-compiler.html). Follow the compiler’s output all the way to a model of x86-64 Linux.
 
 ## Rebuild or edit
 
@@ -30,7 +40,7 @@ For an optional local HTTP preview, `npm start` builds the site and runs Python 
 
 ## Running Rattle
 
-The [source archive](https://rattlebyexample.com/rattle-examples.zip) contains 57 individual crates in one Bazel module. There are 44 binary examples with expected output and 13 libraries, including a test target. Eight more lessons use excerpts from larger upstream projects. Each excerpt page gives the command for its original project.
+The [source archive](https://rattlebyexample.com/rattle-examples.zip) contains 64 individual crates in one Bazel module. There are 46 binary examples with expected output and 18 libraries, including two test targets. Fourteen more lessons use excerpts from larger upstream projects. Each excerpt page gives the command for its original project.
 
 Rattle needs x86-64 Linux with AVX2. Follow the [compiler instructions](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md) in a trusted, isolated environment. Place the extracted `examples/` next to the repository directory `rattle/`, or adjust the override in `examples/MODULE.bazel`.
 
@@ -42,7 +52,9 @@ bazel test //testing:testing_test
 python3 check.py
 ```
 
-The included checker builds the crates, runs the test target and compares stdout with the saved predictions. The research toolchain has known limitations. See the [threat model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md).
+The included checker builds the crates, runs the test targets and compares stdout with the saved predictions. The research toolchain has known limitations. See the [threat model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md).
+
+To repeat a broken example, keep the pinned checkout at `../rattle` and run `python3 check-edits.py verified-inx` from `examples/`. Use `--list` to see the names or omit the names to run them all. The runner checks the original before each edit, works in temporary copies and saves raw output in `edit-runs/`. Compare it with the [recorded diagnostics](content/diagnostics/).
 
 ## GitHub Actions
 
@@ -56,8 +68,11 @@ To repeat the full check from the tutorial root on a supported host, place a pre
 ```sh
 RATTLE_REPO="$PWD/rattle" npm test
 unzip -q site/rattle-examples.zip
-python3 -u examples/check.py --include-upstream content/systems.json
+python3 -u examples/check.py --include-upstream content/systems.json content/verified-data.json content/verified-code.json
+node tools/check-overflow.mjs
 ```
+
+The last command applies the broken midpoint edit to a temporary copy of the fifth crate. It expects the Rattle build to fail on the addition proof and prints the compiler output.
 
 ## Contributing
 

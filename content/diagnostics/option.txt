@@ -1,0 +1,47 @@
+Rattle by Example / option
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 e35542259122d09b19a07722bbffa649335a8d6528908083ea68641e6984d115
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py option
+
+Original file SHA-256 3f82198b6eadf3b930a95f8885536293932278634a71c9000c6201900948825c
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //option:option
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,5 +1,5 @@
+ fn free_seats(capacity: u8, booked: u8) -> Option<u8> {
+-    capacity.checked_sub(booked)
++    Some(capacity - booked)
+ }
+ 
+ #[unconfined]
+
+Edited file SHA-256 ccefdbaef255ccb239e0c1fa76333db01acf598a235e9eaa8ca1cdb1f4c3e4cc
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-xakbbl9k:option
+Status 1
+
+Compiler output
+error: `free_seats` has goals that its tactic doesn't prove
+ --> probe-xakbbl9k/src/main.rt:1:1
+  |
+1 | fn free_seats(capacity: u8, booked: u8) -> Option<u8> {
+  | ^
+      this-call : ThisCall
+      args : { capacity : ℕ; booked : ℕ; }
+      ranges : { capacity : args.capacity < (2 ^ 8); booked : args.booked < (2 ^ 8); }
+    goal overflow_sub-result, line 2 : args.booked ≤ args.capacity
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Prim.Native.Nat.◌≤◌ known.args.booked known.args.capacity`, at `known.args.booked` = `1`, `known.args.capacity` = `0`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.option.crate.needs use free_seats-overflow_sub-result-goal
+      pub free_seats-overflow_sub-result {𝓁} : free_seats-overflow_sub-result-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      free_seats-overflow_sub-result known = grind_qf
+
+found 1 error

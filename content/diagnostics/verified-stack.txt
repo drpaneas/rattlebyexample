@@ -1,0 +1,43 @@
+Rattle by Example / verified-stack
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 3acf862d657a3603fdef961dd5e9f62fe1d298d47a0bf7fe26e35fb33b6858fb
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py verified-stack
+
+Original file SHA-256 9af39d43d635eafc51bf6082113865cff2dbbc6e975c5d2e2dcca7a9284c1dee
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/vec/vec:vec
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -58,7 +58,7 @@
+         ensures if_empty { result ≡ None → (self.old ≡ []) × (self.new ≡ []) }
+         ensures otherwise_last { (last : T) → result ≡ Some last → self.old ≡ self.new ++ [ last ] }
+     {
+-        if self.len == 0 {
++        if self.len <= 1 {
+             return None;
+         }
+         self.len -= 1;
+
+Edited file SHA-256 7ae551d073dd421704f0691595f2e942ef645573ceae11794fc56724c857cd7c
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/vec/vec/probe-cpugb1za:vec
+Status 1
+
+Compiler output
+error: prove a part of the goal as a lemma of its own, with fewer hypotheses in reach; name the hypotheses that the call needs after `only`, `grind only (…)`: it then reads no others
+   --> external/rattle+/tests/programs/vec/vec/probe-cpugb1za/proofs/Methods.antt:346:89
+    |
+346 |                           popped_none _ _ (ap (map (source.decode π)) (no_models models grind))
+    |                                                                                         ^^^^^
+      `grind` stopped at its own limit of distance from the text at which lemmas are taken, so the goal may hold. By the facts that it had used, the goal fails, where it asks for `length (unlisted (mut_now (left_of a.models))) ≡ 0`, at `length (unlisted (mut_now (left_of a.models)))` = `1`, `a.models` = `pair x3 x4`, `left_of a.models` = `pair x6 x7`, `right_of (left_of a.models)` = `pair x9 x10`,
+        `left_of (left_of a.models)` = `number x13`, `compare (length (unlisted (mut_now (left_of a.models))) + 0) 1`
+      = `eq`, `B.wanted.is_total` = `false`, `(needs_for B.wanted (own_floor B)).fold.measure` = `none`, `t.owes` = `[]`, `S.declarations.limits.max_type_depth` = `128`, `this_target.target.pointer_align` = `4`, `2 ^ this_target.target.are_powers.0` = `4`, and 45 more terms
+      the first search took no instance of `R.algebra.is_ura.one-op`, `R.algebra.is_ura.is_ra.mi`, `R.algebra.is_ura.is_ra.is_pcs.is_set` (if the goal needs one, list it with its arguments)
+      this tactic doesn't see an argument bound as `_`. If it's a hypothesis that the goal needs, name it
+      long terms are shown computed here, as a hole's goal is
+      these don't unfold here, and an `unfolding` line may name them: `RattleOwnership.Values.hides_niche`, `RattleOwnership.Values.valid_range`
+      (to paste this, add: from Prim.Native.Nat use compare, eq, ◌^◌; from RattleDescriptions.Calls use needs_for; from RattleDescriptions.Linking.Goals use own_floor; from RattleGenerated.Prelude use false; from RattleOwnership.Model use number, pair)
+
+found 1 error

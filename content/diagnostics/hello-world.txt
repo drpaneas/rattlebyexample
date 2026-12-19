@@ -1,0 +1,32 @@
+Rattle by Example / hello-world
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 0e9f445317c0a1deb6ab2b2f95de9e7a8ddbb34efae108b4f9eddbe01680c8fb
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py hello-world
+
+Original file SHA-256 cf7527db8afabea7d3bdd2d749761cd4c7d2f967c385126212c0da071993472a
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //hello-world:hello_world
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,4 +1,3 @@
+-#[unconfined]
+ fn main() {
+     println!("Hello, world!");
+ }
+
+Edited file SHA-256 c8e0583694bb1e0188dbe28fe0d65ac1130723c55f968b6262b906c147f72549
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-i8vf1r3l:hello_world
+Status 1
+
+Compiler output
+error: the function around this uses `std::fmt::printing::output::impl-Arguments::begin`, which may do any IO
+ --> probe-i8vf1r3l/src/main.rt:2:5
+  |
+2 |     println!("Hello, world!");
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+    mark the function `#[unconfined]`
+
+found 1 error

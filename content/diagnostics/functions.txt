@@ -1,0 +1,59 @@
+Rattle by Example / functions
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 25278cfecd1ced6c0bc867143217f73bfe6890c2b8cf7194ce71c7739574cfd3
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py functions
+
+Original file SHA-256 995e7b7f760ead158d94f18e7ae68aac8a024cd52e203af44becff2ab752786c
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //functions:functions
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -2,7 +2,7 @@
+ fn smaller(a: u8, b: u8) -> u8
+     ensures { result ≡ min a b }
+ {
+-    if a < b { a } else { b }
++    if a > b { a } else { b }
+ }
+ 
+ #[unconfined]
+
+Edited file SHA-256 41cf2a7daf806ae8fcc97722d720e1e9858503542b1083c057de29f3df3c8b88
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-tpbwg7_j:functions
+Status 1
+
+Compiler output
+error: `smaller` has goals that its tactic doesn't prove
+ --> probe-tpbwg7_j/src/main.rt:2:1
+  |
+2 | fn smaller(a: u8, b: u8) -> u8
+  | ^
+      this-call : ThisCall
+      args : { a : ℕ; b : ℕ; }
+      ranges : { a : args.a < (2 ^ 8); b : args.b < (2 ^ 8); }
+      if-a-b : { value : ℕ; branch :
+      | inl way
+        if-a-b : { is : args.b < args.a; }
+        value-is : if-a-b.value ≡ args.a
+      | inr way
+        if-a-b : { is : args.a ≤ args.b; }
+        value-is : if-a-b.value ≡ args.b
+      }
+      ranges-if-a-b : { value : if-a-b.value < (2 ^ 8); }
+    goal returns, line 5 : ⟦result ≡ min a b⟧ where a = args.a, b = args.b, result = if-a-b.value
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.functions.crate.contracts.smaller-ensures-as-written {𝓁} record {} known.this-call known.args.a known.args.b known.if-a-b.value`
+      -- at `Prim.Native.Nat.min known.args.a known.args.b` = `0`, `known.args.a` = `1`, `known.args.b` = `0`, `known.if-a-b.value` = `1`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.functions.crate.needs use smaller-returns-goal
+      pub smaller-returns {𝓁} : smaller-returns-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      smaller-returns known = grind_qf
+
+found 1 error

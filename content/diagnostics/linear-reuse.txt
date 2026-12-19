@@ -1,0 +1,37 @@
+Rattle by Example / linear-reuse
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 10c65516979ed1375ca96b487061bd6fe253866e073d55a99e583a4eff09477a
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py linear-reuse
+
+Original file SHA-256 c31c460bcfa0bbc215d8357f3dec63122c41c7c761e83a09c258046eba95f74d
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //linear-types:linear_types
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -9,5 +9,6 @@
+ fn main() {
+     let pass = Pass(12);
+     let seat = collect(pass);
++    let again = collect(pass);
+     println!("Seat {seat}");
+ }
+
+Edited file SHA-256 741c62c7a498d3462d11417aff9c0c45cd21a7436f18e825a697e033ae5dcaff
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-b0_tabk8:linear_types
+Status 1
+
+Compiler output
+error: this value may have been moved
+  --> probe-b0_tabk8/src/main.rt:12:17
+   |
+12 |     let again = collect(pass);
+   |                 ^^^^^^^^^^^^^
+note: the move is at probe-b0_tabk8/src/main.rt:11:16
+   |
+11 |     let seat = collect(pass);
+   |                ^^^^^^^^^^^^^
+
+found 1 error

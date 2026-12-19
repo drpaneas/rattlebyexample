@@ -1,0 +1,42 @@
+Rattle by Example / verified-decompressor
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 e90eb22c07a49687f27afa695b0c5f915488e55c1119b479eb13f837be571b07
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py verified-decompressor
+
+Original file SHA-256 240904160ca3395769cf92a626d91accc2f89e2f33adf22714228af4bcef7139
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//examples/zlib/zip:zip
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -57,7 +57,7 @@
+     }
+     let (len, used) = inflate(body, out)?;
+     if &body[used..] != trailer(&out[..len]).as_slice() {
+-        return Err(Error::Invalid);
++        return Ok(len);
+     }
+     Ok(len)
+ }
+
+Edited file SHA-256 70da418548b37da2802bd12f61a1f99f9d36e3dc3a33cd0b36d5f48e8b6316a1
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//examples/zlib/zip/probe-b912lqfr:zip
+Status 1
+
+Compiler output
+error: `cc` proves a path `a ≡ b` whose two ends have one type, and the goal `decompress-ensures-as-written {𝓁} record {} known.this-call known.args.stream known.args.out (result-Result-make-Ok ℕ Error-Value known.in_ok-len.field-0.0)`
+  --> external/rattle+/examples/zlib/zip/probe-b912lqfr/proofs/Lib.antt:48:5
+   |
+48 |     cc (zlib_ends _ _ _ parts cc _ _ it.0)
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      is not one. It would follow if the equations made two constructors equal. To use a hypothesis `h : a ≢ b`, write `h cc` at `⊥`, `λ e. h cc` at a function into `⊥`, or else `absurd (h cc)`. `cc` looked for a path from `Unit` to the goal: `cc`: the equations do not join `Unit {0}` to
+        `decompress-ensures-as-written {𝓁} record {} known.this-call known.args.stream known.args.out (result-Result-make-Ok ℕ Error-Value known.in_ok-len.field-0.0)`
+      by congruence, computation and the laws of constructors; 27 equation(s) were taken: `zlib_ends _ _ _ parts cc _ _ it.0`, `parts`, `it.0`, `known.target-width`, `known.end-out`, `known.ranges.out-last_length`, `known.element-stream.is`, `known.element-stream.starts`, `known.element-stream-2.is`, `known.element-stream-2.starts`, `known.if-not-is_header.is`, `known.borrow-inflate.length`,
+        `known.in_ok-len.is`, `known.trailer.range-length`, `known.if-not-eq.is`, `known.target.are_powers.2`, `known.target.are_powers.3`, `known.middle-body.ensures.count`, `known.middle-body.ensures.rest`, `known.is_header.ensures.value`, `known.index.ensures.value`, `known.index-2.ensures.value`, `known.trailer.ensures.value`, `known.as_slice.ensures.value`, and 3 more. `cc` uses each equation as
+        it stands. It looks for what a listed entry leaves open, and for no other instance of a lemma (`rw` and `simp` do). After an equation has been used it computes again only where a part has been joined to a constructor's application, a numeral, a record value or, if it is applied, a λ. Where two applications of constructors have been joined it takes the constructor for injective, or the two
+        for apart
+      (to paste this, add: from Rattle.common.contracts use Error-Value; from Rattle.core.contracts {𝓁} use result-Result-make-Ok; from Rattle.zip.contracts use decompress-ensures-as-written; from RattleGenerated.Prelude use ℕ)
+
+found 1 error

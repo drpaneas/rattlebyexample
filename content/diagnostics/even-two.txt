@@ -1,0 +1,46 @@
+Rattle by Example / even-two
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 ede3f9c5aeaf19f82a1ca0fec4e323b37a845b86ce1ad599c59c2bbecd85c9e3
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py even-two
+
+Original file SHA-256 bb39ac8504b36bb175bd2e50b54f908720734b50f952e1ee3730c97e28897408
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //ghost-fields:ghost_fields
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -16,6 +16,6 @@
+     pub fn new() -> Even
+         ensures { result ≡ 0 }
+     {
+-        Even { n: 0 }
++        Even { n: 2 }
+     }
+ }
+
+Edited file SHA-256 cf4f9f084a40df22c6d1779eb3018a0adce69badef82d5bdbf1e432ff4073127
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-_r2xgbuj:ghost_fields
+Status 1
+
+Compiler output
+error: `impl-Even-new` has goals that its tactic doesn't prove
+  --> probe-_r2xgbuj/src/lib.rt:16:5
+   |
+16 |     pub fn new() -> Even
+   |     ^
+      this-call : ThisCall
+    goal returns, line 19 : ⟦result ≡ 0⟧ where result = Even-make-Even 2
+      -- change the statement, or bring in a hypothesis that makes it hold — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.ghost_fields.contracts.impl-Even-new-ensures-as-written {𝓁} record {} known.this-call (Rattle.ghost_fields.crate.private.Even-make-Even {𝓁} 2)`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.ghost_fields.crate.needs use impl-Even-new-returns-goal
+      pub impl-Even-new-returns {𝓁} : impl-Even-new-returns-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-Even-new-returns known = grind_qf
+
+found 1 error

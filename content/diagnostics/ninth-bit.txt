@@ -1,0 +1,57 @@
+Rattle by Example / ninth-bit
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 efb02a6d841b21a92eff30ef926d3783598d153d5850851fa0c6166daafa6127
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py ninth-bit
+
+Original file SHA-256 31f603ff65381c9a3b612a32662dce9d9df4fdb1264faf8715c539de0a1a598a
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //bit-shifts:bit_shifts
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -9,5 +9,5 @@
+ fn main() {
+     let flags = mask(1) | mask(3);
+     println!("{flags:08b}");
+-    println!("{}", flags & mask(3) != 0);
++    println!("{}", flags & mask(8) != 0);
+ }
+
+Edited file SHA-256 8c62af24dbc565c3ff61221a8c104b4e170b400e59654ebc26f4b38370e38735
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-q80ftqf2:bit_shifts
+Status 1
+
+Compiler output
+error: `main` has goals that its tactic doesn't prove
+ --> probe-q80ftqf2/src/main.rt:9:1
+  |
+9 | fn main() {
+  | ^
+      this-call : ThisCall
+      lock_limit : main-lock_limit ≤ this-call.lock_limit
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      enter_main : { result : ⊤; }
+      mask : { result : ℕ; range : mask.result < (2 ^ 8); }
+      mask-2 : { result : ℕ; range : mask-2.result < (2 ^ 8); }
+      flags : { result : ℕ; is : flags.result ≡ bit_or mask.result mask-2.result; range : flags.result < (2 ^ 8); }
+      println!borrow-begin : { new : option-Option-Value fmt-printing-Printer-Value; }
+      println!begin : { result : MutValue fmt-printing-Printer-Value; range-invariant : fmt-printing-Printer-invariant-as-written println!begin.result.old; }
+      println!flags : { result : MutValue fmt-printing-Printer-Value; range-invariant; }
+      println!width : { result : MutValue fmt-printing-Printer-Value; range-invariant; }
+      println!binary : { result : MutValue fmt-printing-Printer-Value; range-invariant; }
+      println!print : { result : ⊤; }
+      drop-value : ⟦dropped self⟧ where self = println!borrow-begin.new
+    goal println!mask-requires, line 12 : ⟦bit < 8⟧ where bit = 8
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.bit_shifts.crate.needs use main-println!mask-requires-goal
+      pub main-println!mask-requires {𝓁} : main-println!mask-requires-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      main-println!mask-requires known = grind_qf
+
+found 1 error

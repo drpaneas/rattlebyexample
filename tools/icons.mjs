@@ -21,6 +21,11 @@ export function icon(name, size=20) {
 
 // Chapter emblems use the same grid and ink as the illustration.
 const sprites = [
+  // Magnifying glass
+  ['#ffd16a','#db7352','#fff7bd',
+   'M4 1H9V2H11V4H12V9H11V10H12V11H13V12H15V14H14V15H12V13H11V12H10V11H9V12H4V11H2V9H1V4H2V2H4Z',
+   'M3 9H9V8H10V4H12V9H11V10H9V11H4V10H3ZM11 11H12V12H13V13H14V14H12V13H11Z',
+   'M3 4H4V3H8V4H5V6H3Z'],
   // Seedling
   ['#51cb72','#20996c','#a9fb81',
    'M7 14V8h2v6H7M7 9H4V8H2V6H1V3H4V4H6V5H7V7H8V4H9V3H11V2H15V6H14V7H13V8H11V9Z',
@@ -55,12 +60,17 @@ const sprites = [
   // Chip
   ['#f996ab','#c65d8a','#ffd8d3',
    'M3 3H13V13H3ZM4 1H5V3H4ZM7 1H8V3H7ZM10 1H11V3H10ZM4 13H5V15H4ZM7 13H8V15H7ZM10 13H11V15H10ZM1 4H3V5H1ZM1 7H3V8H1ZM1 10H3V11H1ZM13 4H15V5H13ZM13 7H15V8H13ZM13 10H15V11H13Z',
-   'M5 5H11V11H5','M6 6H10V10H6M4 4H12V5H4']
+   'M5 5H11V11H5','M6 6H10V10H6M4 4H12V5H4'],
+  // Trophy
+  ['#ffc857','#e07e48','#fff4ad',
+   'M4 1H12V3H15V7H14V8H12V9H10V10H9V12H12V15H4V12H7V10H6V9H4V8H2V7H1V3H4ZM3 5V6H4V5ZM12 5V6H13V5Z',
+   'M10 2H12V7H11V9H8V8H10ZM5 13H12V15H5Z',
+   'M5 2H10V3H6V6H5ZM5 12H9V13H5Z']
 ]
 export function emblem(n) {
   const [base,dark,high,outline,shade,glint] = sprites[n]
   return `<svg class="emblem" aria-hidden="true" viewBox="-1 -1 18 18" width="32" height="32" shape-rendering="crispEdges">
   <path fill="${base}" fill-rule="evenodd" stroke="#291942" stroke-width="1.6" d="${outline}"/>
   <path fill="${base}" fill-rule="evenodd" d="${outline}"/><path fill="${dark}" d="${shade}"/><path fill="${high}" d="${glint}"/>
-  ${n===2?'<path fill="#6c3e42" d="M1 4h2v1h2v1h2v1h2V6h2V5h2V4h2v1h-2v1h-2v1H9v8H8V8H7V7H5V6H3V5H1z"/>':''}</svg>`
+  ${n===3?'<path fill="#6c3e42" d="M1 4h2v1h2v1h2v1h2V6h2V5h2V4h2v1h-2v1h-2v1H9v8H8V8H7V7H5V6H3V5H1z"/>':''}</svg>`
 }

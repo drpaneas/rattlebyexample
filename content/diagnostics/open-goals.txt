@@ -1,0 +1,34 @@
+Rattle by Example / open-goals
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 7649bcce20512eb5d2955b1a89e64960cc69d6f0ebf7fa1d3881d00ea24abcd3
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py open-goals
+
+Original file SHA-256 8b3e71c46e369d55ce5dd653dead33c91d483a3168d2b82df109a07caf05da4d
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //open-goals:open_goals
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -1,5 +1,5 @@
+ pub fn next(count: u8) -> u8
+-    requires { count < 255 }
++    requires { count ≤ 255 }
+ {
+     count + 1
+ }
+
+Edited file SHA-256 3cebe9d02e36cc28a7cafd8dd858f86c6e28038330ed37688d7dde6757fe31f1
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-j_37iufx:open_goals
+Status 1
+
+Compiler output
+error: `omega`: the goal does not follow from what it read. All of that holds, and the goal fails, at `known.args.count` = 255. It read 4 hypotheses about numbers, 4 of them from the fields of hypotheses that are records. 2 of them have no atom in common with the goal, directly or through others, and are not absurd by themselves. It passed over 2 in reach that it does not read. A fact that it needs may stand in no hypothesis: hand it over in the list, `omega h`
+ --> probe-j_37iufx/proofs/Lib.antt:7:34
+  |
+7 | next-overflow_add-result known = omega
+  |                                  ^^^^^
+      `grind` with the same list may prove it: it also splits on the premise of a hypothesis, opens more records and compares products by their factors
+
+found 1 error

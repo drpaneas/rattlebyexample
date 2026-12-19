@@ -1,0 +1,47 @@
+Rattle by Example / total-functions
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 3a7dfc784455e24c17f66d72a495df4493151b0a5c9a4298e5973bb757950ddd
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py total-functions
+
+Original file SHA-256 7835fb530d8713eafdcdc59415542f1ca8b80def97f36c303be9cb8abae60fcf
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //total-functions:total_functions
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -2,5 +2,5 @@
+ pub fn predecessor(n: u32) -> u32
+     ensures { result ≡ n - 1 }
+ {
+-    if n == 0 { 0 } else { n - 1 }
++    n - 1
+ }
+
+Edited file SHA-256 1b6b012af0d06269119d418164fd7ab2bc7af178762d1bc8c4772fb34340ac80
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-53l6ic63:total_functions
+Status 1
+
+Compiler output
+error: `predecessor` has goals that its tactic doesn't prove
+ --> probe-53l6ic63/src/lib.rt:2:1
+  |
+2 | pub fn predecessor(n: u32) -> u32
+  | ^
+      this-call : ThisCall
+      args : { n : ℕ; }
+      ranges : { n : args.n < (2 ^ 32); }
+    goal overflow_sub-result, line 5 : 1 ≤ args.n
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Prim.Native.Nat.◌≤◌ 1 known.args.n`, at `known.args.n` = `0`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.total_functions.crate.needs use predecessor-overflow_sub-result-goal
+      pub predecessor-overflow_sub-result {𝓁} : predecessor-overflow_sub-result-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      predecessor-overflow_sub-result known = grind_qf
+
+found 1 error

@@ -1,0 +1,103 @@
+Rattle by Example
+Pinned revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Linux x86-64 programs on Ubuntu 24.04 ARM64 under QEMU 8.2.2
+Bazel 9.3.1
+
+Compiler stages 4 and 5 matched byte for byte.
+Compiler SHA256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+
+$ python3 compare-rattle.py
+
+The log shows each original crate, the edit and the new result.
+Bazel artifact lists are omitted and local paths shortened.
+Negative return codes indicate signals. Signal 4 is SIGILL.
+
+==== weak-contract ====
+SHA256 cc3c3ce9956c2e7ba6470c51d83075616bf03495f9364a63131d0daffac6fd90
+Original
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress //weak-contract:weak_contract
+exit 0
+stderr
+INFO: Analyzed target //weak-contract:weak_contract (0 packages loaded, 2 targets configured).
+INFO: Found 1 target...
+INFO: Elapsed time: 0.868s, Critical Path: 0.01s
+INFO: 1 process: 22 action cache hit, 1 internal.
+INFO: Build completed successfully, 1 total action
+--- original
++++ changed
+@@ -3,5 +3,5 @@
+     requires { low ≤ high }
+     ensures { (low ≤ result) × (result ≤ high) }
+ {
+-    low
++    high
+ }
+
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress //probe-0uholtmv:weak_contract
+exit 0
+stderr
+INFO: Analyzed target //probe-0uholtmv:weak_contract (1 packages loaded, 4 targets configured).
+INFO: Found 1 target...
+INFO: Elapsed time: 28.994s, Critical Path: 28.11s
+INFO: 9 processes: 1 internal, 8 processwrapper-sandbox.
+INFO: Build completed successfully, 9 total actions
+
+==== weak-contract ====
+SHA256 cc3c3ce9956c2e7ba6470c51d83075616bf03495f9364a63131d0daffac6fd90
+Original
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress //weak-contract:weak_contract
+exit 0
+stderr
+INFO: Analyzed target //weak-contract:weak_contract (0 packages loaded, 0 targets configured).
+INFO: Found 1 target...
+INFO: Elapsed time: 0.551s, Critical Path: 0.00s
+INFO: 1 process: 1 internal.
+INFO: Build completed successfully, 1 total action
+--- original
++++ changed
+@@ -1,7 +1,7 @@
+ #[total]
+ pub fn midpoint(low: u32, high: u32) -> u32
+     requires { low ≤ high }
+-    ensures { (low ≤ result) × (result ≤ high) }
++    ensures { result ≡ (low + high) / 2 }
+ {
+     low
+ }
+
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress //probe-wyyscr78:weak_contract
+exit 1
+stderr
+INFO: Analyzed target //probe-wyyscr78:weak_contract (1 packages loaded, 4 targets configured).
+ERROR: examples/probe-wyyscr78/BUILD.bazel:3:15: Checking the theorem of //probe-wyyscr78:weak_contract failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //probe-wyyscr78:weak_contract) bazel-out/aarch64-fastbuild/bin/external/rattle+/rattle theorem --crate-name weak_contract --output bazel-out/aarch64-fastbuild/bin/probe-wyyscr78/weak_contract.theorem --threads 12 --logic-hashes ... (remaining 109 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `midpoint` has goals that its tactic doesn't prove
+ --> probe-wyyscr78/src/lib.rt:2:1
+  |
+2 | pub fn midpoint(low: u32, high: u32) -> u32
+  | ^
+      this-call : ThisCall
+      args : { low : ℕ; high : ℕ; }
+      requires : ⟦low ≤ high⟧ where low = args.low, high = args.high
+      ranges : { low : args.low < (2 ^ 32); high : args.high < (2 ^ 32); }
+    goal returns, line 6 : ⟦result ≡ (low + high) / 2⟧ where low = args.low, high = args.high, result = args.low
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.weak_contract.contracts.midpoint-ensures-as-written {𝓁} record {} known.this-call known.args.low known.args.high known.args.low`
+      -- at `Prim.Native.Nat.◌/◌ (Prim.Native.Nat.◌+◌ known.args.low known.args.high) 2` = `1`, `known.args.high` = `2`, `known.args.low` = `0`
+      -- `Prim.Native.Nat.◌%◌ (Prim.Native.Nat.◌+◌ known.args.low known.args.high) 2` = `0`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.weak_contract.crate.needs use midpoint-returns-goal
+      pub midpoint-returns {𝓁} : midpoint-returns-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      midpoint-returns known = grind_qf
+
+found 1 error
+Target //probe-wyyscr78:weak_contract failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 21.548s, Critical Path: 20.73s
+INFO: 8 processes: 2 internal, 6 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

@@ -1,0 +1,60 @@
+Rattle by Example / wrong-base
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 89c1ad2d87aa8c4f593b486f181cf8d48689ff7c547c3fe2dc9b7574c9545746
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py wrong-base
+
+Original file SHA-256 fb994ae74e88aa7c8c0913288a4ef6bbcd85de680a31847e8aad8f7ad5587821
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //recursive-proofs:recursive_proofs
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -2,5 +2,5 @@
+ pub fn down(n: u8) -> u8
+     ensures { result ≡ 0 }
+ {
+-    if n == 0 { 0 } else { down(n - 1) }
++    if n == 0 { 1 } else { down(n - 1) }
+ }
+
+Edited file SHA-256 2a43605b9f606b6601be22b0c41aa465b20e598bddd37ad415c051193ead524f
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-shqpubzh:recursive_proofs
+Status 1
+
+Compiler output
+error: `down` has goals that its tactic doesn't prove
+ --> probe-shqpubzh/src/lib.rt:2:1
+  |
+2 | pub fn down(n: u8) -> u8
+  | ^
+      this-call : ThisCall
+      args : { n : ℕ; }
+      ranges : { n : args.n < (2 ^ 8); }
+      if-n-eq0 : { is : ¬ (args.n ≡ 0); }
+      -- no longer known: if-n-eq0
+      if-n-eq0 : { value : ℕ; branch :
+      | inl way
+        if-n-eq0 : { is : args.n ≡ 0; }
+        value-is : if-n-eq0.value ≡ 1
+      | inr way
+        if-n-eq0 : { is : ¬ (args.n ≡ 0); }
+        down : { result : ℕ; ensures : { value : ⟦result ≡ 0⟧ where result = down.result; }; range : down.result < (2 ^ 8); }
+        value-is : if-n-eq0.value ≡ down.result
+      }
+      ranges-if-n-eq0 : { value : if-n-eq0.value < (2 ^ 8); }
+    goal returns, line 5 : ⟦result ≡ 0⟧ where result = if-n-eq0.value
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.recursive_proofs.contracts.down-ensures-as-written {𝓁} record {} known.this-call known.args.n known.if-n-eq0.value`
+      -- at `known.if-n-eq0.value` = `1`, `known.args.n` = `0`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.recursive_proofs.crate.needs use down-returns-goal
+      pub down-returns {𝓁} : down-returns-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      down-returns known = grind_qf
+
+found 1 error

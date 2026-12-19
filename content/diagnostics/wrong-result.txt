@@ -1,0 +1,47 @@
+Rattle by Example / wrong-result
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 10c028d8e9ef82fd666390d44e570eb3c34240cf99667f774559ecb1dacfcb52
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py wrong-result
+
+Original file SHA-256 9f036747d64003b0d40dc2931889e72da92db0c92e33d1bc99720cbb6438a631
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //requires-and-ensures:requires_and_ensures
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -8,5 +8,5 @@
+ pub fn last_step() -> u8
+     ensures { result ≡ 255 }
+ {
+-    next(254)
++    next(253)
+ }
+
+Edited file SHA-256 30686334bafcffa442134a003aaa7a4ecc8de2105d21f656b6ca00de0b17b229
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-f1dxfrdj:requires_and_ensures
+Status 1
+
+Compiler output
+error: `last_step` has goals that its tactic doesn't prove
+ --> probe-f1dxfrdj/src/lib.rt:8:1
+  |
+8 | pub fn last_step() -> u8
+  | ^
+      this-call : ThisCall
+      next : { result : ℕ; ensures : { value : ⟦result ≡ count + 1⟧ where count = 253, result = next.result; }; range : next.result < (2 ^ 8); }
+    goal returns, line 11 : ⟦result ≡ 255⟧ where result = next.result
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.requires_and_ensures.contracts.last_step-ensures-as-written {𝓁} record {} known.this-call known.next.result`
+      -- at `known.next.result` = `254`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.requires_and_ensures.crate.needs use last_step-returns-goal
+      pub last_step-returns {𝓁} : last_step-returns-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      last_step-returns known = grind_qf
+
+found 1 error

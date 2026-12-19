@@ -1,0 +1,148 @@
+Rattle by Example
+Pinned revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Linux x86-64 programs on Ubuntu 24.04 ARM64 under QEMU 8.2.2
+Bazel 9.3.1
+
+Compiler stages 4 and 5 matched byte for byte.
+Compiler SHA256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+
+$ python3 compare-rattle.py
+
+The log shows each original crate, the edit and the new result.
+Bazel artifact lists are omitted and local paths shortened.
+Negative return codes indicate signals. Signal 4 is SIGILL.
+
+==== source-to-silicon ====
+SHA256 4e28efd304b8b1277264938020efad02d24adfbb1a5bc2b5ac4619544e6f001c
+Original
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress //source-to-silicon:source_to_silicon
+exit 0
+stderr
+INFO: Analyzed target //source-to-silicon:source_to_silicon (0 packages loaded, 2 targets configured).
+INFO: Found 1 target...
+INFO: Elapsed time: 0.291s, Critical Path: 0.03s
+INFO: 1 process: 11 action cache hit, 1 internal.
+INFO: Build completed successfully, 1 total action
+$ bazel-bin/source-to-silicon/source_to_silicon
+exit 0
+--- original
++++ changed
+@@ -4,7 +4,7 @@
+     ensures progress { (low < result) × (result ≤ high) }
+     ensures exact { result ≡ (low + high) / 2 + 1 }
+ {
+-    low.midpoint(high) + 1
++    low.midpoint(high)
+ }
+
+ #[total]
+
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress //probe-zife_pv3:source_to_silicon
+exit 1
+stderr
+INFO: Analyzed target //probe-zife_pv3:source_to_silicon (1 packages loaded, 4 targets configured).
+ERROR: examples/probe-zife_pv3/BUILD.bazel:3:14: Checking the theorem of //probe-zife_pv3:source_to_silicon failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _binary rule target //probe-zife_pv3:source_to_silicon) bazel-out/aarch64-fastbuild/bin/external/rattle+/rattle theorem --crate-name source_to_silicon --output bazel-out/aarch64-fastbuild/bin/probe-zife_pv3/source_to_silicon.theorem --threads 12 ... (remaining 108 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `advance` has goals that its tactic doesn't prove
+ --> probe-zife_pv3/src/main.rt:2:1
+  |
+2 | fn advance(low: u32, high: u32) -> u32
+  | ^
+      this-call : ThisCall
+      args : { low : ℕ; high : ℕ; }
+      requires : ⟦low < high⟧ where low = args.low, high = args.high
+      ranges : { low : args.low < (2 ^ 32); high : args.high < (2 ^ 32); }
+      midpoint : { result : ℕ; ensures : { value : ⟦result ≡ (self + other) / 2⟧ where self = args.low, other = args.high, result = midpoint.result; }; range : midpoint.result < (2 ^ 32); }
+    goal returns-clause-progress, line 7 : ⟦(low < result) × (result ≤ high)⟧ where low = args.low, high = args.high, result = midpoint.result
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Prim.Native.Nat.◌<◌ known.args.low known.midpoint.result`, at `known.args.low` = `0`, `known.midpoint.result` = `0`, `known.args.high` = `1`, `Prim.Native.Nat.◌%◌ (Prim.Native.Nat.◌+◌ known.args.low known.args.high) 2`
+      -- = `1`, `Prim.Native.Nat.◌/◌ (Prim.Native.Nat.◌+◌ known.args.low known.args.high) 2` = `0`
+    goal returns-clause-exact, line 7 : ⟦result ≡ (low + high) / 2 + 1⟧ where low = args.low, high = args.high, result = midpoint.result
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.source_to_silicon.crate.contracts.advance-ensures-exact {𝓁} record {} known.this-call known.args.low known.args.high known.midpoint.result`
+      -- at `Prim.Native.Nat.◌/◌ (Prim.Native.Nat.◌+◌ known.args.low known.args.high) 2` = `0`, `known.args.high` = `1`, `known.midpoint.result` = `0`, `known.args.low` = `0`
+      -- `Prim.Native.Nat.◌%◌ (Prim.Native.Nat.◌+◌ known.args.low known.args.high) 2` = `1`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.source_to_silicon.crate.needs use advance-returns-clause-progress-goal
+      pub advance-returns-clause-progress {𝓁} : advance-returns-clause-progress-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      advance-returns-clause-progress known = grind_qf
+
+found 1 error
+Target //probe-zife_pv3:source_to_silicon failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 12.196s, Critical Path: 11.48s
+INFO: 7 processes: 5 internal, 2 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully
+
+==== source-to-silicon ====
+SHA256 4e28efd304b8b1277264938020efad02d24adfbb1a5bc2b5ac4619544e6f001c
+Original
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress //source-to-silicon:source_to_silicon
+exit 0
+stderr
+INFO: Analyzed target //source-to-silicon:source_to_silicon (0 packages loaded, 0 targets configured).
+INFO: Found 1 target...
+INFO: Elapsed time: 0.671s, Critical Path: 0.01s
+INFO: 1 process: 1 internal.
+INFO: Build completed successfully, 1 total action
+$ bazel-bin/source-to-silicon/source_to_silicon
+exit 0
+--- original
++++ changed
+@@ -2,7 +2,6 @@
+ fn advance(low: u32, high: u32) -> u32
+     requires { low < high }
+     ensures progress { (low < result) × (result ≤ high) }
+-    ensures exact { result ≡ (low + high) / 2 + 1 }
+ {
+     low.midpoint(high) + 1
+ }
+
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress //probe-r0u8e7ul:source_to_silicon
+exit 1
+stderr
+INFO: Analyzed target //probe-r0u8e7ul:source_to_silicon (1 packages loaded, 4 targets configured).
+ERROR: examples/probe-r0u8e7ul/BUILD.bazel:3:14: Checking the theorem of //probe-r0u8e7ul:source_to_silicon failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _binary rule target //probe-r0u8e7ul:source_to_silicon) bazel-out/aarch64-fastbuild/bin/external/rattle+/rattle theorem --crate-name source_to_silicon --output bazel-out/aarch64-fastbuild/bin/probe-r0u8e7ul/source_to_silicon.theorem --threads 12 ... (remaining 108 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `main` has goals that its tactic doesn't prove
+  --> probe-r0u8e7ul/src/main.rt:10:1
+   |
+10 | fn main() -> u8
+   | ^
+      this-call : ThisCall
+      lock_limit : main-lock_limit ≤ this-call.lock_limit
+      advance-next : { result : ℕ; ensures : ⟦progress : (low < result) × (result ≤ high)⟧ where low = 3000000000, high = 4000000000, result = advance-next.result; range : advance-next.result < (2 ^ 32); }
+      if-next-eq3500000001 : { value : ℕ; branch :
+      | inl way
+        if-next-eq3500000001 : { is : advance-next.result ≡ 3500000001; }
+        value-is : if-next-eq3500000001.value ≡ 0
+      | inr way
+        if-next-eq3500000001 : { is : ¬ (advance-next.result ≡ 3500000001); }
+        value-is : if-next-eq3500000001.value ≡ 1
+      }
+      ranges-if-next-eq3500000001 : { value : if-next-eq3500000001.value < (2 ^ 8); }
+    goal returns, line 14 : ⟦result ≡ 0⟧ where result = if-next-eq3500000001.value
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.source_to_silicon.contracts.main-ensures-as-written {𝓁} record {} known.this-call known.if-next-eq3500000001.value`
+      -- at `known.if-next-eq3500000001.value` = `1`, `known.this-call.lock_limit` = `4294967296`, `known.advance-next.result` = `3000000001`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.source_to_silicon.crate.needs use main-returns-goal
+      pub main-returns {𝓁} : main-returns-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      main-returns known = grind_qf
+
+found 1 error
+Target //probe-r0u8e7ul:source_to_silicon failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 18.678s, Critical Path: 17.83s
+INFO: 7 processes: 5 internal, 2 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully

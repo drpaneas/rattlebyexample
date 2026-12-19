@@ -1,0 +1,131 @@
+[
+  {
+    "slug": "rust-bug",
+    "title": "The binary search bug",
+    "intro": "A binary search rules out the first three billion records. Then it checks record 1,352,516,352. How did it jump backwards? We’ll use Rattle to prove the fix works for every valid pair of endpoints.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#![dialect(Rust)]\n\nfn midpoint(low: u32, high: u32) -> u32 {\n    (low + high) / 2\n}\n\nfn main() {\n    println!(\"{}\", midpoint(10, 20));\n\n    let low = 3_000_000_000u32;\n    let high = 4_000_000_000u32;\n    let sum = low.wrapping_add(high);\n    println!(\"{}\", sum / 2);\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "Start in Rattle’s Rust dialect. Here `+` panics on overflow. Remove this first line and the rest is also ordinary Rust, where the build settings matter."
+          },
+          {
+            "line": 3,
+            "text": "Search the range `[low, high)`. It includes `low` and stops just before `high`. The endpoints are record numbers, so we can reproduce the bug without allocating a huge array."
+          },
+          {
+            "line": 4,
+            "text": "The formula is right on paper. In this expression the sum has to fit in a `u32` before division. Its largest possible value is 4,294,967,295."
+          },
+          {
+            "line": 8,
+            "text": "With ten candidates starting at 10, the sum is 30. The first probe is 15."
+          },
+          {
+            "line": 12,
+            "text": "Calling `midpoint` on these large inputs would stop this program. We use `wrapping_add` explicitly so you can see what happens when the machine keeps only the low 32 bits of 7,000,000,000."
+          },
+          {
+            "line": 13,
+            "text": "The wrapped sum is 2,705,032,704. Halving it sends the search back to records it already ruled out. The correct probe is 3,500,000,000."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "15\n1352516352"
+    },
+    "try": "Replace the last two lines inside `main` with `println!(\"{}\", midpoint(low, high));`. Does the program still print the wrong index?",
+    "answer": "In this dialect the first line still prints 15. Then `low + high` panics before the division runs. The explicit wrap in the original code let us inspect a different failure mode of the same formula.",
+    "refs": [
+      "rattle/tests/dialect/README.md",
+      "rattle/library/core/src/num/unsigned/arithmetic.rt",
+      "rattle/docs/GUIDE.md"
+    ]
+  },
+  {
+    "slug": "missed-by-tests",
+    "title": "Two passing tests",
+    "intro": "The search team tested a window of ten records and the last remaining record. Both tests pass. Keep the width at ten and move the window until the addition breaks.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "#![dialect(Rust)]\n\npub fn midpoint(low: u32, high: u32) -> u32 {\n    (low + high) / 2\n}\n\n#[test]\nfn ten_records() {\n    assert_eq!(midpoint(10, 20), 15);\n}\n\n#[test]\nfn one_record() {\n    assert_eq!(midpoint(10, 11), 10);\n}",
+        "notes": [
+          {
+            "line": 4,
+            "text": "Use ordinary addition again. Overflow would panic when the call runs, so a good regression test can expose this bug."
+          },
+          {
+            "line": 7,
+            "text": "`#[test]` asks the test runner to call this function. `assert_eq!` compares its two arguments and panics if they disagree."
+          },
+          {
+            "line": 9,
+            "text": "This checks the midpoint of `[10, 20)`. Shifting both ends by the same amount should shift the answer by exactly that amount."
+          },
+          {
+            "line": 14,
+            "text": "`[10, 11)` contains just index 10. Integer division rounds 21 / 2 down to 10, keeping the probe inside the window."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Test results",
+      "text": "Window    Expected   Actual\n[10, 20)     15        15  pass\n[10, 11)     10        10  pass"
+    },
+    "try": "Add `assert_eq!(midpoint(2_147_483_643, 2_147_483_653), 2_147_483_648);` to the first test. What fails first?",
+    "answer": "The addition panics at 4,294,967,296, exactly one past the largest `u32`. The assertion never gets to compare its arguments. Keep this case as a regression test for the repair. A test chosen at the boundary can be much more useful than another thousand small examples.",
+    "refs": [
+      "rattle/tests/runner/README.md",
+      "rattle/compiler/base/tests/src/lib.rt",
+      "rattle/tests/dialect/README.md"
+    ],
+    "test": true
+  },
+  {
+    "slug": "weak-contract",
+    "title": "Nine quintillion pairs",
+    "intro": "What would it cost to test every pair of endpoints? At a billion checks per second, about 292 years. We can write one rule for all pairs instead. See if you can spot what this first rule leaves out.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "#[total]\npub fn midpoint(low: u32, high: u32) -> u32\n    requires { low ≤ high }\n    ensures { (low ≤ result) × (result ≤ high) }\n{\n    low\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "We’ve switched to plain Rattle. `#[total]` asks for termination and freedom from panics under Rattle’s execution assumptions. We still have to say what answer we want."
+          },
+          {
+            "line": 3,
+            "text": "`requires` is the caller’s job. This arithmetic helper accepts equal endpoints too. A search loop only asks for a probe when the range is nonempty."
+          },
+          {
+            "line": 4,
+            "text": "`ensures` is the function’s job. `result` means the return value and `×` joins two promises. The answer must be at least `low` and at most `high`."
+          },
+          {
+            "line": 6,
+            "text": "This implementation just returns the left endpoint. The first inequality becomes `low ≤ low`. The second is exactly what the caller promised. Both are true for every allowed input."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "What the rule accepts",
+      "text": "low    high    returned    midpoint\n 10     11        10          10\n 10     20        10          15\n 20     20        20          20"
+    },
+    "try": "Suppose an assistant proposes returning `high` instead. Does the written rule allow it? What would a search of `[10, 11)` try to read?",
+    "answer": "Yes. Both bounds permit 11, which is already outside the window. The one-record test catches a mistake that this proof allows. The next lesson asks for the exact average rounded down.",
+    "refs": [
+      "rattle/docs/GUIDE.md",
+      "rattle/docs/REFERENCE.md",
+      "rattle/docs/THREAT_MODEL.md"
+    ]
+  }
+]

@@ -1,0 +1,40 @@
+Rattle by Example / linear-field
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 27ea7da09ba66f123d1c6900b6f824e4188fe022fb26a08717774f169fc77d58
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py linear-field
+
+Original file SHA-256 c31c460bcfa0bbc215d8357f3dec63122c41c7c761e83a09c258046eba95f74d
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //linear-types:linear_types
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,8 +1,7 @@
+ struct Pass(u8);
+ 
+ fn collect(pass: Pass) -> u8 {
+-    let Pass(seat) = pass;
+-    seat
++    pass.0
+ }
+ 
+ #[unconfined]
+
+Edited file SHA-256 e041a61c9174af3e2dcdf9b812e4b27bcac04a601094f8005ca4a96a23100617
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-ym_imqdv:linear_types
+Status 1
+
+Compiler output
+error: a value that can't be dropped is lost here; pass it on, or give its type `Drop` by a derive or a bound
+ --> probe-ym_imqdv/src/main.rt:3:30
+  |
+3 | fn collect(pass: Pass) -> u8 {
+  |                              ^
+note: the value is at probe-ym_imqdv/src/main.rt:3:12
+  |
+3 | fn collect(pass: Pass) -> u8 {
+  |            ^^^^
+
+found 1 error

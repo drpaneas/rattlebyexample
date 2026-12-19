@@ -1,0 +1,38 @@
+Rattle by Example / termination-measures
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 5a78e162047f8a9c806912483c7fa857bd84a256b11dcf7b91344a71df630777
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py termination-measures
+
+Original file SHA-256 3e52e730f3cdbfb43798cc188aaf608bfc56cebc33e9ebbdb02e26fc6552a8ce
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //termination-measures:termination_measures
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -2,6 +2,6 @@
+ pub fn each_index(items: &[u32]) {
+     let mut index = 0;
+     while index < items.len() {
+-        index += 1;
++        index += 0;
+     }
+ }
+
+Edited file SHA-256 acc14fff8e25d423b93fb7dc3653e95a38946ad011a5475bd81199e4e1991667
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-wucortns:termination_measures
+Status 1
+
+Compiler output
+error: `omega`: the goal does not follow from what it read. All of that holds, and the goal fails, at `length known.args.items.now` = 1, `known.index.result` = 0, `length known.args.items.now - known.index.result` = 1, `known.loop-index.index` = 0, `length known.args.items.now - known.loop-index.index` = 1, `known.len.result` = 1, `address_space known.target` = 3, `2 ^ usize_bits` = 3. It read 15 hypotheses about numbers, 12 of them from the fields of hypotheses that are records. 4 of them have no atom in common with the goal, directly or through others, and are not absurd by themselves. It passed over 2 in reach that it does not read. A fact that it needs may stand in no hypothesis: hand it over in the list, `omega h`
+  --> probe-wucortns/proofs/Lib.antt:11:33
+   |
+11 |   loop-index-smaller = λ known. omega (
+   |                                 ^^^^^^^
+      `grind` with the same list may prove it: it also splits on the premise of a hypothesis, opens more records and compares products by their factors
+      long terms are shown computed here, as a hole's goal is
+      these don't unfold here, and an `unfolding` line may name them: `RattleSpecs.ThisTarget.usize_bits`
+      (to paste this, add: from RattleGenerated.Prelude use length, usize_bits, ◌-◌, ◌^◌; from RattleLanguage.Target use address_space)
+
+found 1 error

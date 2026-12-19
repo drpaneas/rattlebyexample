@@ -1,0 +1,63 @@
+Rattle by Example / unsafe-blocks
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 8b4add368ab2f3ab00baeb5e583b5c21a409df70d83686ad489c743f66af099b
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py unsafe-blocks
+
+Original file SHA-256 3f91c478d9b8582276482a175b0672e4b25c0c70bf4c9db133a5facfafd223b4
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/by_hand/block:block
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -9,7 +9,7 @@
+     ensures { specs.IsFirstZero bytes.now result }
+ {
+     let mut index = 0;
+-    while index < bytes.len() {
++    while index <= bytes.len() {
+         let mut byte = 0;
+         'read: {
+             byte = unsafe { *bytes.as_ptr().add(index) };
+
+Edited file SHA-256 df657ed5ce12a620e03b2c5ff9762e7b90f84f1b3c727cfe3f97de9642150557
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/by_hand/block/probe-48thpw4h:block
+Status 1
+
+Compiler output
+error: `first_zero` has goals that its tactic doesn't prove
+ --> external/rattle+/tests/programs/by_hand/block/probe-48thpw4h/src/lib.rt:8:1
+  |
+8 | pub fn first_zero(bytes: &[u8]) -> usize
+  | ^
+    given loop-index : first_zero-loop-index → Type κ
+    given loop-index-measure : first_zero-loop-index-measure → ℕ
+      -- first_zero-loop-index is { this-call : ThisCall; args : { bytes : slice-RefSlice-Value ℕ; }; bytes : slice-RefSlice-Value ℕ; index : ℕ; index-initial : ℕ; target : Target; }
+      -- first_zero-loop-index-measure is { args : { bytes : List ℕ; }; bytes : List ℕ; index : ℕ; }
+      this-call : ThisCall
+      args : { bytes : slice-RefSlice-Value ℕ; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      ranges : { bytes-length : (2 * (length args.bytes.now)) < (address_space target); bytes-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.bytes.now; }
+      loop-index : { index : ℕ; invariant : first_zero.loop-index { this-call = this-call; args = args; bytes = args.bytes; index = loop-index.index; index-initial = 0; target = target; }; }
+      ranges-loop-index : { index : loop-index.index < (address_space target); }
+      len : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = args.bytes, result = len.result; }; range : len.result < (address_space target); }
+      loop-index-test : { is : loop-index.index ≤ len.result; }
+    goal read-requires, line 14 : first_zero-read.requires { args = { bytes = args.bytes; }; bytes = args.bytes; index = loop-index.index; byte = 0; }
+      read : { byte : ℕ; ensures : first_zero-read.ensures { args = { bytes = args.bytes; }; bytes = args.bytes; index = loop-index.index; byte = 0; } { byte = read.byte; }; }
+      ranges-read : { byte : read.byte < (2 ^ 8); }
+      if-byte-eq0 : { is : ¬ (read.byte ≡ 0); }
+      index : { result : ℕ; is : index.result ≡ loop-index.index + 1; range : index.result < (address_space target); }
+    goal loop-index-preserved, line 12 : first_zero.loop-index { this-call = this-call; args = args; bytes = args.bytes; index = index.result; index-initial = 0; target = target; }
+    goal loop-index-smaller, line 12 : (first_zero.loop-index-measure { args = { bytes = args.bytes.now; }; bytes = args.bytes.now; index = index.result; }) < (first_zero.loop-index-measure { args = { bytes = args.bytes.now; }; bytes = args.bytes.now; index = loop-index.index; })
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.block.crate.needs use first_zero-read-requires-goal
+      pub first_zero-read-requires {𝓁} : first_zero-read-requires-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      first_zero-read-requires known = grind_qf
+
+found 1 error

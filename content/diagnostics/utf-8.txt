@@ -1,0 +1,67 @@
+Rattle by Example / utf-8
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 092ce16da28d8a3825af71a02cfb11124c690ebe6dd7e154eeab8cdf55c816aa
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py utf-8
+
+Original file SHA-256 d309df44d5647fb52e19a5a8b9d2f4636516e7cd5830e730b321c030e6d2bb0b
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //utf-8:utf_8
+Status 0
+
+Replace in src/main.rt
+    let word = "café!";
+With
+    let word = "café!";
+    println!("{}", &word[3..5]);
+
+Control file SHA-256 0431dfd9c28dbba19ed50c4567d7c24ff234048412e584640f5e39b086a91cfd
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-e_2qyizn:utf_8
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,7 +1,7 @@
+ #[unconfined]
+ fn main() {
+     let word = "café!";
+-    println!("{}", &word[3..5]);
++    println!("{}", &word[3..4]);
+     println!("bytes: {}", word.len());
+     println!("chars: {}", word.chars().count());
+
+Edited file SHA-256 d36dd06b09e610b5088215617ed190db63e98b4bc63543f3426be493379c2d15
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-e_2qyizn:utf_8
+Status 1
+
+Compiler output
+error: `main` has goals that its tactic doesn't prove
+ --> probe-e_2qyizn/src/main.rt:2:1
+  |
+2 | fn main() {
+  | ^
+    given loop-offset : main-loop-offset → Type κ
+      -- main-loop-offset is { this-call : ThisCall; args : { }; word : str-RefStr-Value; offset-iterator : str-chars-CharIndices-Value; offset-iterator-initial : str-chars-CharIndices-Value; target : Target; }
+      -- each loop's invariant is ⊤ until Invariants.antt gives these
+      this-call : ThisCall
+      lock_limit : main-lock_limit ≤ this-call.lock_limit
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      enter_main : { result : ⊤; }
+    goal println!index-requires, line 4 : ⟦fits self slice⟧ where self = { start = 3; end = 4; }, slice = str-RefStr-make-RefStr (&main-string-0)
+    give those in proofs/Invariants.antt, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod invariants ⦃this_target : ThisTarget⦄ where
+      from Rattle.utf_8.crate.given use main-given
+      abbrev pub main {𝓁} : main-given {𝓁, _}
+      main = record { loop-offset = ..; }
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.utf_8.crate.needs use main-println!index-requires-goal
+      pub main-println!index-requires {𝓁} : main-println!index-requires-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      main-println!index-requires known = grind_qf
+
+found 1 error
