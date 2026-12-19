@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync } from 'node
 import { join } from 'node:path'
 import { tmpdir, homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
+import { escape, highlight, prose } from './highlight.mjs'
 import { examples, lessons, projectFiles, revision, upstream } from './catalog.mjs'
 
 const read = (file) => readFileSync(file, 'utf8')
@@ -55,18 +56,26 @@ test('syntax highlighting preserves every line of Rattle and AnTT', () => {
     const blocks = [...html.matchAll(/<pre tabindex="0"[^>]*><code>([\s\S]*?)<\/code><\/pre>/g)]
     assert.equal(blocks.length, l.files.length)
     for (const [i, block] of blocks.entries()) {
-      const text = block[1]
-        .replace(/<[^>]*>/g, '')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&amp;', '&')
-      assert.equal(text, l.files[i].code, l.slug + ' ' + l.files[i].path)
+      // Only line and token spans belong in a listing. Compare escaped text so
+      // any unexpected markup, including HTML in a program literal, fails the test.
+      const encoded = block[1]
+        .split(/<span class="line" data-num="\d+">|<span class="tok-[a-z]+">|<\/span>/)
+        .join('')
+      assert.doesNotMatch(encoded, /[<>]/)
+      assert.equal(encoded, escape(l.files[i].code), l.slug + ' ' + l.files[i].path)
       assert(l.files[i].notes.length)
     }
     assert(html.includes('class="exercise"'))
     assert.equal(html.includes('<small>Excerpt</small>'), !!l.excerpt)
   }
+})
+
+test('lesson markup stays escaped inside highlighted code and inline examples', () => {
+  const literal = '<b title="A&B">text</b>'
+  const encoded = '&lt;b title=&quot;A&amp;B&quot;&gt;text&lt;/b&gt;'
+  assert.equal(escape(literal), encoded)
+  assert.equal(prose('`' + literal + '`'), '<code>' + encoded + '</code>')
+  assert.equal(highlight('// ' + literal), '<span class="tok-comment">// ' + encoded + '</span>')
 })
 
 test('the setup guide, lesson sources and workflows use the official Rattle pin', () => {
