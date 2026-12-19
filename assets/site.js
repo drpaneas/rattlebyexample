@@ -89,6 +89,37 @@
     })
   }
 
+  for (const walk of all('.walk')) {
+    const pictures = walk.querySelectorAll('.walk-pictures > svg')
+    const notes = walk.querySelectorAll('.walk-notes > div')
+    const controls = walk.querySelector('.walk-controls')
+    const back = controls.querySelector('.walk-back')
+    const next = controls.querySelector('.walk-next')
+    const last = notes.length - 1
+    let active = 0
+    function show(i) {
+      pictures[active].toggleAttribute('hidden', true)
+      notes[active].setAttribute('aria-hidden', 'true')
+      active = i
+      pictures[active].removeAttribute('hidden')
+      notes[active].removeAttribute('aria-hidden')
+      controls.querySelector('b').textContent = i + 1
+      next.querySelector('span').textContent = i === last ? 'Start over' : 'Next step'
+      if (!i && document.activeElement === back) next.focus({ preventScroll: true })
+      back.disabled = !i
+    }
+    back.onclick = () => show(active - 1)
+    next.onclick = () => show(active === last ? 0 : active + 1)
+    controls.onkeydown = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      event.preventDefault()
+      const i = active + (event.key === 'ArrowRight' ? 1 : -1)
+      if (i >= 0 && i <= last) show(i)
+    }
+    controls.hidden = false
+  }
+
   document.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.defaultPrevented)
       return

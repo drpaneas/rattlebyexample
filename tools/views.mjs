@@ -1,6 +1,7 @@
 import { chapters, examples, lessons, revision, upstream } from './catalog.mjs'
 import { icon, emblem } from './icons.mjs'
 import { highlight, escape, prose } from './highlight.mjs'
+import { illustrated, walkthrough } from './walkthroughs.mjs'
 
 const project = 'https://github.com/drpaneas/rattlebyexample'
 const source = (path) => `${upstream}/blob/${revision}/${path}`
@@ -54,6 +55,7 @@ function row(l) {
     l.slug.replaceAll('-', ' '),
     l.files.map((f) => f.code).join(' '),
     l.intro,
+    illustrated(l.slug) ? 'illustrated walkthrough' : '',
   ]
     .join(' ')
     .replace(/\s+/g, ' ')
@@ -61,7 +63,7 @@ function row(l) {
 }
 export function home() {
   const desc =
-    'Learn Rattle, a Rust-like language for verified systems programming, through annotated examples.'
+    `Learn Rattle, a Rust-like language for verified systems programming, through ${lessons.length} illustrated examples.`
   return frame(
     '',
     desc,
@@ -142,10 +144,15 @@ export function lesson(l, i) {
     <div class="trail"><a href="index.html#examples">${icon('back', 17)} All examples</a><span>${icon('next', 14)} ${escape(l.chapter)}</span><small>${l.number} / ${lessons.length}</small></div>
     <h1>${escape(l.title)}</h1>
     <p class="lead">${prose(l.intro)}</p>
+    ${walkthrough(l.slug)}
     ${l.files.map((f) => listing(f, l.excerpt)).join('')}
     <div class="after">
       <section class="result"><h2>${icon('terminal', 18)} ${escape(l.outcome.label)}</h2><pre><code>${escape(l.outcome.text)}</code></pre></section>
-      <section class="exercise"><h2>Try it</h2><p>${prose(l.try)}</p></section>
+      <section class="exercise">
+        <h2>Try it</h2>
+        <p>${prose(l.try)}</p>
+        <details><summary>Check your answer</summary><p>${prose(l.answer)}</p></details>
+      </section>
     </div>
     <section class="run"><h2>${action}</h2>
       <p>${context} <a href="setup.html">Setup guide</a></p>
@@ -172,6 +179,7 @@ export function setup() {
     <p class="lead">You can read every example offline. To compile Rattle or check a proof, you’ll need an x86-64 Linux machine with AVX2.</p>
     <h2>Reading the examples</h2>
     <p>Start with <a href="hello-world.html">Hello World</a> or press <kbd>/</kbd> to search. Select a line number in the notes to highlight its code. Use the left and right arrow keys to move between examples.</p>
+    <p>Each lesson opens with an illustrated walkthrough. Try <a href="binary-search.html">Binary search</a>. Predict which crate comes next, then select <strong>Next step</strong> to find out. While a walkthrough button has focus, the arrow keys move between steps.</p>
     <p>The lessons use plain Rattle unless they explicitly select a dialect. Arithmetic, casts and indexing can generate proof obligations. The <code>#![dialect(Rust)]</code> mode has different rules. For example, an out-of-bounds index in that dialect can panic at runtime.</p>
     <p>Expected output describes what a program should print for the supplied input. Walkthroughs trace values by hand. See the ${ext(project + '/actions/workflows/examples.yml', 'Linux checks')} for build results, proofs, tests and output comparisons.</p>
     <h2>1. Prepare the compiler</h2>

@@ -194,6 +194,28 @@ export function landscape(night=false) {
 function svg(vb){
   return '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" viewBox="'+vb+'">'+drawing+'</svg>'
 }
+// A lower horizon leaves the middle clear for the lesson diagrams.
+export function valley(night=false) {
+  drawing=''
+  const [sky,far,ridge,ground,shadow,light,clouds,stars] = night
+    ? ['#251c3c','#352857','#433368','#503b81','#322152','#7656b7','#423363','#dcc1ff']
+    : ['#f4f0ff','#e1d4ff','#cdb9fb','#beaaee','#a287e4','#dfc9ff','#fff','#9864e1']
+  box(sky,0,0,320,112)
+  cloud(-5,21,.85,clouds)
+  cloud(263,11,.65,clouds)
+  cloud(294,23,1,clouds)
+  for (const [x,y,z] of [[15,12,.48],[61,9,.33],[289,8,.44],[305,40,.5],[27,64,.4],[296,73,.32]])
+    star(x,y,stars,z)
+  boxes(stars,[29,9],[21,34],[14,45],[262,6],[292,31],[300,51])
+  poly(far,0,51,13,51,13,47,24,47,24,61,34,61,34,73,53,73,70,91,92,98,226,98,242,90,272,84,290,64,290,55,297,55,297,48,310,48,310,50,320,50,320,112,0,112)
+  poly(ridge,0,67,11,67,11,79,22,79,43,91,80,100,245,100,272,94,294,82,308,82,308,70,320,70,320,112,0,112)
+  cactus(-2,71,.84,ground,shadow)
+  cactus(298,76,.72,ground,shadow)
+  poly(ground,0,92,27,97,63,101,256,101,290,97,320,94,320,112,0,112)
+  boxes(shadow,[3,97,10],[14,99,5],[26,101,10],[287,100,12],[301,98,6],[311,97,4],[97,109,23],[203,108,11],[219,108,4])
+  boxes(light,[6,104,17],[30,106,7],[59,105,19],[128,105,37],[175,105,8],[255,107,13],[280,103,25])
+  return svg('0 0 320 112')
+}
 export function logo(){
   drawing=''
   const sprite=[

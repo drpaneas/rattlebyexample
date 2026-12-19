@@ -32,6 +32,7 @@
       "text": "B12 paid"
     },
     "try": "Try printing `draft` after the call. Why does that fail? Change the call to `stamp(draft.clone())` and predict what each ticket says.",
+    "answer": "`stamp(draft)` moves the string, so printing `draft` afterward would use a moved value. With `stamp(draft.clone())`, the original still says `B12` and `issued` says `B12 paid`.",
     "refs": [
       "rattle/library/std/src/string.rt",
       "rattle/compiler/borrowck/README.md"
@@ -70,6 +71,7 @@
       "text": "true\nfalse\nOxford"
     },
     "try": "Remove the `sign` binding and pass `&station` directly to `fits`. Can the printer still borrow the same string and can you still print `station`?",
+    "answer": "Yes to both. Passing `&station` creates a shared reference just for the call. The printer can keep its own shared reference and `station` still owns the string.",
     "refs": [
       "rattle/compiler/borrowck/README.md",
       "rattle/library/std/src/string.rt"
@@ -108,6 +110,7 @@
       "text": "3 to 7"
     },
     "try": "Add `let reader = &platform;` before the call and `println!(\"{}\", *reader);` after it. Which borrows overlap? Move that print just before the call and try again.",
+    "answer": "The later print keeps the shared borrow through `reader` live across `reroute`, which needs an exclusive borrow. Print first and the shared borrow ends in time. You’ll see `3`, then `3 to 7`.",
     "refs": [
       "rattle/compiler/borrowck/README.md",
       "rattle/docs/GUIDE.md"
@@ -146,6 +149,7 @@
       "text": "Dover on platform 4"
     },
     "try": "Add a `delayed: bool` field and include its value in the printed line.",
+    "answer": "Add `delayed: bool` to `Departure` and `delayed: true` to the initializer. The expression `train.delayed` can fill a third `{}` in the format string. Leaving the initializer unchanged would omit a required field.",
     "refs": [
       "rattle/tests/language/proved/src/main.rt",
       "rattle/docs/REFERENCE.md"
@@ -184,6 +188,7 @@
       "text": "true\nfalse"
     },
     "try": "Remove `mut` from `let mut train`. Which of the three method calls needs it? Check your prediction against each method’s first parameter.",
+    "answer": "Only `train.depart()` needs `mut`, because it takes `&mut self`. Both calls to `is_here` take `&self`, so they can read an immutable train.",
     "refs": [
       "rattle/tests/language/items/src/main.rt",
       "rattle/library/std/src/string.rt"
@@ -222,6 +227,7 @@
       "text": "Seat 12"
     },
     "try": "Delete the last two statements in `main`. Why can’t the compiler discard the unused `Pass`? Add `#[derive(Drop)]` above the struct and try again.",
+    "answer": "A `Pass` is linear. Creating it leaves an obligation to consume it, even when nobody reads the seat number. Deriving `Drop` allows the pass to go out of scope unused.",
     "refs": [
       "rattle/tests/programs/linear/src/main.rt",
       "rattle/docs/REFERENCE.md"
@@ -260,6 +266,7 @@
       "text": "Mira has seat 12\nSeat 12"
     },
     "try": "Give `Seat` just `#[derive(Drop)]`. Find the use that now fails because `seat` moved into the receipt.",
+    "answer": "The first use that fails is `let slip = seat;`. The receipt already owns the seat. Deriving `Drop` permits cleanup at the end of a scope but gives no permission to duplicate a value.",
     "refs": [
       "rattle/tests/language/derives/proved/src/main.rt",
       "rattle/tests/language/errors/copy_alone.stderr",
@@ -303,6 +310,7 @@
       "text": "on the way\nhere\ncancelled"
     },
     "try": "Add `Arrival::In(1)` before `In(_)` and give it the message `due soon`. Change the first call to pass `In(1)`. Which other messages change?",
+    "answer": "Only the first line changes to `due soon`. The second call still matches `In(0)` and prints `here`. The last call still matches `Cancelled` and prints `cancelled`.",
     "refs": [
       "rattle/tests/language/items/src/main.rt",
       "rattle/library/core/src/result.rt"
@@ -341,6 +349,7 @@
       "text": "Some(0)\nNone\n3 seats free"
     },
     "try": "Append `.unwrap_or(0)` to the first two calls to `free_seats`. Which two situations now look identical on the display?",
+    "answer": "Both lines show `0`. One coach is exactly full, the other is overbooked. Using zero as the fallback discards the distinction between `Some(0)` and `None`.",
     "refs": [
       "rattle/library/core/src/num/unsigned/arithmetic.rt",
       "rattle/library/core/src/option.rt",
@@ -380,10 +389,47 @@
       "text": "Ok(1)\nErr(\"first group\")\nErr(\"second group\")"
     },
     "try": "Try `reserve(8, 9, 9)`. Why does only one group appear in the error?",
+    "answer": "The result is `Err(\"first group\")`. The first subtraction fails and `?` immediately returns the error. The second group’s request is never evaluated.",
     "refs": [
       "rattle/library/core/src/result.rt",
       "rattle/library/core/src/option.rt",
       "rattle/tests/programs/replace/src/main.rt"
+    ]
+  },
+  {
+    "slug": "binary-search",
+    "title": "Binary search",
+    "intro": "Eight crates are lined up from lightest to heaviest. Two weigh 20 kg. Which one will Rattle find? Where would a 22 kg crate go?",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[unconfined]\nfn main() {\n    let weights: &[u8] = &[3, 5, 8, 12, 20, 20, 24, 31];\n\n    println!(\"{:?}\", weights.binary_search(&20));\n    println!(\"{:?}\", weights.binary_search(&22));\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "Start with a sorted slice. When a crate is too heavy, every crate to its right is too heavy too. If the weights are out of order, the search can skip the very crate you want."
+          },
+          {
+            "line": 5,
+            "text": "Pass a reference to the weight you want. Rattle’s `binary_search` returns the last matching index. Even when it finds a 20 at index 4, it keeps looking to the right."
+          },
+          {
+            "line": 6,
+            "text": "The result type is `Result<usize, usize>`. Here `Err(6)` gives the insertion index. Everything before index 6 is lighter than 22, and everything from index 6 onward is heavier."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Expected output",
+      "text": "Ok(5)\nErr(6)"
+    },
+    "try": "Search for 2 and 32. Which answer equals the length of the slice? Would it be safe to read the element at that index?",
+    "answer": "The results are `Err(0)` and `Err(8)`. The 32 kg crate belongs after the last crate. Index 8 is a valid insertion point, but the eight existing elements have indices 0 through 7.",
+    "refs": [
+      "rattle/library/core/src/slice/search.rt",
+      "rattle/library/core/src/third_party/bisection/loops.rt",
+      "rattle/library/core/specs/Sequences/Search.antt"
     ]
   },
   {
@@ -419,6 +465,7 @@
       "text": "York on platform 5"
     },
     "try": "Remove `: Drop` and return a pair `(T, T)` with the chosen value first. What should each branch return? Why can a linear type now work?",
+    "answer": "Return `if early { (first, second) } else { (second, first) }`. Each branch moves both inputs exactly once. The caller now owns both values and takes responsibility for consuming them.",
     "refs": [
       "rattle/docs/REFERENCE.md",
       "rattle/library/core/src/result.rt"
@@ -461,6 +508,7 @@
       "text": "9\n6"
     },
     "try": "Add a `Bus` type with a flat fare of four and pass it to the same `quote` function.",
+    "answer": "Declare `#[derive(Drop)] struct Bus;` and add `impl Fare for Bus { fn price(&self) -> u8 { 4 } }`. Now `quote(&Bus)` returns 4 without any changes to `quote`.",
     "refs": [
       "rattle/tests/programs/allowing/src/main.rt",
       "rattle/tests/programs/orders/sorted/src/lib.rt"
@@ -503,6 +551,7 @@
       "text": "10\n6"
     },
     "try": "Add `impl Fare for Route as FreeDay` with a price of zero. Print `quote::<FreeDay>(&route)`, then `quote(&route)` again. Which price comes back on the last call?",
+    "answer": "The last two prices are 0 and 10. `::<FreeDay>` selects an implementation for just that call. The next unqualified call uses the default again.",
     "refs": [
       "rattle/tests/programs/orders/README.md",
       "rattle/tests/language/named_impls/src/main.rt",
@@ -542,6 +591,7 @@
       "text": "false"
     },
     "try": "Swap the seat counts to `both(3, 5, fits)`. Does the answer change? How many calls to `fits` does each ordering make?",
+    "answer": "Both orders give `false`. With 5 first, the first test succeeds, so both calls run. With 3 first, the first test fails and `&&` skips the second call.",
     "refs": [
       "rattle/library/core/src/marker.rt",
       "rattle/tests/programs/allowing/listed/src/main.rt"
@@ -576,6 +626,7 @@
       "text": "4 to 9"
     },
     "try": "Move the assignment to `*booking` below the move. Which binding now owns the allocation, and which one needs `mut`?",
+    "answer": "Write `let mut confirmed = booking;` and then `*confirmed = 9;`. Ownership has moved to `confirmed`, so `booking` can no longer be used. The original binding can lose its `mut`.",
     "refs": [
       "rattle/library/alloc/src/boxed.rt",
       "rattle/tests/language/proved/src/main.rt"
@@ -584,7 +635,7 @@
   {
     "slug": "hash-maps",
     "title": "Hash maps",
-    "intro": "A departure board looks up platforms by destination. A hash map can tell us both a route’s previous platform and its new one.",
+    "intro": "The York train has moved from platform 4 to platform 7. How do you update its row without adding a second York train? Use the destination as the key in a hash map.",
     "files": [
       {
         "path": "src/main.rt",
@@ -592,7 +643,11 @@
         "notes": [
           {
             "line": 1,
-            "text": "Import `HashMap` from `std::collections`. This map uses string slices as keys and bytes as values."
+            "text": "Import `HashMap` from `std::collections`. Here each destination names just one platform. If two trains to York leave at different times, you’ll need a more specific key, such as a train number."
+          },
+          {
+            "line": 5,
+            "text": "`&str` is the key type and `u8` is the value type. The map hashes the destination to decide where to look, then checks the key for equality. Two different names can have the same hash."
           },
           {
             "line": 6,
@@ -618,6 +673,7 @@
       "text": "Some(4) to Some(7)\nNone"
     },
     "try": "Use `board.insert(\"Leeds\", 7)` for the second insertion. Predict both lines and the value of `board.len()`.",
+    "answer": "The first line reads `None to Some(4)` and the second reads `Some(7)`. Leeds had no previous entry, and York kept platform 4. There are now two keys, so `board.len()` is 2.",
     "refs": [
       "rattle/library/std/src/collections/hash_map/map.rt",
       "rattle/library/std/src/collections/hash_key.rt"

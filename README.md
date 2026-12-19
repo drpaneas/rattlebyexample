@@ -3,7 +3,7 @@
 [![Pages](https://github.com/drpaneas/rattlebyexample/actions/workflows/pages.yml/badge.svg)](https://github.com/drpaneas/rattlebyexample/actions/workflows/pages.yml)
 [![Examples](https://github.com/drpaneas/rattlebyexample/actions/workflows/examples.yml/badge.svg)](https://github.com/drpaneas/rattlebyexample/actions/workflows/examples.yml)
 
-Learn Rattle in 64 examples. Start with [the index](https://rattlebyexample.com/), [Hello World](https://rattlebyexample.com/hello-world.html) or the [setup guide](https://rattlebyexample.com/setup.html). The annotated programs, search, illustrations, fonts and source archive work offline after a local build.
+Learn Rattle in 65 examples. Start with [the index](https://rattlebyexample.com/), [Hello World](https://rattlebyexample.com/hello-world.html) or the [setup guide](https://rattlebyexample.com/setup.html). The annotated programs, search, illustrations, fonts and source archive work offline after a local build.
 
 ## Build and read offline
 
@@ -12,6 +12,8 @@ Run `npm test` with Node 20 or newer, `zip` and `unzip` installed. Then open `si
 Press `/` to search lesson titles, topics, introductions and code. Use the left and right arrow keys on a lesson page to move between examples. Select a numbered annotation to highlight its line. Copy buttons preserve the original source, including AnTT symbols.
 
 Each lesson ends with a **Try it** exercise. Predict what will happen, then expand **Check your answer** for the reasoning. You can do this offline without installing Rattle.
+
+Each example has an illustrated walkthrough. Select **Next step** or focus the controls and use the arrow keys to step through it. Try [Binary search](https://rattlebyexample.com/binary-search.html) and follow the two 20 kg crates.
 
 ## Rebuild or edit
 
@@ -22,12 +24,13 @@ For an optional local HTTP preview, `npm start` builds the site and runs Python 
 - `content/*.json` holds the lessons in reading order. Annotations use one-based line numbers. Backticks mark inline code. Keep each `try` exercise and its `answer` together.
 - `tools/catalog.mjs` groups lessons, derives crate names and constructs Bazel files. Update the chapter boundaries if you rename an opening lesson.
 - `tools/views.mjs` and `tools/highlight.mjs` render the pages. `tools/scene.mjs` and `tools/icons.mjs` generate the pixel artwork.
+- `tools/walkthroughs.mjs` renders the illustrated steps. Each `tools/walk-<topic>.mjs` uses the drawing helpers in `tools/walk-art.mjs` on a 320 × 112 grid. Keep the step captions and image descriptions in sync with the lesson.
 - `assets/` contains styles, keyboard controls, local fonts and their licenses.
 - `site/` is generated and ignored by Git. Rebuild it after source changes or a fresh clone.
 
 ## Running Rattle
 
-The [source archive](https://rattlebyexample.com/rattle-examples.zip) contains 56 individual crates in one Bazel module. There are 43 binary examples with expected output and 13 libraries, including a test target. Eight more lessons use excerpts from larger upstream projects. Each excerpt page gives the command for its original project.
+The [source archive](https://rattlebyexample.com/rattle-examples.zip) contains 57 individual crates in one Bazel module. There are 44 binary examples with expected output and 13 libraries, including a test target. Eight more lessons use excerpts from larger upstream projects. Each excerpt page gives the command for its original project.
 
 Rattle needs x86-64 Linux with AVX2. Follow the [compiler instructions](https://github.com/sujayakar/rattle/blob/4130089dfda3b62e07f206d0dfb3dbb35529425f/rattle/README.md) in a trusted, isolated environment. Place the extracted `examples/` next to the repository directory `rattle/`, or adjust the override in `examples/MODULE.bazel`.
 

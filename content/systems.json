@@ -28,6 +28,7 @@
       "text": "No argument"
     },
     "try": "Append `-- \"café\"` to the Bazel command, then try `-- \"\"`. How does each result differ from running with no argument?",
+    "answer": "With no argument you get `No argument`. Passing `\"\"` supplies a real argument of length zero, so you get `0 bytes`. For `\"café\"` the three ASCII letters and the two bytes of `é` give `5 bytes`.",
     "refs": [
       "rattle/library/std/src/env.rt",
       "rattle/tests/programs/inputs/echo/src/main.rt"
@@ -77,9 +78,10 @@
     ],
     "outcome": {
       "label": "Walkthrough",
-      "text": "Environment             Lookup         Exit status\nMODEL=other             None            0\nMODE=                   Some(empty)     0\nMODEL=other MODE=fast   Some(fast)    102 ('f')"
+      "text": "Environment    Lookup       Status\nMODEL=other    None           0\nMODE=          Some(empty)    0\nMODE=fast      Some(fast)   102 ('f')"
     },
     "try": "Predict the status for `MODE=0` and for `MODE=`. Which one gives the byte value 48?",
+    "answer": "`MODE=0` sets the value to the character `0`, whose byte value is 48. `MODE=` supplies an empty value, so the program returns 0 before indexing. A missing `MODE` also gives 0.",
     "refs": [
       "rattle/tests/programs/inputs/variable/src/main.rt",
       "rattle/tests/programs/inputs/variable/specs/Lib.antt",
@@ -127,6 +129,7 @@
       "text": "6 bytes"
     },
     "try": "Replace `read_to_string` with `read` and rename `text` to `bytes`. What changes for a file containing an invalid UTF-8 sequence?",
+    "answer": "`fs::read` returns a `Vec<u8>` and skips UTF-8 decoding. A readable file containing just the byte `0xff` would now produce a count of 1 and exit successfully. A missing file still gives an I/O error.",
     "refs": [
       "rattle/library/std/src/fs.rt",
       "rattle/library/std/src/fs/arguments.rt",
@@ -175,6 +178,7 @@
       "text": "first line"
     },
     "try": "Predict the output for an empty input, then for a final line with no newline. Does `read_until` invent a delimiter?",
+    "answer": "Empty input adds no bytes to `line`, so nothing prints. With just `hello` and no newline, the program writes those five bytes exactly. `read_until` includes a delimiter only when it finds one.",
     "refs": [
       "rattle/tests/programs/head/src/main.rt",
       "rattle/tests/programs/head/specs/Lib.antt",
@@ -188,7 +192,7 @@
   {
     "slug": "partial-writes",
     "title": "Partial writes",
-    "intro": "A single system call can write fewer bytes than requested. The `cat` test keeps a slice of the bytes still waiting to go out.",
+    "intro": "You asked the system to write `abcde`, but it wrote only `ab`. What should you send next? The `cat` example answers that question by shortening a slice after each write.",
     "files": [
       {
         "path": "src/main.rt",
@@ -226,6 +230,7 @@
       "text": "Waiting   Written   Remaining\nabcde        2      cde\ncde          3      empty → Ok(())"
     },
     "try": "Suppose the first call writes two bytes of `abcde`. If you kept `.0` instead of `.1`, which bytes would the second call try to write?",
+    "answer": "After writing `ab`, the split gives `ab` and `cde`. Selecting `.0` offers `ab` again and loses `cde`. Even a complete second write would keep the same two bytes waiting.",
     "refs": [
       "rattle/tests/programs/cat/src/main.rt",
       "rattle/tests/programs/cat/specs/Lib.antt",
@@ -268,6 +273,7 @@
       "text": "café: 5 bytes, 4 chars"
     },
     "try": "Make `word` mutable and insert `word.push('!');` just before the print. Which parts of the output change? Now move the push before `join`.",
+    "answer": "Pushing after the join gives `café!: 5 bytes, 4 chars`. The two counts were already computed. Pushing before the join gives `café!: 6 bytes, 5 chars`, since `!` adds one byte and one scalar value.",
     "refs": [
       "rattle/library/std/src/thread.rt",
       "rattle/tests/runner/stack/src/lib.rt"
@@ -306,6 +312,7 @@
       "text": "4 bytes"
     },
     "try": "Replace the body of `append` with `log.lock().push(byte);` and `log.lock().push(0);`. Each statement releases its own guard. Can you trace a schedule that produces `[7, 9, 0, 0]`?",
+    "answer": "Yes. The first worker pushes 7 and releases the lock. The second pushes 9 and releases it. Each then acquires the lock once more to push a zero. Holding one guard across both pushes rules out this order.",
     "refs": [
       "rattle/library/std/src/sync/mutex.rt",
       "rattle/tests/programs/cells/src/main.rt",
@@ -367,6 +374,7 @@
       "text": "Locked tally    50 + 50 → 100\nAtomic count    50 + 50 → 100\nExit status    100 + 100 → 200"
     },
     "try": "Imagine two locks at levels 3 and 1. Which acquisition order is allowed, and why would taking the same lock twice fail?",
+    "answer": "Take 3 first, then 1. The next level must be strictly lower than the one held. Taking level 1 twice without releasing it would require `1 < 1`.",
     "refs": [
       "rattle/tests/programs/counter/src/main.rt",
       "rattle/tests/programs/counter/proofs/Invariants.antt",
@@ -415,6 +423,7 @@
       "text": "half = 21\n21 + 21 → Ready(42) → exit status 42"
     },
     "try": "How many times does `run` poll the block to get 42? Would skipping `nothing().await;` save a poll?",
+    "answer": "One poll is enough. `nothing()` returns `Ready(())` immediately, so the same poll continues through the addition and returns `Ready(42)`. Removing the `await` saves no polls.",
     "refs": [
       "rattle/tests/programs/blocks/src/main.rt",
       "rattle/tests/programs/blocks/proofs/Invariants.antt",
@@ -463,9 +472,10 @@
     ],
     "outcome": {
       "label": "Walkthrough",
-      "text": "Start with next = 10\nPoll 1 → first ticket waits   → copy = 10\nPoll 2 → second ticket waits  → copy = 11\n  Drop here → next stays 10\n  Poll again → Ready(10 + 11) → next = 12"
+      "text": "Start with next = 10\nPoll 1   first waits      copy = 10\nPoll 2   second waits     copy = 11\n  Drop now                next = 10\n  Poll 3 → Ready(10 + 11) next = 12"
     },
     "try": "Suppose both calls updated `next` directly. What would the counter hold if you dropped the future after poll 2? Which `canceled` clause would fail?",
+    "answer": "The counter would hold 11. The second `take_ticket` would preserve the 11 it received, but `take_two` promised to leave the original 10 on cancellation. Updating a private copy protects that outer promise.",
     "refs": [
       "rattle/tests/programs/cancel/src/main.rt",
       "rattle/tests/programs/cancel/proofs/Lib.antt",
@@ -518,6 +528,7 @@
       "text": "00001010\ntrue"
     },
     "try": "Change the last call to `mask(2)`. Then try `mask(8)` and explain why it creates a different kind of problem.",
+    "answer": "`mask(2)` is `00000100`. Its intersection with `00001010` is zero, so the test prints `false`. With `mask(8)` the caller cannot prove `8 < 8`, and the build fails.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/library/core/src/num/unsigned/shifts.rt",
@@ -562,6 +573,7 @@
       "text": "Wrapping:   [2, 12, 0, 1]\nSaturating: [2, 12, 255, 255]"
     },
     "try": "Change the offset to `splat(1)`. Which pixel produces different results on the two lines? What is the smallest offset that makes the second pixel wrap?",
+    "answer": "Only the fourth pixel differs at offset 1. Its value wraps to 0 or saturates at 255. The second pixel starts at 10, so offset 245 still fits and 246 is the first to wrap.",
     "refs": [
       "rattle/library/core/src/simd/aliases.rt",
       "rattle/library/core/src/simd/num.rt",
@@ -622,9 +634,10 @@
     ],
     "outcome": {
       "label": "Walkthrough",
-      "text": "Input         Bytes read   Result\n[8, 4, 0, 6]  8, 4, 0      2 (found zero)\n[8, 4]        8, 4         2 (reached end)\n[]            none         0 (reached end)"
+      "text": "Input         Bytes read   Result\n[8, 4, 0, 6]  8, 4, 0      2 (zero)\n[8, 4]        8, 4         2 (end)\n[]            none         0 (end)"
     },
     "try": "Replace the declaration and labeled block with a safe indexed read, `let byte = bytes[index];`. Which loop fact still justifies the read?",
+    "answer": "The body runs only when `index < bytes.len()`. The invariant alone allows equality, which is enough to return the end position but too weak to read a byte there.",
     "refs": [
       "rattle/tests/programs/by_hand/block/src/lib.rt",
       "rattle/tests/programs/by_hand/block/proofs/Invariants.antt",
@@ -676,9 +689,10 @@
     ],
     "outcome": {
       "label": "Proof goal",
-      "text": "For every byte x, same(x) must return x.\nsame(42)   low byte of rdi → low byte of rax → 42\nmain       same(0) → exit status 0"
+      "text": "For every byte x, same(x) ≡ x\nsame(42)   rdi → rax → 42\nmain       same(0) → exit status 0"
     },
     "try": "Change the reference expression to `0` on paper. Which input would reveal the error even though the original test call still succeeds?",
+    "answer": "Any nonzero byte works. For `same(42)`, the modified body would return 0 and the instructions would still copy 42. The contract requires 42 from both.",
     "refs": [
       "rattle/tests/programs/asm_identity/src/main.rt",
       "rattle/tests/programs/asm_identity/specs/Lib.antt",

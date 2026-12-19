@@ -8,6 +8,8 @@ import { examples, lessons, projectFiles } from './catalog.mjs'
 
 const read = (file) => readFileSync(file, 'utf8')
 const page = (slug) => read('site/' + slug + '.html')
+const decode = (html) =>
+  html.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
 const repo = process.env.RATTLE_REPO || join(homedir(), 'github', 'rattle')
 const withRepo = { skip: !existsSync(join(repo, 'rattle/docs/GUIDE.md')) }
 
@@ -55,18 +57,62 @@ test('syntax highlighting preserves every line of Rattle and AnTT', () => {
     const blocks = [...html.matchAll(/<pre tabindex="0"[^>]*><code>([\s\S]*?)<\/code><\/pre>/g)]
     assert.equal(blocks.length, l.files.length)
     for (const [i, block] of blocks.entries()) {
-      const text = block[1]
-        .replace(/<[^>]*>/g, '')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&amp;', '&')
+      const text = decode(block[1].replace(/<[^>]*>/g, ''))
       assert.equal(text, l.files[i].code, l.slug + ' ' + l.files[i].path)
       assert(l.files[i].notes.length)
     }
     assert(html.includes('class="exercise"'))
     assert.equal(html.includes('<small>Excerpt</small>'), !!l.excerpt)
   }
+})
+
+test('every exercise has a collapsed answer with matching text and inline code', () => {
+  for (const l of lessons) {
+    const html = page(l.slug)
+    const answer = html.match(/<details>\s*<summary>Check your answer<\/summary>\s*<p>(.*?)<\/p>/s)
+    assert(answer, l.slug)
+    assert(!answer[1].includes('`'), l.slug + ' unmatched backtick')
+    assert.equal(decode(answer[1].replace(/<\/?code>/g, '`')), l.answer, l.slug)
+  }
+})
+
+test('every lesson pairs captions with accessible images and shows only the first step', () => {
+  for (const { slug } of lessons) {
+    const walk = page(slug).match(/<section class="walk".*?<\/section>/s)?.[0]
+    assert(walk, slug)
+    assert(!/\b(?:NaN|undefined)\b/.test(walk), slug)
+    const images = [...walk.matchAll(/<svg role="img" aria-label="([^"]+)" viewBox="0 0 320 112"( hidden)?>(.+?)<\/svg>/gs)]
+    const captions = [...walk.matchAll(/<div( aria-hidden="true")?><h2>[^<]+<\/h2><p>(.*?)<\/p>/g)]
+    assert(images.length > 1, slug)
+    assert.equal(captions.length, images.length, slug)
+    assert.equal(new Set(images.map((m) => m[1])).size, images.length, slug + ' repeated image description')
+    assert.equal(new Set(images.map((m) => m[3])).size, images.length, slug + ' repeated picture')
+    assert(walk.includes('Step <b>1</b> of ' + images.length), slug)
+    for (const [i, image] of images.entries()) {
+      assert.equal(!!image[2], i > 0, slug)
+      assert.equal(!!captions[i][1], i > 0, slug)
+      assert(!captions[i][2].includes('`'), slug + ' unmatched backtick')
+    }
+  }
+})
+
+test('the binary search diagrams and results agree with the program’s sorted weights', () => {
+  const lesson = lessons.find((l) => l.slug === 'binary-search')
+  const code = lesson.files[0].code
+  const weights = JSON.parse(code.match(/= &(\[[\d, ]+\])/)[1])
+  assert.deepEqual(weights, weights.toSorted((a, b) => a - b))
+  const targets = [...code.matchAll(/binary_search\(&(\d+)\)/g)].map((m) => Number(m[1]))
+  const results = targets.map((target) => {
+    const last = weights.lastIndexOf(target)
+    return last >= 0 ? `Ok(${last})` : `Err(${weights.filter((w) => w < target).length})`
+  })
+  assert.equal(lesson.outcome.text, results.join('\n'))
+  const walk = page(lesson.slug).match(/<section class="walk".*?<\/section>/s)[0]
+  for (const [, svg] of walk.matchAll(/<svg role="img".*?>(.*?)<\/svg>/gs)) {
+    const crates = [...svg.matchAll(/class="value">(\d+)<\/text>/g)]
+    assert.deepEqual(crates.map((m) => Number(m[1])), weights)
+  }
+  for (const result of results) assert(walk.includes('<code>' + result + '</code>'))
 })
 
 test('archive contains complete crates, proof files and expected output', () => {

@@ -28,6 +28,7 @@
       "text": "Hello, world!"
     },
     "try": "Add a second `println!` with your name. What happens if you take away `#[unconfined]`?",
+    "answer": "With `#[unconfined]`, a second `println!(\"Ada\");` puts `Ada` on its own line. Without the attribute, this plain Rattle `main` lacks permission to call `println!`, so the build fails.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/tests/programs/assembly/src/main.rt"
@@ -66,6 +67,7 @@
       "text": "-3 C, 8 samples\nFreezing? true"
     },
     "try": "Set the temperature to zero, then change `<=` to `<`. Which line of output changes?",
+    "answer": "At zero, `0 <= 0` is true and `0 < 0` is false. Changing just the operator flips the second line to `Freezing? false`. Both versions print `0 C, 8 samples` first.",
     "refs": [
       "rattle/docs/REFERENCE.md",
       "rattle/tests/first_programs/bank/src/main.rt"
@@ -100,6 +102,7 @@
       "text": "10 -> 15"
     },
     "try": "Remove `mut` while keeping the update. Then replace both lines with one immutable binding for the final score.",
+    "answer": "Without `mut`, `score += 5` tries to reassign an immutable binding. Replace lines 4 and 5 with `let score = start + 5;` to produce `10 -> 15` in one step.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/library/core/src/num/unsigned/arithmetic.rt"
@@ -138,6 +141,7 @@
       "text": "2h 15m"
     },
     "try": "Change the input to 59, 60 and 61. Why would a zero divisor be a problem for both operations?",
+    "answer": "The three inputs give `0h 59m`, `1h 0m` and `1h 1m`. Both `/` and `%` need a nonzero divisor. Setting the constant to zero makes that impossible to prove.",
     "refs": [
       "rattle/docs/REFERENCE.md",
       "rattle/library/core/src/num/unsigned/dividing.rt"
@@ -176,6 +180,7 @@
       "text": "280"
     },
     "try": "For `a = 200`, what is the smallest `b` that would overflow the addition in `(a + b) as u16`? Try that pair with `sum`.",
+    "answer": "`200 + 55` still fits in a byte. At `b = 56`, `sum` returns 256. In `(a + b) as u16`, the byte addition would have to hold 256 before the cast could run.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/docs/REFERENCE.md"
@@ -214,6 +219,7 @@
       "text": "0\n255\nNone"
     },
     "try": "Use 254 as the starting value. Compare all three results before and after the boundary.",
+    "answer": "From 254, the results are `255`, `255` and `Some(255)`. From 255, they are `0`, `255` and `None`. Only the checked result tells you whether the increment fit.",
     "refs": [
       "rattle/library/core/src/num/unsigned/arithmetic.rt",
       "rattle/docs/GUIDE.md"
@@ -248,6 +254,7 @@
       "text": "Price: $3.05"
     },
     "try": "Try 9 cents and then 100 cents. Remove `:02` and compare the two prices.",
+    "answer": "With padding you get `$0.09` and `$1.00`. Without it you get `$0.9` and `$1.0`. The first unpadded price reads as ninety cents even though the remainder is nine.",
     "refs": [
       "rattle/tests/first_programs/bank/src/main.rt",
       "rattle/docs/MACROS.md"
@@ -282,6 +289,7 @@
       "text": "Full house"
     },
     "try": "Change `<=` to `<` and add an `else if guests == seats` branch for an exact fit. Predict the messages for 3, 4 and 5 guests.",
+    "answer": "With `else if guests == seats { \"Exact fit\" }`, three guests get `Welcome!`, four get `Exact fit` and five get `Full house`. Keeping `<=` in the first test would take the four-person case before the new branch.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/tests/programs/separate/a/src/lib.rt"
@@ -316,6 +324,7 @@
       "text": "tick 1\ntick 2\ntick 3\ngo"
     },
     "try": "Compare `1u8..4`, `1u8..=4` and `4u8..4`. Which includes tick 4? Which prints only `go`?",
+    "answer": "`1u8..4` gives three ticks. `1u8..=4` includes 4, so it gives four. The start of `4u8..4` already equals its exclusive end. The loop body never runs and only `go` prints.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/library/core/src/iter/step.rt"
@@ -324,7 +333,7 @@
   {
     "slug": "while-loops",
     "title": "While loops",
-    "intro": "Use a `while` loop when the next step depends on the state you have now.",
+    "intro": "Start a countdown at 3. Will the rocket launch after you print 1 or after you print 0? Follow the order of the test, the print and the subtraction.",
     "files": [
       {
         "path": "src/main.rt",
@@ -344,7 +353,7 @@
           },
           {
             "line": 8,
-            "text": "This line runs even if the countdown starts at zero. To prove termination in Rattle, move the countdown into a `#[total]` helper without printing. Use `remaining` as the measure because it falls on every pass and can’t go below zero."
+            "text": "This prints even when the countdown starts at zero. In a `#[total]` helper without printing, `remaining` can prove termination. It falls on every pass and can’t go below zero."
           }
         ]
       }
@@ -354,6 +363,7 @@
       "text": "3\n2\n1\nLift off!"
     },
     "try": "Start at 3 and change the step to `remaining -= 2`. Trace the second pass. What condition would make it safe to subtract 2?",
+    "answer": "After one subtraction, `remaining` is 1. That still passes `> 0`, but subtracting 2 would underflow. Use `while remaining >= 2` to stop with 1 left.",
     "refs": [
       "rattle/docs/REFERENCE.md",
       "rattle/tests/programs/counter/src/main.rt"
@@ -392,6 +402,7 @@
       "text": "1\n3\n5"
     },
     "try": "Change the cutoff to 6. If you also move the even check before the cutoff, will the loop ever take the break?",
+    "answer": "With `break` first, the loop stops at 6 after printing `1`, `3`, `5`. With the even check first, `continue` skips the cutoff test at 6, so `7` and `9` also print.",
     "refs": [
       "rattle/docs/REFERENCE.md",
       "rattle/tests/first_programs/prime_explorer/src/main.rt"
@@ -434,6 +445,7 @@
       "text": "Limit: 8"
     },
     "try": "Reverse the comparison while keeping the promise. Find a pair of arguments that exposes the mistake.",
+    "answer": "With `a > b`, the call `smaller(12, 8)` would return 12. The contract requires 8, so the proof fails. A pair of equal inputs would hide the mistake.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/compiler/proving/statements/README.md",
@@ -477,6 +489,7 @@
       "text": "2:05"
     },
     "try": "Return a triple of hours, minutes and seconds. Use 3665 as a check. The clock should read `1:01:05`.",
+    "answer": "Use the return type `(u32, u32, u32)` and return `(total / 3600, (total / 60) % 60, total % 60)`. Destructure the triple as `(hours, minutes, seconds)` and print `\"{hours}:{minutes:02}:{seconds:02}\"`.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/tests/programs/counter/src/main.rt",
@@ -516,6 +529,7 @@
       "text": "2"
     },
     "try": "Remove the dialect attribute. Add `#[unconfined]` to `main` and replace the cast with `(value % 256) as u8`. What bound makes the new cast safe?",
+    "answer": "For every `u16`, the remainder after division by 256 is between 0 and 255. That bound proves the cast fits. For 258 the remainder is 2.",
     "refs": [
       "rattle/tests/dialect/README.md",
       "rattle/tests/first_programs/bank/src/main.rt",
@@ -551,6 +565,7 @@
       "text": "[3, 7, 8]\nLength: 3"
     },
     "try": "Initialize the array with `[0u8; 3]` and update its last element. Why can’t you update index 3?",
+    "answer": "Use `samples[2] = 7;` to get `[0, 0, 7]`. The three positions are 0, 1 and 2. Index 3 would require a fourth element.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/library/core/src/slice/arrays.rt",
@@ -560,7 +575,7 @@
   {
     "slug": "slices",
     "title": "Slices",
-    "intro": "A slice borrows a contiguous part of an array. What should a helper return when that part is empty and zero is a valid reading?",
+    "intro": "Point at the two middle readings in a row of four. Which reading is now first? A slice lets you borrow that stretch of the row and count from zero again.",
     "files": [
       {
         "path": "src/main.rt",
@@ -594,6 +609,7 @@
       "text": "Some(20)\nSome(0)\nNone"
     },
     "try": "Compare `&row[4..4]` with `&row[4..5]`. Which one gives an empty slice, and which fails before the helper can run?",
+    "answer": "`4..4` begins and ends just past the last byte, so `first_byte` returns `None`. The end of `4..5` exceeds the array length. The caller must prove the slice is valid before passing it on.",
     "refs": [
       "rattle/library/core/src/slice.rt",
       "rattle/library/core/src/slice/index.rt",
@@ -604,7 +620,7 @@
   {
     "slug": "vectors",
     "title": "Vectors",
-    "intro": "A vector owns storage that can grow. Use it as a stack by pushing and popping at the same end.",
+    "intro": "You visited page 4, then page 9. Which page should the Back button take you to? Store the pages in a vector and remove the newest entry first. This is how a stack works.",
     "files": [
       {
         "path": "src/main.rt",
@@ -624,7 +640,7 @@
           },
           {
             "line": 9,
-            "text": "After the pop, `history` holds just `4`. Its length falls to one, and its capacity stays the same."
+            "text": "The value you popped is the page you left. The last entry still in `history` is the page you return to. The length falls to one and the capacity stays the same."
           }
         ]
       }
@@ -634,6 +650,7 @@
       "text": "Some(9)\n[4]"
     },
     "try": "Pop two more times and print both results. Which call first returns `None`?",
+    "answer": "The second pop returns `Some(4)` and leaves the vector empty. The third returns `None`. A further pop would also give `None`.",
     "refs": [
       "rattle/library/alloc/src/vec.rt",
       "rattle/library/alloc/src/vec/editing.rt",
@@ -669,6 +686,7 @@
       "text": "Hello, Ada!"
     },
     "try": "Replace `'!'` with `'…'`. Print `greeting.len()` before and after the last push. How many bytes did one `char` add?",
+    "answer": "`\"Hello, Ada\"` uses 10 bytes. The single Unicode ellipsis `…` takes three UTF-8 bytes, bringing the length to 13.",
     "refs": [
       "rattle/library/std/src/string.rt",
       "rattle/library/core/src/str.rt"
@@ -707,6 +725,7 @@
       "text": "bytes: 6\nchars: 5\n0: c\n1: a\n2: f\n3: é\n5: !"
     },
     "try": "Replace `word.char_indices()` with `word.chars().enumerate()`. Which number changes when you count characters from zero instead of tracking bytes?",
+    "answer": "Only the last pair changes, from `5: !` to `4: !`. The `é` before it occupies one position in the iterator and two bytes in the string.",
     "refs": [
       "rattle/library/core/src/str.rt",
       "rattle/library/core/src/str/chars.rt",
@@ -747,6 +766,7 @@
       "text": "value 255\n256: number too large to fit in target type\n4x: invalid digit found in string\nvalue 42"
     },
     "try": "Change the target to `u16`. Which of the two failed inputs can the new type accept?",
+    "answer": "`256` now fits and prints `value 256`. The `x` in `4x` is still an invalid decimal digit. A wider type changes the range of values the parser can store.",
     "refs": [
       "rattle/library/core/src/str/parse.rt",
       "rattle/library/std/src/fmt/errors.rt",
@@ -791,6 +811,7 @@
       "text": "[\"red\", \"green\"]"
     },
     "try": "Ask for five words. What happens when the source runs out after three?",
+    "answer": "The vector contains `[\"red\", \"green\", \"blue\"]`. `take(5)` sets an upper limit. Once the source returns `None`, `collect()` finishes with the three words it received.",
     "refs": [
       "rattle/library/core/src/str/split.rt",
       "rattle/library/core/src/iter/iterator.rt",

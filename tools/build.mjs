@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import { examples, lessons, projectFiles, revision } from './catalog.mjs'
-import { landscape, logo } from './scene.mjs'
+import { landscape, logo, valley } from './scene.mjs'
 import { home, setup, lesson } from './views.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -21,7 +21,7 @@ assert.equal(new Set(lessons.map((l) => l.slug)).size, lessons.length)
 for (const l of lessons) {
   assert.match(l.slug, /^[a-z][a-z0-9-]*$/)
   if (!l.excerpt) assert.match(l.crate, /^[a-z][a-z0-9_]*$/)
-  assert(l.refs.length && l.files.length && l.intro && l.outcome.text && l.try, l.slug)
+  assert(l.refs.length && l.files.length && l.intro && l.outcome.text && l.try && l.answer, l.slug)
   for (const f of l.files) {
     assert.match(f.path, /^(src\/(lib|main)\.rt|(proofs|specs)\/(Invariants|Lib)\.antt)$/)
     const lines = f.code.split('\n')
@@ -95,6 +95,8 @@ cpSync(join(root, 'licenses'), join(output, 'licenses'), { recursive: true })
 write(join(output, 'assets/scene.svg'), landscape())
 write(join(output, 'assets/night.svg'), landscape(true))
 write(join(output, 'assets/logo.svg'), logo())
+write(join(output, 'assets/valley.svg'), valley())
+write(join(output, 'assets/valley-night.svg'), valley(true))
 // Keep machine-specific paths out of shared pages. A file:// build can link
 // straight to the matching checkout. HTTP always uses the pinned remote.
 const prefix = local && !process.env.GITHUB_ACTIONS
