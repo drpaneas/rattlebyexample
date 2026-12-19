@@ -40,7 +40,7 @@ For design changes, check narrow and wide screens, keyboard navigation, both the
 `npm test` checks the generated pages, navigation, source text and ZIP. Two additional checks need the upstream checkout. To include them, run the following from the tutorial root in a fresh clone.
 
 ```sh
-git clone https://github.com/sujayakar/rattle.git rattle
+git clone https://github.com/anthropics/rattle.git rattle
 revision=$(node --input-type=module -e "import {revision} from './tools/catalog.mjs'; console.log(revision)")
 git -C rattle checkout --detach "$revision"
 RATTLE_REPO="$PWD/rattle" npm test

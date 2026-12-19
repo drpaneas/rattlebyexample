@@ -31,7 +31,7 @@ jobs:
         run: node --input-type=module -e "import {revision} from './tools/catalog.mjs'; console.log('revision='+revision)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: sujayakar/rattle
+          repository: anthropics/rattle
           ref: ${{ steps.rattle.outputs.revision }}
           path: rattle
           persist-credentials: false
@@ -50,14 +50,14 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Check Bazel targets before bootstrapping
         working-directory: examples
-        run: bazel build --nobuild //...
+        run: bazel --batch build --nobuild //...
       - name: Restore compiler for the pinned revision
         id: compiler
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: rattle/rattle/build/rattle
           key: compiler-linux-x64-${{ steps.rattle.outputs.revision }}
-      - name: Install matching upstream compiler or bootstrap from source
+      - name: Build the pinned Anthropic compiler from AnTT
         if: steps.compiler.outputs.cache-hit != 'true'
         run: bash tools/compiler.sh
       - name: Cache compiler only from main
