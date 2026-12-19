@@ -1,0 +1,49 @@
+Rattle by Example / specifications
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 036c9fd1e6f75f92bee814930f6261746cda0de8592ccfafe68ec6ea1e4978de
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py specifications
+
+Original file SHA-256 acd1446189ae63db9ef3b90bdfbcf3b66eebe885e2b4a56a6e9eda4b31c9bcc2
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //specifications:specifications
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -2,5 +2,5 @@
+     requires { count < 128 }
+     ensures { result ≡ specs.twice count }
+ {
+-    count * 2
++    count + 1
+ }
+
+Edited file SHA-256 ce1f453cc05101f627be7d92197a4c001ecc78c1bee50f38ca90b615cdc81707
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-eii6cy3_:specifications
+Status 1
+
+Compiler output
+error: `double` has goals that its tactic doesn't prove
+ --> probe-eii6cy3_/src/lib.rt:1:1
+  |
+1 | pub fn double(count: u8) -> u8
+  | ^
+      this-call : ThisCall
+      args : { count : ℕ; }
+      requires : ⟦count < 128⟧ where count = args.count
+      ranges : { count : args.count < (2 ^ 8); }
+    goal returns, line 5 : ⟦result ≡ specs.twice count⟧ where count = args.count, result = args.count + 1
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.specifications.contracts.double-ensures-as-written {𝓁} record {} known.this-call known.args.count (Prim.Native.Nat.◌+◌ known.args.count 1)`
+      -- at `known.args.count` = `0`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.specifications.crate.needs use double-returns-goal
+      pub double-returns {𝓁} : double-returns-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      double-returns known = grind_qf
+
+found 1 error

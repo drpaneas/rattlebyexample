@@ -1,0 +1,35 @@
+Rattle by Example / variables
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 901f700fd6ce1496b28847fe56ceaed2f83b74c02951928a3e9106663490511f
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py variables
+
+Original file SHA-256 3e56db218fca12100a7bb0391b2ef2d62e3e2ec7247ba64f01a71355dfe5522f
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //variables:variables
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,7 +1,7 @@
+ #[unconfined]
+ fn main() {
+     let start = 10u8;
+-    let mut score = start;
++    let score = start;
+     score += 5;
+ 
+     println!("{start} -> {score}");
+
+Edited file SHA-256 418af2ea411382f8eabad4d443b950b23df842a2132d2f3592adf6b7790468ab
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-odlj4w02:variables
+Status 1
+
+Compiler output
+error: a variable that isn't `mut` is assigned twice
+ --> probe-odlj4w02/src/main.rt:5:5
+  |
+5 |     score += 5;
+  |     ^^^^^^^^^^
+
+found 1 error

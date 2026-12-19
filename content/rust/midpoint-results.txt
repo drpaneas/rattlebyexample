@@ -1,0 +1,193 @@
+rustc 1.97.1 (8bab26f4f 2026-07-14)
+binary: rustc
+commit-hash: 8bab26f4f68e0e26f0bb7960be334d5b520ea452
+commit-date: 2026-07-14
+host: aarch64-apple-darwin
+release: 1.97.1
+LLVM version: 22.1.6
+
+rustc --edition=2021 -O -C overflow-checks=yes midpoint.rs -o checked && ./checked
+Both small assertions passed.
+
+ten_records low=10 high=20
+  expected=15 gap=15 library=15
+  ordinary=15
+  weak=10 weakPasses=true separate=15
+  keep=15 progressesWithoutIncrement=true
+  next=16 progresses=true
+
+one_record low=10 high=11
+  expected=10 gap=10 library=10
+  ordinary=10
+  weak=10 weakPasses=true separate=10
+  keep=10 progressesWithoutIncrement=false
+  next=11 progresses=true
+
+weak_contract low=0 high=2
+  expected=1 gap=1 library=1
+  ordinary=1
+  weak=0 weakPasses=true separate=1
+  keep=1 progressesWithoutIncrement=true
+  next=2 progresses=true
+
+odd_ends low=11 high=15
+  expected=13 gap=13 library=13
+  ordinary=13
+  weak=11 weakPasses=true separate=12
+  keep=13 progressesWithoutIncrement=true
+  next=14 progresses=true
+
+odd_gap low=10 high=15
+  expected=12 gap=12 library=12
+  ordinary=12
+  weak=10 weakPasses=true separate=12
+  keep=12 progressesWithoutIncrement=true
+  next=13 progresses=true
+
+just_below low=2147483642 high=2147483652
+  expected=2147483647 gap=2147483647 library=2147483647
+  ordinary=2147483647
+  weak=2147483642 weakPasses=true separate=2147483647
+  keep=2147483647 progressesWithoutIncrement=true
+  next=2147483648 progresses=true
+
+first_overflow low=2147483643 high=2147483653
+  expected=2147483648 gap=2147483648 library=2147483648
+  panicked at midpoint.rs:9:5:
+attempt to add with overflow
+  ordinary=panic
+  weak=2147483643 weakPasses=true separate=2147483647
+  keep=2147483648 progressesWithoutIncrement=true
+  next=2147483649 progresses=true
+
+antt_counterexample low=1 high=4294967295
+  expected=2147483648 gap=2147483648 library=2147483648
+  panicked at midpoint.rs:9:5:
+attempt to add with overflow
+  ordinary=panic
+  weak=1 weakPasses=true separate=2147483647
+  keep=2147483648 progressesWithoutIncrement=true
+  next=2147483649 progresses=true
+
+rattle_counterexample low=2147483648 high=2147483648
+  expected=2147483648 gap=2147483648 library=2147483648
+  panicked at midpoint.rs:9:5:
+attempt to add with overflow
+  ordinary=panic
+  weak=2147483648 weakPasses=true separate=2147483648
+
+four_billion_records low=3000000000 high=4000000000
+  expected=3500000000 gap=3500000000 library=3500000000
+  panicked at midpoint.rs:9:5:
+attempt to add with overflow
+  ordinary=panic
+  weak=3000000000 weakPasses=true separate=3500000000
+  keep=3500000000 progressesWithoutIncrement=true
+  next=3500000001 progresses=true
+
+last_record low=0 high=1
+  expected=0 gap=0 library=0
+  ordinary=0
+  weak=0 weakPasses=true separate=0
+  keep=0 progressesWithoutIncrement=false
+  next=1 progresses=true
+
+equal_ends low=1 high=1
+  expected=1 gap=1 library=1
+  ordinary=1
+  weak=1 weakPasses=true separate=0
+
+max_ends low=4294967295 high=4294967295
+  expected=4294967295 gap=4294967295 library=4294967295
+  panicked at midpoint.rs:9:5:
+attempt to add with overflow
+  ordinary=panic
+  weak=4294967295 weakPasses=true separate=4294967294
+
+rustc --edition=2021 -O -C overflow-checks=no midpoint.rs -o unchecked && ./unchecked
+Both small assertions passed.
+
+ten_records low=10 high=20
+  expected=15 gap=15 library=15
+  ordinary=15
+  weak=10 weakPasses=true separate=15
+  keep=15 progressesWithoutIncrement=true
+  next=16 progresses=true
+
+one_record low=10 high=11
+  expected=10 gap=10 library=10
+  ordinary=10
+  weak=10 weakPasses=true separate=10
+  keep=10 progressesWithoutIncrement=false
+  next=11 progresses=true
+
+weak_contract low=0 high=2
+  expected=1 gap=1 library=1
+  ordinary=1
+  weak=0 weakPasses=true separate=1
+  keep=1 progressesWithoutIncrement=true
+  next=2 progresses=true
+
+odd_ends low=11 high=15
+  expected=13 gap=13 library=13
+  ordinary=13
+  weak=11 weakPasses=true separate=12
+  keep=13 progressesWithoutIncrement=true
+  next=14 progresses=true
+
+odd_gap low=10 high=15
+  expected=12 gap=12 library=12
+  ordinary=12
+  weak=10 weakPasses=true separate=12
+  keep=12 progressesWithoutIncrement=true
+  next=13 progresses=true
+
+just_below low=2147483642 high=2147483652
+  expected=2147483647 gap=2147483647 library=2147483647
+  ordinary=2147483647
+  weak=2147483642 weakPasses=true separate=2147483647
+  keep=2147483647 progressesWithoutIncrement=true
+  next=2147483648 progresses=true
+
+first_overflow low=2147483643 high=2147483653
+  expected=2147483648 gap=2147483648 library=2147483648
+  ordinary=0
+  weak=2147483643 weakPasses=true separate=2147483647
+  keep=2147483648 progressesWithoutIncrement=true
+  next=2147483649 progresses=true
+
+antt_counterexample low=1 high=4294967295
+  expected=2147483648 gap=2147483648 library=2147483648
+  ordinary=0
+  weak=1 weakPasses=true separate=2147483647
+  keep=2147483648 progressesWithoutIncrement=true
+  next=2147483649 progresses=true
+
+rattle_counterexample low=2147483648 high=2147483648
+  expected=2147483648 gap=2147483648 library=2147483648
+  ordinary=0
+  weak=2147483648 weakPasses=true separate=2147483648
+
+four_billion_records low=3000000000 high=4000000000
+  expected=3500000000 gap=3500000000 library=3500000000
+  ordinary=1352516352
+  weak=3000000000 weakPasses=true separate=3500000000
+  keep=3500000000 progressesWithoutIncrement=true
+  next=3500000001 progresses=true
+
+last_record low=0 high=1
+  expected=0 gap=0 library=0
+  ordinary=0
+  weak=0 weakPasses=true separate=0
+  keep=0 progressesWithoutIncrement=false
+  next=1 progresses=true
+
+equal_ends low=1 high=1
+  expected=1 gap=1 library=1
+  ordinary=1
+  weak=1 weakPasses=true separate=0
+
+max_ends low=4294967295 high=4294967295
+  expected=4294967295 gap=4294967295 library=4294967295
+  ordinary=2147483647
+  weak=4294967295 weakPasses=true separate=4294967294

@@ -1,0 +1,35 @@
+Rattle by Example / generics
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 1ef80d108e7ffa533b0e75049f736117d36ec490a076955448934c9101fb4a35
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py generics
+
+Original file SHA-256 599243cac239a4d83a961cf6f507d3fe372b72b30fc2c0825a8a82e10d729e6c
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //generics:generics
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,4 +1,4 @@
+-fn choose<T: Drop>(first: T, second: T, early: bool) -> T {
++fn choose<T>(first: T, second: T, early: bool) -> T {
+     if early { first } else { second }
+ }
+
+Edited file SHA-256 deb7b1554051d8a92ff65d4924ae08c5f789678a09486179abd7a0936455988f
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-7nkaugde:generics
+Status 1
+
+Compiler output
+error: a value that can't be dropped is lost here; pass it on, or give its type `Drop` by a derive or a bound
+ --> probe-7nkaugde/src/main.rt:1:53
+  |
+1 | fn choose<T>(first: T, second: T, early: bool) -> T {
+  |                                                     ^
+note: the value is at probe-7nkaugde/src/main.rt:1:24
+  |
+1 | fn choose<T>(first: T, second: T, early: bool) -> T {
+  |                        ^^^^^^
+
+found 1 error

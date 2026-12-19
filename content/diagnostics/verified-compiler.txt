@@ -1,0 +1,44 @@
+Rattle by Example / verified-compiler
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 8669daec65f9f80da06c9cc81f0beb2283fb0df38f1945abc38dde1c3df7dd37
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py verified-compiler
+
+Original file SHA-256 49e8569268b11e5a06d1383fa1d7c2bb3e0cec6877123dc1b75642c00f8ed851
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//examples/exprc:exprc
+Status 0
+
+The temporary package uses the original with_x86 target.
+
+Control file SHA-256 49e8569268b11e5a06d1383fa1d7c2bb3e0cec6877123dc1b75642c00f8ed851
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//examples/exprc/probe-4yn168dd:exprc
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -26,7 +26,7 @@
+     ensures { result ≡ twin.interpret expr.now }
+ {
+     let mut text = expr.eval().cast_signed().to_string();
+-    text.push('\n');
++    text.push(' ');
+     text
+ }
+
+Edited file SHA-256 48b7516a20492b04f2341dd5ad79574267cc9b2df997cc443704be68cb458e79
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//examples/exprc/probe-4yn168dd:exprc
+Status 1
+
+Compiler output
+error: give a proof of that as the last argument, `rw L t` (`rw L ?` shows it as a hole's goal), or add what is missing to the list
+  --> external/rattle+/examples/exprc/probe-4yn168dd/proofs/Compile.antt:14:5
+   |
+14 |     rw (it.push.ensures.value, it.to_string-text.ensures.value, it.cast_signed.ensures.value,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `rw` has no last argument, so what it leaves must be a path whose two ends are equal, and `Path string-String-Value (of_integer (signed 64 it.eval.result) ++ encode 32) (of_integer (cond (is_le (compare (suc it.eval.result) (2 ^ (64 - 1)))) (pos it.eval.result) (cond (is_le (compare (2 ^ 64) it.eval.result)) (pos (it.eval.result - 2 ^ 64)) (negsuc (2 ^ 64 - suc it.eval.result)))) ++ 10 ∷ [])`
+      is none
+      (to paste this, add: from Prim.Native.Nat use compare, suc; from Rattle.core.specs.Numbers.Decimal use of_integer; from Rattle.core.specs.Numbers.Int use signed; from Rattle.core.specs.Text.Utf8 use encode; from Rattle.std.contracts use string-String-Value; from RattleGenerated.Prelude use [], cond, pos, ◌++◌, ◌-◌, ◌^◌, ◌∷◌; from RattleIntegers.Integer use negsuc; from
+        native.Compare use is_le)
+
+found 1 error

@@ -1,0 +1,55 @@
+Rattle by Example
+Pinned revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Linux x86-64 programs on Ubuntu 24.04 ARM64 under QEMU 8.2.2
+Bazel 9.3.1
+
+Compiler stages 4 and 5 matched byte for byte.
+Compiler SHA256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+
+$ python3 compare-rattle.py
+
+The log shows each original crate, the edit and the new result.
+Bazel artifact lists are omitted and local paths shortened.
+Negative return codes indicate signals. Signal 4 is SIGILL.
+
+==== rust-bug ====
+SHA256 20bd2dd6890a23f2899a4e4867e796ddcf2c67bc9bddfac85935dc85f2d9d276
+Original
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress //rust-bug:rust_bug
+exit 0
+stderr
+INFO: Analyzed target //rust-bug:rust_bug (0 packages loaded, 0 targets configured).
+INFO: Found 1 target...
+INFO: Elapsed time: 1.677s, Critical Path: 0.01s
+INFO: 1 process: 1 internal.
+INFO: Build completed successfully, 1 total action
+$ bazel-bin/rust-bug/rust_bug
+exit 0
+stdout
+15
+1352516352
+--- original
++++ changed
+@@ -9,6 +9,5 @@
+
+     let low = 3_000_000_000u32;
+     let high = 4_000_000_000u32;
+-    let sum = low.wrapping_add(high);
+-    println!("{}", sum / 2);
++    println!("{}", midpoint(low, high));
+ }
+
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress //probe-87_2pu90:rust_bug
+exit 0
+stderr
+INFO: Analyzed target //probe-87_2pu90:rust_bug (1 packages loaded, 4 targets configured).
+INFO: Found 1 target...
+INFO: Elapsed time: 44.534s, Critical Path: 43.10s
+INFO: 10 processes: 5 internal, 5 processwrapper-sandbox.
+INFO: Build completed successfully, 10 total actions
+$ bazel-bin/probe-87_2pu90/rust_bug
+exit -4
+stdout
+15
+stderr
+qemu: uncaught target signal 4 (Illegal instruction) - core dumped

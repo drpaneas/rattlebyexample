@@ -12,6 +12,7 @@ function part(list, start, end) {
   return list.slice(first, last)
 }
 export const chapters = [
+  ['Why Rattle?', [...load('why'), ...load('trust')]],
   ['The basics', part(intro, 'hello-world', 'if-else')],
   ['Control flow & functions', part(intro, 'if-else', 'arrays')],
   ['Collections & strings', part(intro, 'arrays')],
@@ -21,6 +22,7 @@ export const chapters = [
   ['Proofs & invariants', part(proofs, 'specifications')],
   ['I/O & concurrency', part(systems, 'command-line-arguments', 'async-blocks')],
   ['Async & low-level code', part(systems, 'async-blocks')],
+  ['Verified systems', [...load('verified-data'), ...load('processor'), ...load('verified-code')]],
 ]
 export const lessons = chapters.flatMap(([chapter, entries], group) =>
   entries.map((item) => Object.assign(item, { chapter, group })),
@@ -59,6 +61,6 @@ rattle_test(
     size = "small",
     crate = ":${l.crate}",
 )`
-  if (!l.library) files['expected.txt'] = l.outcome.text
+  if (!l.library) files['expected.txt'] = l.stdout ?? l.outcome.text
   return files
 }

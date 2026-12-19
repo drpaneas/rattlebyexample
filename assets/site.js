@@ -120,6 +120,87 @@
     controls.hidden = false
   }
 
+  const demo = $('.midpoint')
+  if (demo) {
+    const input = demo.querySelector('input')
+    const output = demo.querySelector('output')
+    const format = new Intl.NumberFormat('en-US').format
+    // At most 33 bits. JavaScript numbers hold the full sum exactly.
+    function calculate() {
+      if (!input.validity.valid) {
+        output.textContent = 'Enter a whole number from 0 to ' + format(Number(input.max)) + '.'
+        return
+      }
+      const low = input.valueAsNumber
+      const high = low + 10
+      const sum = low + high
+      const expected = format(Math.floor(sum / 2))
+      const wrapped = format(Math.floor((sum % 2 ** 32) / 2))
+      output.textContent = [
+        'High end       ' + format(high),
+        'Sum            ' + format(sum),
+        'Expected       ' + expected,
+        'Checked probe  ' + (sum >= 2 ** 32 ? 'panic' : expected),
+        'Wrapped probe  ' + wrapped,
+      ].join('\n')
+    }
+    input.oninput = calculate
+    for (const button of demo.querySelectorAll('button')) {
+      button.onclick = () => {
+        input.value = button.dataset.start
+        calculate()
+        input.focus({ preventScroll: true })
+      }
+    }
+    calculate()
+    demo.hidden = false
+  }
+
+  function showLinkedEdit() {
+    const edit = document.getElementById(location.hash.slice(1))
+    if (edit?.matches('details.exercise-run')) edit.open = true
+  }
+  showLinkedEdit()
+  addEventListener('hashchange', showLinkedEdit)
+
+  for (const comparison of all('.comparison')) {
+    const tabs = comparison.querySelector('.versions')
+    const buttons = [...tabs.querySelectorAll('button')]
+    function select(active) {
+      for (const [i, button] of buttons.entries()) {
+        const selected = i === active
+        button.tabIndex = selected ? 0 : -1
+        button.setAttribute('aria-selected', String(selected))
+        const panel = document.getElementById(button.getAttribute('aria-controls'))
+        panel.hidden = !selected
+      }
+    }
+    buttons.forEach((button, i) => {
+      const panel = document.getElementById(button.getAttribute('aria-controls'))
+      panel.setAttribute('role', 'tabpanel')
+      panel.setAttribute('aria-labelledby', button.id)
+      panel.tabIndex = 0
+      panel.querySelector('h2').hidden = true
+      button.onclick = () => select(i)
+      button.onkeydown = (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+        const last = buttons.length - 1
+        const next = {
+          ArrowLeft: i ? i - 1 : last,
+          ArrowRight: i === last ? 0 : i + 1,
+          Home: 0,
+          End: last,
+        }[event.key]
+        if (next === undefined) return
+        event.preventDefault()
+        select(next)
+        buttons[next].focus()
+      }
+    })
+    select(0)
+    tabs.hidden = false
+  }
+
   document.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.defaultPrevented)
       return

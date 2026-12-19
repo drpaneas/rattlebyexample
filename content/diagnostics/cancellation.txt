@@ -1,0 +1,55 @@
+Rattle by Example / cancellation
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 a0c80ae80e8d467fe62050ed33599a5b1720698da2286b42079aa7d8ce25b514
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py cancellation
+
+Original file SHA-256 760e4493f371b3d8f279e5792f2b6af7bc9e5735df571f5aa1c9b2f1b6e4b182
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/cancel:cancel
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -46,11 +46,8 @@
+     ensures { (result ≡ 2 * next.old + 1) × (next.new ≡ next.old + 2) }
+     canceled { next.new ≡ next.old }
+ {
+-    let mut copy = *next;
+-    let first = take_ticket(&mut copy).await;
+-    let second = take_ticket(&mut copy).await;
+-
+-    *next = copy;
++    let first = take_ticket(next).await;
++    let second = take_ticket(next).await;
+     first + second
+ }
+
+Edited file SHA-256 3f70e5f5b1b9a4c6f4192b09242e360bc728b2142bdbb824b73cdaff063c7cbd
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/cancel/probe-ifrsm7xn:cancel
+Status 1
+
+Compiler output
+error: expected type `known.args.next.new ≡ known.args.next.old`, but this has type `Equal {𝓁} ℕ known.args.next.new known.borrow-take_ticket.new`
+  --> external/rattle+/tests/programs/cancel/probe-ifrsm7xn/proofs/Tickets.antt:22:52
+   |
+22 |   await-first-canceled = λ known. record { lower = known.end-next };
+   |                                                    ^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.args.next.new known.args.next.old` (expected) and `Path ℕ known.args.next.new known.borrow-take_ticket.new` (found)
+      (to paste this, add: from RattleGenerated.Prelude use ℕ, ◌≡◌; from RattleTyping.Proofs.Citations use Equal)
+
+error: record `Rattle.cancel.crate.needs.take_two-known-6` has no field `end-next`
+  --> external/rattle+/tests/programs/cancel/probe-ifrsm7xn/proofs/Tickets.antt:24:58
+   |
+24 |   await-second-canceled = λ known. record { lower = known.end-next };
+   |                                                          ^^^^^^^^^
+      the fields that can be named here are `before`, `await-second`, `this-poll-4`, `drop-value`, `canceled`, `at-take_ticket-2-requires`, `this-poll-3`, `take_ticket-2`, `await-first`, `this-poll-2`, `ranges-returned-next`, `at-take_ticket-requires`, `this-poll`, `take_ticket`, `this-call`, `args`, `requires`, `ranges`, `borrow-take_ticket`
+
+error: record `Rattle.cancel.crate.needs.take_two-known-7` has no field `end-next`
+  --> external/rattle+/tests/programs/cancel/probe-ifrsm7xn/proofs/Tickets.antt:31:92
+   |
+31 |       record { lower = (omega (first.0, first.1, second.0), omega (first.1, second.1, known.end-next)) };
+   |                                                                                            ^^^^^^^^^
+      the fields that can be named here are `before`, `await-second`, `this-poll-4`, `at-take_ticket-2-requires`, `this-poll-3`, `take_ticket-2`, `await-first`, `this-poll-2`, `ranges-returned-next`, `at-take_ticket-requires`, `this-poll`, `take_ticket`, `this-call`, `args`, `requires`, `ranges`, `borrow-take_ticket`
+
+found 3 errors

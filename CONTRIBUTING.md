@@ -35,6 +35,45 @@ When adding an example, copy the closest entry in `content/` and place it in rea
 
 For design changes, check narrow and wide screens, keyboard navigation, both themes, and offline use. Include screenshots in the pull request if they help explain the change.
 
+## Refresh the Rust measurements
+
+Edit [midpoint.rs](content/rust/midpoint.rs) and run `node tools/record-rust.mjs` with Rust installed, then `npm test`. The recorder compiles two optimized versions, runs each one and checks the answers against wider arithmetic. Review the log and JSON together with the source. Keep all three files in `content/rust/` together. The static build checks the source fingerprint and can run without Rust installed.
+
+## Refresh the Rattle comparisons
+
+After the Linux checks below, run `(cd examples && python3 compare-rattle.py) > comparison.log`. The script first checks the original crate for each edit. It records the patch, commands, return codes and output for each temporary copy. Check why each edited build or run failed before updating the matching [Rattle logs](content/rattle/). Preserve the source hash, shorten machine-specific paths, omit repeated artifact lists and record the compiler revision and environment. If the compiler finds different endpoints, replay them in the Rust program and refresh both sets of results.
+
+## Add a failure comparison
+
+Use [the midpoint examples](content/checks/cases.mjs) as a template. Give the working fragment, one edit, and a short explanation of the counterexample. Isolate the relevant claim in a small AnTT model. The two entries in `terms` take turns replacing `@` in `goal`. Keep the assumptions explicit. Describe any simplification, especially for a concrete input or a single step in a loop.
+
+Build the standalone AnTT checker from the pinned checkout and regenerate the diagnostic excerpts. Run these commands from this repository.
+
+```sh
+export RATTLE_REPO="$HOME/github/rattle"
+(cd "$RATTLE_REPO/antt" && cargo build --locked -p antt)
+node tools/record-checks.mjs
+```
+
+Set `ANTT` to an absolute path if the checker is elsewhere. The recorder requires all working models to pass and each broken one to produce `NoProofFound`. Commit the updated `content/checks/recordings.json` with the lesson. The static build checks fingerprints without running the checker. A model only proves a claim about its own terms. Keep the full Rattle crate and its independent build working.
+
+## Record a compiler diagnostic
+
+The comparison tabs use the fragments in [cases.mjs](content/checks/cases.mjs). Add exercise edits and any shared setup in [edits.mjs](tools/edits.mjs). Add the short label for a new exercise in [diagnostics.mjs](tools/diagnostics.mjs). Give each edit a unique name and change one thing. If the example needs an extra assertion or contract, put it in `prepare` so both versions get the same check.
+
+Use the Linux environment described below with the pinned compiler and a fresh extraction. The sources-only build lets you refresh a recording after the example changes. Replace `verified-inx` in both commands with the edits you changed or omit it in both to check all edits.
+
+```sh
+export RATTLE_REPO="$PWD/rattle"
+node tools/build.mjs --sources-only
+unzip -q site/sources.zip
+python3 examples/check-edits.py verified-inx
+node tools/record-edits.mjs examples/edit-runs verified-inx
+npm test
+```
+
+Inspect the raw results before sharing the files under `content/diagnostics/`. The importer checks the compiler against the recorded suite, checks control statuses, replays the patch and compares file hashes. It omits Bazel progress and private paths. Review which step failed. An outdated handwritten proof may refer to a field the edited program no longer generates. Explain that error separately from any example you work through by hand.
+
 ## Check the sources and proofs
 
 `npm test` checks the generated pages, navigation, source text and ZIP. Two additional checks need the upstream checkout. To include them, run the following from the tutorial root in a fresh clone.
@@ -52,10 +91,11 @@ The [Linux workflow](.github/workflows/examples.yml) performs the native checks.
 
 ```sh
 unzip -q site/rattle-examples.zip
-python3 -u examples/check.py --include-upstream content/systems.json
+python3 -u examples/check.py --include-upstream content/systems.json content/verified-data.json content/verified-code.json
+node tools/check-overflow.mjs
 ```
 
-This builds the downloadable crates, checks proofs, runs tests, compares program output, and checks upstream examples in their original projects. A successful website build alone says nothing about proof acceptance.
+The first check builds the downloadable crates, checks proofs, runs tests, compares program output, and checks upstream examples in their original projects. The second runs the broken midpoint example in a temporary copy and expects an addition proof failure. A successful website build alone says nothing about proof acceptance.
 
 ## Submit a pull request
 

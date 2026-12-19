@@ -4,8 +4,16 @@ import { introDiagrams } from './walk-intro.mjs'
 import { dataDiagrams } from './walk-data.mjs'
 import { proofDiagrams } from './walk-proofs.mjs'
 import { systemsDiagrams } from './walk-systems.mjs'
+import { whyDiagrams } from './walk-why.mjs'
+import { trustDiagrams } from './walk-trust.mjs'
+import { verifiedDataDiagrams } from './walk-verified-data.mjs'
+import { verifiedCodeDiagrams } from './walk-verified-code.mjs'
 
 const diagrams = {
+  ...whyDiagrams,
+  ...trustDiagrams,
+  ...verifiedDataDiagrams,
+  ...verifiedCodeDiagrams,
   ...introDiagrams,
   ...dataDiagrams,
   ...proofDiagrams,

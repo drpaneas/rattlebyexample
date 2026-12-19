@@ -1,0 +1,45 @@
+Rattle by Example / partial-writes
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 916daba87d8e83b67c1785dc78e01474d068ac374c9d8e9c251cb8581c81fc97
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py partial-writes
+
+Original file SHA-256 6d8de8c49470646e419b97392814361eb6874413eb5c591c20fed656494097d1
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/cat:cat
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -18,7 +18,7 @@
+ {
+     while bytes.len() > 0 {
+         let written = io::write(OUTPUT, bytes)?;
+-        bytes = bytes.split_at(written).1;
++        bytes = bytes.split_at(written).0;
+     }
+     Ok(())
+ }
+
+Edited file SHA-256 5576afc2de66c4dd6c943189759e106eca3bb90bd7db9aa4c590680a6ade497a
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/cat/probe-5ut7dj79:cat
+Status 1
+
+Compiler output
+error: computed as far as they go, the two types differ only where one has `known.split_at-bytes.result.0` (expected) and the other has `known.split_at-bytes.result.1` (found)
+  --> external/rattle+/tests/programs/cat/probe-5ut7dj79/proofs/Lib.antt:35:10
+   |
+35 |         (subst (Behind known.write-written.io) same it,
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      as printed, the two types differ only where one has `known.split_at-bytes.result.0.now` (expected), right after `Behind known.write-written.io`, and the other has `known.split_at-bytes.result.1.now`
+      (found)
+      expected type `Behind known.write-written.io known.split_at-bytes.result.0.now`, but this has type `Behind known.write-written.io known.split_at-bytes.result.1.now`
+
+error: under `only` the hypotheses are just those that the goal binds: `omega`: the goal does not follow from what it read. All of that holds, and the goal fails, at `length known.split_at-bytes.result.0.now` = 4097. It read 3 hypotheses about numbers. 3 of them have no atom in common with the goal, directly or through others, and are not absurd by themselves. A fact that it needs may stand in no hypothesis: hand it over in the list, `omega h`
+  --> external/rattle+/tests/programs/cat/probe-5ut7dj79/proofs/Lib.antt:36:11
+   |
+36 |           omega only (drop_shortens count waiting, ap length same, known.loop-bytes.invariant.1))
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `grind` with the same list may prove it: it also splits on the premise of a hypothesis, opens more records and compares products by their factors; list the hypothesis that the call needs, or take `only` out
+
+found 2 errors

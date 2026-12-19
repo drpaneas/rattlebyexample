@@ -1,0 +1,49 @@
+Rattle by Example / binary-search
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 6f69cea4889d7d2f233372ea4781af178d29d563724a3a2a284072aa930d988b
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py binary-search
+
+Original file SHA-256 37882fda28324c5a0b449262f1548af26a73b70b4c5f19ca2a14e05141679db6
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //binary-search:binary_search
+Status 0
+$ bazel-bin/binary-search/binary_search
+Status 0
+Ok(5)
+Err(6)
+
+Replace in src/main.rt
+    println!("{:?}", weights.binary_search(&20));
+With
+    assert_eq!(weights.binary_search(&20), Ok(5));
+    println!("{:?}", weights.binary_search(&20));
+
+Control file SHA-256 305e52e3ae4b61dfb9189ca8b9e0c3c5c1820990c0c83ccced1bc4b18d0aebfa
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-55vbsj4p:binary_search
+Status 0
+$ bazel-bin/probe-55vbsj4p/binary_search
+Status 0
+Ok(5)
+Err(6)
+
+--- src/main.rt
++++ src/main.rt
+@@ -2,7 +2,7 @@
+ fn main() {
+     let weights: &[u8] = &[3, 5, 8, 12, 20, 20, 24, 31];
+ 
+-    assert_eq!(weights.binary_search(&20), Ok(5));
++    assert_eq!(weights.binary_search(&20), Ok(4));
+     println!("{:?}", weights.binary_search(&20));
+     println!("{:?}", weights.binary_search(&22));
+ }
+
+Edited file SHA-256 334fff095d744774a9e6fa8c9690d893f4250a9338e4ee2cc455348a97e75fc5
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-55vbsj4p:binary_search
+Status 0
+$ bazel-bin/probe-55vbsj4p/binary_search
+Status -4
+
+Runtime output
+qemu: uncaught target signal 4 (Illegal instruction) - core dumped

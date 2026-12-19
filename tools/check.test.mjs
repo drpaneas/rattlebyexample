@@ -6,6 +6,10 @@ import { tmpdir, homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { escape, highlight, prose } from './highlight.mjs'
 import { examples, lessons, projectFiles, revision, upstream } from './catalog.mjs'
+import { cases } from '../content/checks/cases.mjs'
+import { edits, exercises, manifest } from './edits.mjs'
+import { readResult } from './diagnostics.mjs'
+import { fingerprint, model, project } from './models.mjs'
 
 const read = (file) => readFileSync(file, 'utf8')
 const page = (slug) => read('site/' + slug + '.html')
@@ -13,7 +17,7 @@ const repo = process.env.RATTLE_REPO || join(homedir(), 'github', 'rattle')
 const withRepo = { skip: !existsSync(join(repo, 'rattle/docs/GUIDE.md')) }
 
 test('the chapters include every lesson once, in reading order', () => {
-  const all = ['intro', 'data', 'proofs', 'systems'].flatMap((f) =>
+  const all = ['why', 'trust', 'intro', 'data', 'proofs', 'systems', 'verified-data', 'processor', 'verified-code'].flatMap((f) =>
     JSON.parse(read('content/' + f + '.json')),
   )
   const listed = [...page('index').matchAll(/<li data-index="[^"]*"><a href="([a-z0-9-]+)\.html">/g)]
@@ -31,6 +35,191 @@ test('the chapters include every lesson once, in reading order', () => {
       const url = other ? other.slug + '.html' : 'index.html#examples'
       assert(html.includes('rel="' + rel + '" href="' + url + '"'), l.slug + ' ' + rel)
     }
+  }
+})
+
+test('both starting points and the verified systems finale are accessible offline', () => {
+  const intro = lessons.filter((l) => l.chapter === 'Why Rattle?')
+  const systems = lessons.filter((l) => l.chapter === 'Verified systems')
+  assert.equal(intro.length, 6)
+  assert.equal(systems.length, 7)
+  assert.equal(lessons.length - intro.length - systems.length, 65)
+  const starts = page('index').match(/<div class="starts">(.*?)<\/div>/s)[1]
+  for (const slug of ['rust-bug', 'hello-world']) assert(starts.includes(`href="${slug}.html"`))
+  assert.equal(lessons.at(-1).slug, 'verified-compiler')
+  assert.match(page('source-to-silicon'), /\bMIR\b/)
+  assert.match(page('verified-inx'), /cpu\.new\.c/)
+  assert.match(page('verified-compiler'), /specs\/Process\.antt/)
+  for (const l of systems) assert(cases[l.slug], l.slug)
+})
+
+test('proof comparisons show the lesson edit and the recorded failure for exactly that model', () => {
+  const results = JSON.parse(read('content/checks/recordings.json'))
+  assert.deepEqual(Object.keys(results).sort(), Object.keys(cases).sort())
+  const compact = (s) => s.replace(/\s+/g, ' ')
+  for (const [slug, demo] of Object.entries(cases)) {
+    const lesson = lessons.find((l) => l.slug === slug)
+    const html = page(slug)
+    const samples = [...lesson.files.map((file) => file.code), lesson.outcome.text]
+    assert(samples.some((s) => compact(s).includes(compact(demo.working))), slug)
+    assert.notEqual(demo.working, demo.broken)
+    assert.notEqual(model(slug, 'working'), model(slug, 'broken'))
+    assert.equal(demo.goal.split('@').length, 2)
+    assert.equal(results[slug].fingerprint, fingerprint(slug), slug)
+    const log = results[slug].diagnostic
+    assert.match(log, /^src\/Lib\.antt:\d+:\d+: NoProofFound:/)
+    const shown = html.match(/<pre class="model-log"><code>(.*?)<\/code>/s)[1]
+    assert.match(shown, /<mark>.+?<\/mark>/, slug)
+    assert.equal(shown.replace(/<\/?mark>/g, ''), escape(log), slug)
+    for (const [i, text] of [demo.working, demo.broken].entries()) {
+      assert(html.includes(text.split('\n').map(highlight).join('\n')), slug)
+      assert(html.includes(`aria-controls="panel-${i}"`), slug)
+    }
+    assert(html.includes('aria-controls="panel-2"'), slug)
+    assert(html.includes('href="setup.html#diagnostics"'), slug)
+  }
+  const failure = results['first-failure'].diagnostic
+  const low = Number(failure.match(/`low` = `(\d+)`/)[1])
+  const high = Number(failure.match(/`high` = `(\d+)`/)[1])
+  assert(low <= high && high < 2 ** 32 && low + high >= 2 ** 32)
+  assert(results['verified-inx'].diagnostic.includes('`x` = `127`'))
+})
+
+test('every edit has a successful control and quotes its own Rattle run', () => {
+  const keys = Object.keys(manifest)
+  assert.equal(keys.length, Object.keys(edits).length + Object.keys(exercises).length)
+  assert.deepEqual(readdirSync('content/diagnostics').filter(f => f.endsWith('.txt')).sort(),
+    keys.map(key => key + '.txt').sort())
+  const compiler = read('content/rattle/suite.txt').match(/^Compiler SHA256 (\w+)$/m)[1]
+  for (const [key, edit] of Object.entries(manifest)) {
+    const file = 'diagnostics/' + key + '.txt'
+    const log = read('content/' + file)
+    assert.equal(read('site/' + file), log)
+    assert(log.includes('Compiler SHA-256 ' + compiler), key)
+    assert(log.includes('Example and edit SHA-256 ' + edit.fingerprint), key)
+    assert(log.includes('--- ' + edit.file + '\n+++ ' + edit.file), key)
+    assert.doesNotMatch(log, /\/(?:home|Users|private|var|tmp)\/|_bazel_|\x1b/, key)
+    const statuses = [...log.matchAll(/^Status (-?\d+)$/gm)].map(m => Number(m[1]))
+    assert(statuses.length >= 2 && statuses.slice(0, -1).every(n => n === 0), key)
+    const html = page(edit.slug)
+    assert(html.includes('href="' + file + '"'), key)
+    const panel = html.split('id="' + (exercises[key] ? 'edit-' + key : 'panel-2') + '"')[1]
+    const { output, kind, patch } = readResult(key)
+    if (exercises[key]) assert(panel.includes('<code>' + escape(patch) + '</code>'), key)
+    const shown = panel.match(/<pre class="diagnostic" aria-label="([^"]+)"><code>(.*?)<\/code>/s)
+    assert.equal(shown[1], kind)
+    const raw = escape(output.replace(/\n\s+-- /g, ' ').replaceAll(/probe-[\w-]+\//g, ''))
+    for (const line of shown[2].replace(/<\/?mark>/g, '').split('\n')) {
+      const fragment = line.replace(/^--&gt; /, '').replace(/ …$/, '')
+      assert(fragment && raw.includes(fragment), key + ' quotes ' + fragment)
+    }
+    if (key === 'binary-search') {
+      assert.deepEqual(statuses, [0, 0, 0, 0, 0, -4])
+      assert.match(output, /uncaught target signal 4/)
+      assert.match(panel, /Runtime panic/)
+    } else if (key === 'wrong-expectation') {
+      assert.deepEqual(statuses, [0, 3])
+      assert.match(output, /halves_eight/)
+      assert.match(output, /panicked/)
+      assert.match(panel, /Test failure/)
+    } else {
+      assert.equal(statuses.at(-1), 1, key)
+      assert.match(output, /^error: [\s\S]+found \d+ errors?$/, key)
+      assert(shown[2].startsWith('error: '), key)
+    }
+  }
+  assert.match(page('verified-inx'), /known\.args\.cpu\.old\.x` = `127`/)
+  assert.match(page('first-failure'), /known\.args\.low` = `2147483648`/)
+  assert.match(page('verified-sort'), /has no field `sort_by_key`/)
+})
+
+test('the opening chapter follows the midpoint from overflow to a shrinking search window', () => {
+  const [bug, tests, weak, contract, failure, program] = lessons
+  assert.deepEqual(lessons.slice(0, 6).map(l => l.slug),
+    ['rust-bug', 'missed-by-tests', 'weak-contract', 'first-contract', 'first-failure', 'source-to-silicon'])
+  const source = l => l.files[0].code
+  const number = s => Number(s.replaceAll('_', ''))
+  const [, a, b] = source(bug).match(/let low = ([\d_]+)u32;\s+let high = ([\d_]+)u32;/)
+  const low = number(a), high = number(b)
+  const wrapped = Math.floor(((low + high) % 2 ** 32) / 2)
+  assert(wrapped < low)
+  assert.equal(bug.outcome.text, '15\n' + wrapped)
+  const start = Number(page(tests.slug).match(/data-start="(\d+)"/)[1])
+  assert.equal(start + (start + 10), 2 ** 32)
+  assert(failure.outcome.text.includes(start.toLocaleString('en-US')))
+  const values = 2n ** 32n
+  assert(page(weak.slug).includes((values * (values + 1n) / 2n).toLocaleString('en-US')))
+  assert(source(contract).includes('ensures { result ≡ (low + high) / 2 }'))
+  const [, lo, hi, next] = source(program).match(/let next = advance\(([\d_]+), ([\d_]+)\);\s+if next == ([\d_]+)/)
+  assert.deepEqual([number(lo), number(hi)], [low, high])
+  assert.equal(number(next), Math.floor((low + high) / 2) + 1)
+  assert.equal(program.stdout, '')
+})
+
+test('all six Rust comparisons use the downloaded program and both recorded builds', () => {
+  const { rustc, host, commands, cases: runs } = JSON.parse(read('site/rust/results.json'))
+  const log = read('site/rust/midpoint-results.txt')
+  const source = read('site/rust/midpoint.rs')
+  assert(log.startsWith(rustc + '\n'))
+  assert(log.includes('host: ' + host))
+  assert.equal(Object.keys(runs).length, 13)
+  const outputs = log.split('Both small assertions passed.\n')
+  assert.equal(outputs.length, 3)
+  for (const [i, mode] of ['checked', 'unchecked'].entries()) {
+    const command = commands[mode]
+    assert(source.includes(command))
+    assert(outputs[i].includes(command))
+    assert(page('setup').includes(escape(command)))
+    for (const [name, result] of Object.entries(runs)) {
+      const block = outputs[i + 1].split('\n\n').find(s => s.trimStart().startsWith(name + ' '))
+      assert(block?.includes(`low=${result.low} high=${result.high}\n`), name)
+      assert(block.includes(`ordinary=${result[mode]}\n`), name)
+      assert(block.includes(`expected=${result.expected} gap=${result.gap} library=${result.library}\n`), name)
+    }
+  }
+  assert.equal(runs.four_billion_records.checked, 'panic')
+  assert.equal(runs.four_billion_records.unchecked, 1352516352)
+  assert.equal(runs.four_billion_records.library, 3500000000)
+  const replay = runs.rattle_counterexample
+  assert.deepEqual([replay.low, replay.high, replay.checked, replay.unchecked, replay.gap, replay.library],
+    [2 ** 31, 2 ** 31, 'panic', 0, 2 ** 31, 2 ** 31])
+  const failure = read('site/rattle-results/first-failure.txt').replace(/\s+--\s+/g, ' ')
+  for (const key of ['low', 'high'])
+    assert(failure.includes('`known.args.' + key + '` = `' + replay[key] + '`'))
+  for (const lesson of lessons) {
+    const html = page(lesson.slug)
+    const show = lesson.chapter === 'Why Rattle?'
+    assert.equal(html.includes('id="rust-comparison"'), show, lesson.slug)
+    if (!show) continue
+    for (const href of ['#rust-comparison', 'rust/midpoint.rs', 'rust/midpoint-results.txt', 'setup.html#rust-runs'])
+      assert(html.includes('href="' + href + '"'), lesson.slug + ' ' + href)
+    assert.match(html, /Checks on<\/th><th scope="col">Checks off/)
+  }
+})
+
+test('the opening chapter quotes the recorded Rattle experiments and preserves their outcomes', () => {
+  const outcomes = {
+    'rust-bug': [0, 0, 0, -4],
+    'missed-by-tests': [0, 3],
+    'weak-contract': [0, 0, 0, 1],
+    'first-contract': [0, 1],
+    'first-failure': [0, 1],
+    'source-to-silicon': [0, 0, 1, 0, 0, 1],
+  }
+  const suite = read('site/rattle-results/suite.txt')
+  assert(suite.includes(revision))
+  assert(suite.includes('Executed 11 out of 11 tests: 11 tests pass.'))
+  assert.equal(suite.match(/^PASS /gm).length, 46)
+  assert(suite.includes('Passed 64 crates and 14 upstream examples.'))
+  for (const [slug, codes] of Object.entries(outcomes)) {
+    const path = 'rattle-results/' + slug + '.txt'
+    const log = read('site/' + path)
+    assert(log.includes(revision) && !log.includes('Original failed'), slug)
+    assert.deepEqual([...log.matchAll(/^exit (-?\d+)$/gm)].map(m => Number(m[1])), codes, slug)
+    const html = page(slug)
+    assert(html.includes('href="' + path + '"'))
+    const excerpt = html.match(/<pre class="rust-evidence"><code>(.*?)<\/code>/s)[1]
+    assert(escape(log).includes(excerpt), slug)
   }
 })
 
@@ -101,20 +290,41 @@ test('archive contains complete crates, proof files and expected output', () => 
   try {
     execFileSync('unzip', ['-q', 'site/rattle-examples.zip', '-d', temp])
     const dir = join(temp, 'examples')
+    assert.equal(read(join(dir, 'compare-rattle.py')), read('tools/compare-rattle.py'))
+    assert.equal(read(join(dir, 'check-edits.py')), read('tools/check-edits.py'))
+    assert.deepEqual(JSON.parse(read(join(dir, 'edits.json'))), manifest)
+    for (const key of Object.keys(manifest))
+      assert.equal(read(join(dir, 'diagnostics', key + '.txt')), read('site/diagnostics/' + key + '.txt'))
+    for (const file of readdirSync('content/rattle')) {
+      assert.equal(read(join(dir, 'rattle-results', file)), read('content/rattle/' + file))
+      assert.equal(read('site/rattle-results/' + file), read('content/rattle/' + file))
+    }
+    for (const file of ['midpoint.rs', 'midpoint-results.txt', 'results.json']) {
+      assert.equal(read(join(dir, 'rust', file)), read('content/rust/' + file))
+      assert.equal(read('site/rust/' + file), read('content/rust/' + file))
+    }
     assert(read(join(dir, 'README.txt')).includes(`${upstream}/tree/${revision}`))
     assert.equal(read(join(dir, 'note.txt')), 'hello\n')
     assert(read(join(dir, 'MODULE.bazel')).includes('path = "../rattle/rattle"'))
+    for (const slug of Object.keys(cases)) {
+      for (const version of ['working', 'broken']) {
+        const demo = join(dir, 'proof-demos', slug, version)
+        assert.equal(read(join(demo, 'src/Lib.antt')), model(slug, version) + '\n')
+        assert.equal(read(join(demo, 'antt-project.json')), project('../../../../rattle/antt') + '\n')
+      }
+    }
     for (const item of lessons.filter((l) => l.excerpt)) assert(!existsSync(join(dir, item.slug)))
     for (const l of examples) {
       const file = (path) => read(join(dir, l.slug, path))
-      for (const [path, text] of Object.entries(projectFiles(l))) assert.equal(file(path), text + '\n')
+      for (const [path, text] of Object.entries(projectFiles(l)))
+        assert.equal(file(path), text === '' ? '' : text + '\n')
       assert(file('BUILD.bazel').includes('name = "' + l.crate + '"'))
       assert(!/proved\s*=\s*False/.test(file('BUILD.bazel')))
       assert(file('proofs/Lib.antt').length > 0)
       for (const { code } of l.files) {
         for (const [, name] of code.matchAll(/Rattle\.(\w+)\.crate\./g)) assert.equal(name, l.crate)
       }
-      if (!l.library) assert.equal(file('expected.txt'), l.outcome.text + '\n')
+      if (!l.library) assert.equal(file('expected.txt'), l.stdout ?? (l.outcome.text + '\n'))
     }
   } finally {
     rmSync(temp, { recursive: true, force: true })
@@ -129,6 +339,13 @@ test('excerpt commands match upstream Bazel rules', withRepo, () => {
     if (build.includes('program_test(')) assert.equal(l.command, 'bazel test ' + l.target + '_test')
     else assert.equal(l.command, 'bazel build ' + l.target)
   }
+})
+
+test('the Linux checks include every upstream excerpt target', () => {
+  const workflow = read('.github/workflows/examples.yml')
+  const catalogs = workflow.match(/--include-upstream (.*)/)[1].trim().split(/\s+/)
+  const targets = catalogs.flatMap((file) => JSON.parse(read(file)).filter((l) => l.excerpt))
+  assert.deepEqual(targets.map((l) => l.slug), lessons.filter((l) => l.excerpt).map((l) => l.slug))
 })
 
 test('local source links and compiler version match this checkout', withRepo, () => {

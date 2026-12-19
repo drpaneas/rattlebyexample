@@ -1,0 +1,36 @@
+Rattle by Example / branch-proof
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 441432ddc7840526de22088faec906da7112b793dfafdb87b0aabcb05232656c
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py branch-proof
+
+Original file SHA-256 e38e31d303b9811b4c68a0108c85b94a8107b715a1f00248dfbb0af64b940e55
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //branch-proof:branch_proof
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -2,5 +2,5 @@
+ pub fn max(x: u8, y: u8) -> u8
+     ensures { result ≡ specs.larger x y }
+ {
+-    if x < y { y } else { x }
++    if x < y { x } else { x }
+ }
+
+Edited file SHA-256 5c219dfc6c95315c84ba27b40c14e7dbe0b6b887de8123237df63dbeb3f855fc
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-5flsfcp9:branch_proof
+Status 1
+
+Compiler output
+error: change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+  --> probe-5flsfcp9/proofs/Lib.antt:10:17
+   |
+10 |     | inl way ↦ grind_qf
+   |                 ^^^^^^^^
+      The hypotheses hold, and the goal fails, where it asks for `max-ensures-as-written {𝓁} record {} known.this-call known.args.x known.args.y known.args.x`, at `larger known.args.x known.args.y`
+      = `2`, `known.args.y` = `2`, `compare (suc known.args.x) known.args.y` = `lt`, `ltb known.args.x known.args.y` = `true`, `known.args.x` = `0`
+      (to paste this, add: from Prim.Native.Nat use compare, lt, suc; from Rattle.branch_proof.contracts use max-ensures-as-written; from Rattle.branch_proof.specs use larger; from RattleGenerated.Prelude use ltb, true)
+
+found 1 error

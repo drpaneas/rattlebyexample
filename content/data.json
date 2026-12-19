@@ -399,7 +399,7 @@
   {
     "slug": "binary-search",
     "title": "Binary search",
-    "intro": "Eight crates are lined up from lightest to heaviest. Two weigh 20 kg. Which one will Rattle find? Where would a 22 kg crate go?",
+    "intro": "Two crates weigh 20 kg. Rust allows either matching index. Rattle’s library promises the last match on a sorted slice. How can we tell whether the search kept that promise?",
     "files": [
       {
         "path": "src/main.rt",
@@ -411,7 +411,7 @@
           },
           {
             "line": 5,
-            "text": "Pass a reference to the weight you want. Rattle’s `binary_search` returns the last matching index. Even when it finds a 20 at index 4, it keeps looking to the right."
+            "text": "The library’s `finds` clause uses the predicate `Finds`. For `Ok(i)`, the item at i must match and every later item must be strictly greater. Only index 5 meets both conditions."
           },
           {
             "line": 6,

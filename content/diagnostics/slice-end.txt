@@ -1,0 +1,61 @@
+Rattle by Example / slice-end
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 5d4bc7d87cb58ded7d8105a400a74f166feb076501bdb0ecafbe9bb4a4e93b13
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py slice-end
+
+Original file SHA-256 fd06170eda5e732882fd578510a1649e0e53ae62980b9bb7bdfeda8de063bc88
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //slices:slices
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -9,5 +9,5 @@
+     let middle = &row[1..3];
+     println!("{:?}", first_byte(middle));
+     println!("{:?}", first_byte(&row[3..4]));
+-    println!("{:?}", first_byte(&row[3..3]));
++    println!("{:?}", first_byte(&row[4..5]));
+ }
+
+Edited file SHA-256 590bf3d0da6b3075d8cd6f5c3ae8700a60ca3adfd987eb94b29b5217e34484df
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-2tpdu4_r:slices
+Status 1
+
+Compiler output
+error: `main` has goals that its tactic doesn't prove
+ --> probe-2tpdu4_r/src/main.rt:7:1
+  |
+7 | fn main() {
+  | ^
+      this-call : ThisCall
+      lock_limit : main-lock_limit ≤ this-call.lock_limit
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      enter_main : { result : ⊤; }
+      index-middle : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦picks self slice result⟧ where self = { start = 1; end = 3; }, slice = { now = 10 ∷ (20 ∷ (30 ∷ (0 ∷ []))); }, result = index-middle.result; }; range-length : (2 * (length index-middle.result.now)) < (address_space target); range-items : EachItem ℕ (λ item. item < (2 ^ 8)) index-middle.result.now; }
+      println!first_byte : { result : option-Option-Value ℕ; range-variants : { Some : (this-field-0 : ℕ) → (println!first_byte.result ≡ option-Option-make-Some ℕ this-field-0) → this-field-0 < (2 ^ 8); }; }
+      println!borrow-begin : { new : option-Option-Value fmt-printing-Printer-Value; }
+      println!begin : { result : MutValue fmt-printing-Printer-Value; range-invariant : fmt-printing-Printer-invariant-as-written println!begin.result.old; }
+      println!debug : { result : MutValue fmt-printing-Printer-Value; range-invariant; }
+      println!print : { result : ⊤; }
+      drop-value : ⟦dropped self⟧ where self = println!borrow-begin.new
+      println!index : { result : slice-RefSlice-Value ℕ; ensures : { value : ⟦picks self slice result⟧ where self = { start = 3; end = 4; }, slice = { now = 10 ∷ (20 ∷ (30 ∷ (0 ∷ []))); }, result = println!index.result; }; range-length; range-items; }
+      println!first_byte-2 : { result : option-Option-Value ℕ; range-variants; }
+      println!borrow-begin-2 : { new : option-Option-Value fmt-printing-Printer-Value; }
+      println!begin-2 : { result : MutValue fmt-printing-Printer-Value; range-invariant; }
+      println!debug-2 : { result : MutValue fmt-printing-Printer-Value; range-invariant; }
+      println!print-2 : { result : ⊤; }
+      drop-value-2 : ⟦dropped self⟧ where self = println!borrow-begin-2.new
+    goal println!index-2-requires, line 12 : ⟦fits self slice⟧ where self = { start = 4; end = 5; }, slice = { now = 10 ∷ (20 ∷ (30 ∷ (0 ∷ []))); }
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.slices.crate.needs use main-println!index-2-requires-goal
+      pub main-println!index-2-requires {𝓁} : main-println!index-2-requires-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      main-println!index-2-requires known = grind_qf
+
+found 1 error

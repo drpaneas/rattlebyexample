@@ -1,0 +1,35 @@
+Rattle by Example / traits
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 8e3c3f27419e99e561a2078a6ce8bad07954591d32122e042994c03bdade1a0e
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py traits
+
+Original file SHA-256 9960c4851ae1fc69ec1139d89850528aa7a3fa38039ecb8530b0d43e9502cc86
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //traits:traits
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -17,7 +17,7 @@
+ }
+ 
+ fn quote<T: Fare>(ticket: &T) -> u8 {
+-    ticket.price()
++    ticket.0
+ }
+ 
+ #[unconfined]
+
+Edited file SHA-256 ec22976017ba03fcba6926e5b6ef2902b02d1257d4224d25c4db751cf777f8ba
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-e84p_jrm:traits
+Status 1
+
+Compiler output
+error: `&T` has no visible field `0`
+  --> probe-e84p_jrm/src/main.rt:20:12
+   |
+20 |     ticket.0
+   |            ^
+
+found 1 error

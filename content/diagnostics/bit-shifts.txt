@@ -1,0 +1,49 @@
+Rattle by Example / bit-shifts
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 13abe05a53d7ca7c743340ae4069938cf57e996e3096ec5dddf3d5bbdca1e6ca
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py bit-shifts
+
+Original file SHA-256 31f603ff65381c9a3b612a32662dce9d9df4fdb1264faf8715c539de0a1a598a
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //bit-shifts:bit_shifts
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,6 +1,6 @@
+ #[total]
+ fn mask(bit: u8) -> u8
+-    requires { bit < 8 }
++    requires { bit ≤ 8 }
+ {
+     1u8 << bit
+ }
+
+Edited file SHA-256 0c27a583aaaea511a365bf11fa6744c6966f71965a7091228be150852895a414
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-vrf2c3_g:bit_shifts
+Status 1
+
+Compiler output
+error: `mask` has goals that its tactic doesn't prove
+ --> probe-vrf2c3_g/src/main.rt:2:1
+  |
+2 | fn mask(bit: u8) -> u8
+  | ^
+      this-call : ThisCall
+      args : { bit : ℕ; }
+      requires : ⟦bit ≤ 8⟧ where bit = args.bit
+      ranges : { bit : args.bit < (2 ^ 8); }
+    goal overflow_shl-result, line 5 : args.bit < 8
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Prim.Native.Nat.◌<◌ known.args.bit 8`, at `known.args.bit` = `8`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.bit_shifts.crate.needs use mask-overflow_shl-result-goal
+      pub mask-overflow_shl-result {𝓁} : mask-overflow_shl-result-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      mask-overflow_shl-result known = grind_qf
+
+found 1 error

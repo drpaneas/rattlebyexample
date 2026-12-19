@@ -1,0 +1,54 @@
+[
+  {
+    "slug": "verified-inx",
+    "title": "A 6502 instruction",
+    "intro": "Emulate INX, opcode `$E8`. It increments the eight-bit X register, sets the zero and negative flags from the new byte, and preserves carry. Two boundaries catch different bugs.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "pub struct Cpu {\n    pub x: u8,\n    pub z: bool,\n    pub n: bool,\n    pub c: bool,\n}\n\n#[total]\npub fn inx(cpu: &mut Cpu)\n    ensures value    { cpu.new.x ≡ (cpu.old.x + 1) % 256 }\n    ensures zero     { cpu.new.z ≡ eqb cpu.new.x 0 }\n    ensures negative { cpu.new.n ≡ leb 128 cpu.new.x }\n    ensures carry    { cpu.new.c ≡ cpu.old.c }\n{\n    let next = cpu.x.wrapping_add(1);\n    cpu.x = next;\n    cpu.z = next == 0;\n    cpu.n = next >= 128;\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "We model just X and the Z, N and C flags. Opcode decoding, cycle timing, the program counter and the rest of the CPU are outside this proof."
+          },
+          {
+            "line": 10,
+            "text": "AnTT sees natural numbers, so 255 + 1 can reach 256. Taking the remainder gives the new byte, 0. No precondition rules out the wrap."
+          },
+          {
+            "line": 11,
+            "text": "`eqb` returns a Boolean. Z must reflect the new X, even if the previous Z was set."
+          },
+          {
+            "line": 12,
+            "text": "`leb 128 x` tests 128 ≤ x. On an eight-bit register that means bit 7 is set. Both `$80` and `$FF` have this bit set."
+          },
+          {
+            "line": 13,
+            "text": "Carry must survive even when X wraps. The function never writes `cpu.c`."
+          },
+          {
+            "line": 15,
+            "text": "The library contract for `wrapping_add` gives the sum modulo 2⁸. Plain `+` would need a proof that the sum fits in a byte."
+          },
+          {
+            "line": 18,
+            "text": "The threshold includes 128. Test the transition from `$7F` to `$80` in the proof example below."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Register trace",
+      "text": "X in   X out   Z   N   C in → out\n$7F    $80     0   1     0  →  0\n$FE    $FF     0   1     1  →  1\n$FF    $00     1   0     1  →  1"
+    },
+    "try": "A developer sets carry whenever X wraps. Find one state that exposes the bug and another where it goes unnoticed. Which named clause matters?",
+    "answer": "Start with X = `$FF`. If carry was clear, setting it violates `carry`. If it was already set, both implementations leave it set. There are only 256 × 2³ = 2,048 states in this model, so exhaustive tests are practical too.",
+    "refs": [
+      "rattle/library/core/src/num/unsigned/arithmetic.rt",
+      "rattle/tests/prover/derives/indexes/src/lib.rt",
+      "antt/lib/native/src/Bool.antt"
+    ]
+  }
+]

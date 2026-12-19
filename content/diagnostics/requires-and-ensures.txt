@@ -1,0 +1,45 @@
+Rattle by Example / requires-and-ensures
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 54eeff4c8040a588a291fa5c1c9315fd89e129a376d144fd9fb623944e8e8b99
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py requires-and-ensures
+
+Original file SHA-256 9f036747d64003b0d40dc2931889e72da92db0c92e33d1bc99720cbb6438a631
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //requires-and-ensures:requires_and_ensures
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -8,5 +8,5 @@
+ pub fn last_step() -> u8
+     ensures { result ≡ 255 }
+ {
+-    next(254)
++    next(255)
+ }
+
+Edited file SHA-256 440b01777b5f3d23816f7eb7006211055fb7edebcbf61e56c84511a1ed2be949
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-8uj_o2qp:requires_and_ensures
+Status 1
+
+Compiler output
+error: `last_step` has goals that its tactic doesn't prove
+ --> probe-8uj_o2qp/src/lib.rt:8:1
+  |
+8 | pub fn last_step() -> u8
+  | ^
+      this-call : ThisCall
+    goal next-requires, line 11 : ⟦count < 255⟧ where count = 255
+      -- change the statement, or bring in a hypothesis that makes it hold — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.requires_and_ensures.contracts.next-requires-as-written {𝓁} record {} known.this-call 255`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.requires_and_ensures.crate.needs use last_step-next-requires-goal
+      pub last_step-next-requires {𝓁} : last_step-next-requires-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      last_step-next-requires known = grind_qf
+
+found 1 error

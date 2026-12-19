@@ -1,0 +1,59 @@
+Rattle by Example / named-clauses
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 8ce7fa2acb4eab16556c189861117c212c6a3f5a35c0ce24274d40638d3a0185
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py named-clauses
+
+Original file SHA-256 be02c2004afa9431ae7e81aca2bf9c5fb2fcf248214292c5322b913ca5927ad3
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //named-clauses:named_clauses
+Status 0
+
+Replace in src/lib.rt
+    ensures ordered { result.0 ≤ result.1 }
+With
+    ensures ordered { result.0 ≤ result.1 }
+    ensures balanced { result.1 ≤ result.0 + 1 }
+
+Control file SHA-256 cee197c91a0fe99ff7dbafa86d78b4982f88d2189451bea66a09ef6241897d5d
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-hxh5cimj:named_clauses
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -4,5 +4,5 @@
+     ensures ordered { result.0 ≤ result.1 }
+     ensures balanced { result.1 ≤ result.0 + 1 }
+ {
+-    (n / 2, n - n / 2)
++    (0, n)
+ }
+
+Edited file SHA-256 a75990212cb3e2c4f1e36987ab158010be2868c7c021b87a77774d756abbf33a
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-hxh5cimj:named_clauses
+Status 1
+
+Compiler output
+error: `halves` has goals that its tactic doesn't prove
+ --> probe-hxh5cimj/src/lib.rt:1:1
+  |
+1 | pub fn halves(n: u8) -> (u8, u8)
+  | ^
+      this-call : ThisCall
+      args : { n : ℕ; }
+      requires : ⟦small : n < 100⟧ where n = args.n
+      ranges : { n : args.n < (2 ^ 8); }
+    goal returns-clause-balanced, line 7 : ⟦result.1 ≤ result.0 + 1⟧ where result = (0, args.n)
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.named_clauses.contracts.halves-ensures-balanced {𝓁} record {} known.this-call known.args.n (0, known.args.n)`, at `known.args.n`
+      -- = `2`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.named_clauses.crate.needs use halves-returns-clause-balanced-goal
+      pub halves-returns-clause-balanced {𝓁} : halves-returns-clause-balanced-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      halves-returns-clause-balanced known = grind_qf
+
+found 1 error

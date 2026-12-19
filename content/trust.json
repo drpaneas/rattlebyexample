@@ -1,0 +1,151 @@
+[
+  {
+    "slug": "first-contract",
+    "title": "Prove the midpoint",
+    "intro": "The contract can say exactly what we mean by “middle” using ordinary arithmetic. The program has only 32 bits. Can it always compute that same answer without storing the sum?",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "#[total]\npub fn midpoint(low: u32, high: u32) -> u32\n    requires { low ≤ high }\n    ensures { result ≡ (low + high) / 2 }\n{\n    low + (high - low) / 2\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "This is plain Rattle. `#[total]` also asks the checker to establish that the function terminates and avoids panics."
+          },
+          {
+            "line": 3,
+            "text": "Each caller must establish the order of the endpoints. That gives the body permission to subtract `low` from `high` without underflow."
+          },
+          {
+            "line": 4,
+            "text": "Read `≡` as equality. In this clause AnTT, Rattle’s proof language, treats the two unsigned inputs as natural numbers. The sum can be larger than any `u32`. Dividing by 2 rounds down."
+          },
+          {
+            "line": 6,
+            "text": "The machine computes the gap, halves it, then adds that offset to `low`. The last addition can reach at most `high`. The proof must also connect this different sequence of operations to the formula above."
+          }
+        ]
+      },
+      {
+        "path": "proofs/Lib.antt",
+        "code": "pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic",
+        "notes": [
+          {
+            "line": 1,
+            "text": "A tactic looks for proofs of the goals Rattle generates. This line selects the standard library’s automation. AnTT checks the proof terms it produces. The executable never runs that search."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Why the two formulas agree",
+      "text": "gap = high − low\nhigh = low + gap\n\n  (low + high) / 2\n= (low + low + gap) / 2\n= low + gap / 2"
+    },
+    "try": "For 3,000,000,000 and 4,000,000,000, what is the largest value the body has to compute? How large is the sum in the contract?",
+    "answer": "The gap is 1,000,000,000. Half is 500,000,000. The largest new value is the answer, 3,500,000,000. The mathematical sum is 7,000,000,000. It appears only in the proof, so the machine never needs to store it.",
+    "refs": [
+      "rattle/library/std/src/collections/vec_deque/search.rt",
+      "rattle/library/core/src/num/unsigned/arithmetic.rt",
+      "rattle/library/core/specs/Lemmas/Auto.antt",
+      "rattle/docs/GUIDE.md"
+    ]
+  },
+  {
+    "slug": "first-failure",
+    "title": "Break the proof",
+    "intro": "A reviewer suggests shortening the code to `(low + high) / 2`. It matches the contract exactly. Keep the contract fixed and see which proof fails before a single test runs.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "#[total]\npub fn midpoint(low: u32, high: u32) -> u32\n    requires { low ≤ high }\n    ensures { result ≡ (low + high) / 2 }\n{\n    let half = (high - low) / 2;\n    prove! { low + half ≤ high };\n    low + half\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "Every ordered pair is still allowed, including the ten-record window that exposed the overflow."
+          },
+          {
+            "line": 4,
+            "text": "This sum lives in the specification. The equality describes the answer, and says nothing about which intermediate values the implementation will need."
+          },
+          {
+            "line": 6,
+            "text": "Split the working calculation into two steps. The first computes a safe offset."
+          },
+          {
+            "line": 7,
+            "text": "`prove!` asks the checker to establish a fact here. Since the mathematical sum is at most `high`, the next line can safely add two machine integers. This proof step costs nothing at runtime."
+          },
+          {
+            "line": 8,
+            "text": "Replace lines 6 through 8 with `(low + high) / 2`. Plain Rattle asks you to prove `low + high < 4294967296` before division can even start."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "A counterexample by hand",
+      "text": "low      2,147,483,643\nhigh     2,147,483,653\nsum      4,294,967,296  needs 33 bits\nu32 max  4,294,967,295\naverage  2,147,483,648  fits"
+    },
+    "try": "An AI assistant adds `requires { low + high < 4294967296 }` to make the short implementation pass. Would you accept that change for the original search?",
+    "answer": "No. It shifts the problem to every caller and excludes our original window of 3 to 4 billion. Keep the input domain and restore the gap calculation. A failed proof can sometimes mean the tactic needs help. Here an actual counterexample rules out the claim.",
+    "refs": [
+      "rattle/docs/GUIDE.md",
+      "rattle/compiler/proving/derivation/README.md",
+      "rattle/tests/prover/refusals.sh",
+      "rattle/library/std/src/collections/vec_deque/search.rt"
+    ]
+  },
+  {
+    "slug": "source-to-silicon",
+    "title": "From source to silicon",
+    "intro": "The record at the midpoint was too small. Binary search can skip it. Can the next lower bound overflow or leave the search stuck? Use the real Rattle library contract to prove one search step and follow the result to Linux.",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "#[total]\nfn advance(low: u32, high: u32) -> u32\n    requires { low < high }\n    ensures progress { (low < result) × (result ≤ high) }\n    ensures exact { result ≡ (low + high) / 2 + 1 }\n{\n    low.midpoint(high) + 1\n}\n\n#[total]\nfn main() -> u8\n    ensures { result ≡ 0 }\n{\n    let next = advance(3_000_000_000, 4_000_000_000);\n    if next == 3_500_000_001 { 0 } else { 1 }\n}",
+        "notes": [
+          {
+            "line": 3,
+            "text": "A search needs at least one candidate to probe. Unlike the arithmetic helper, this caller requires a nonempty window."
+          },
+          {
+            "line": 4,
+            "text": "`progress` says the next lower bound is strictly greater than the old one and at most `high`. It may equal `high` when no candidates remain."
+          },
+          {
+            "line": 5,
+            "text": "`exact` tells the next caller which bound we chose. Progress alone would also allow us to skip straight to the end every time."
+          },
+          {
+            "line": 7,
+            "text": "Rattle’s unsigned `midpoint` promises the mathematical average rounded down. From `low < high`, the midpoint is strictly below `high`. That leaves room for `+ 1` even if `high` is the largest `u32`."
+          },
+          {
+            "line": 12,
+            "text": "`main` promises exit status 0 on a normal return. It writes no text. On Linux, run the executable and immediately use `echo $?` to see the status."
+          },
+          {
+            "line": 14,
+            "text": "`main` supplies ordered, distinct bounds. In return it can use `exact` without inspecting the implementation of `advance` or the library’s midpoint code."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "One search step",
+      "text": "Window    [3000000000, 4000000000)\nProbe      3500000000\nNext low   3500000001\nExit       0\nStdout     empty"
+    },
+    "stdout": "",
+    "try": "Delete the `exact` clause but keep `progress` and the body of `advance`. Does the remaining promise give `main` enough information to prove its exit status?",
+    "answer": "No. We removed `exact` and rebuilt. Rattle showed that `progress` allows 3,000,000,001. That is one step forward, but `main` would return 1 for it. The actual body still computes 3,500,000,001. The caller needs the stronger contract to rely on that fact. A full search would also need a sorted input and a reason why the discarded records cannot contain the answer.",
+    "refs": [
+      "rattle/library/core/src/num/unsigned/arithmetic.rt",
+      "rattle/library/core/tests/numbers/unsigned/src/main.rt",
+      "rattle/library/std/src/collections/vec_deque/search.rt",
+      "rattle/compiler/backend/refinement/README.md",
+      "rattle/compiler/backend/refinement/linux/specs/Claim.antt",
+      "rattle/docs/THREAT_MODEL.md",
+      "rattle/tests/programs/steps/src/main.rt"
+    ]
+  }
+]

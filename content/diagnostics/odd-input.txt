@@ -1,0 +1,48 @@
+Rattle by Example / odd-input
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 62e3b760e758befbf4d2bbdddfabef2dedd58a142b9498953a3b137a5977bc1c
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py odd-input
+
+Original file SHA-256 ba1c3cb26afee587b9ebce6be6b70dce7ddc7a1775dbe23c7bed9e22a6d27bd0
+$ bazel test --test_output=all --nocache_test_results --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //testing:testing_test
+Status 0
+ok      testing::keeps_zero
+ok      testing::halves_eight
+2 passed, 0 failed
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -15,5 +15,5 @@
+ 
+ #[test]
+ fn halves_eight() {
+-    assert_eq!(half(8), 4);
++    assert_eq!(half(7), 4);
+ }
+
+Edited file SHA-256 7415113502fd50b05472876950f5ca3a2b3b1424befee242b59fc85726e850cf
+$ bazel test --test_output=all --nocache_test_results --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-inid9w6b:testing_test
+Status 1
+
+Compiler output
+error: `halves_eight` has goals that its tactic doesn't prove
+  --> probe-inid9w6b/src/lib.rt:17:1
+   |
+17 | fn halves_eight() {
+   | ^
+      this-call : ThisCall
+    goal assert_eq!half-requires, line 18 : ⟦even % 2 ≡ 0⟧ where even = 7
+      -- change the statement, or bring in a hypothesis that makes it hold — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.testing.contracts.half-requires-as-written {𝓁} record {} known.this-call 7`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.testing.crate.needs use halves_eight-assert_eq!half-requires-goal
+      pub halves_eight-assert_eq!half-requires {𝓁} : halves_eight-assert_eq!half-requires-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      halves_eight-assert_eq!half-requires known = grind_qf
+
+found 1 error

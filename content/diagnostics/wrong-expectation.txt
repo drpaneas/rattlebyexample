@@ -1,0 +1,34 @@
+Rattle by Example / wrong-expectation
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 fd2ba499a6cfb3baa368399a12da3cb0922c52b1eeabdebd737a94a6f0dfbd0a
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py wrong-expectation
+
+Original file SHA-256 ba1c3cb26afee587b9ebce6be6b70dce7ddc7a1775dbe23c7bed9e22a6d27bd0
+$ bazel test --test_output=all --nocache_test_results --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //testing:testing_test
+Status 0
+ok      testing::keeps_zero
+ok      testing::halves_eight
+2 passed, 0 failed
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -15,5 +15,5 @@
+ 
+ #[test]
+ fn halves_eight() {
+-    assert_eq!(half(8), 4);
++    assert_eq!(half(8), 5);
+ }
+
+Edited file SHA-256 e89a5f8223037053a892b670938123f7e1ac187505bec5936eac4524301dd447
+$ bazel test --test_output=all --nocache_test_results --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-j7xf_jee:testing_test
+Status 3
+
+Test excerpt
+ok      testing::keeps_zero
+qemu: uncaught target signal 4 (Illegal instruction) - core dumped
+timeout: the monitored command dumped core
+FAILED  testing::halves_eight: panicked
+1 passed, 1 failed

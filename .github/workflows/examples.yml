@@ -67,4 +67,6 @@ jobs:
           path: rattle/rattle/build/rattle
           key: ${{ steps.compiler.outputs.cache-primary-key }}
       - name: Prove crates, run tests and compare program output
-        run: python3 -u examples/check.py --include-upstream content/systems.json
+        run: python3 -u examples/check.py --include-upstream content/systems.json content/verified-data.json content/verified-code.json
+      - name: Check that the broken midpoint fails on the addition
+        run: node tools/check-overflow.mjs

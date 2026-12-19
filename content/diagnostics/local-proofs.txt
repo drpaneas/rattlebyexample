@@ -1,0 +1,35 @@
+Rattle by Example / local-proofs
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 116b7edc29916008000d770ac423bccbc0c9a5a6096deaa45b530a9c1fa0a02c
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py local-proofs
+
+Original file SHA-256 6e14f25d2006e2537a05a0b717e361a71825e1b0206031db7f95c8766e967a48
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //local-proofs:local_proofs
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -1,5 +1,5 @@
+ pub fn sum_of_halves(a: u8, b: u8) -> u8 {
+-    let (left, right) = (a / 2, b / 2);
++    let (left, right) = (a / 2, b);
+     prove! { left + right < 256 };
+     left + right
+ }
+
+Edited file SHA-256 ddf35890aa179544c89152ee1888f3213e89160010a60ff9043ddb647e3b163f
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-hz0lwa5v:local_proofs
+Status 1
+
+Compiler output
+error: `omega`: the goal does not follow from what it read. All of that holds, and the goal fails, at `known.args.a` = 2, `known.args.a / 2` = 1, `known.args.a % 2` = 0, `known.args.b` = 255. It read 5 hypotheses about numbers, 5 of them from the fields of hypotheses that are records. 2 of them have no atom in common with the goal, directly or through others, and are not absurd by themselves. It passed over 2 in reach that it does not read. A fact that it needs may stand in no hypothesis: hand it over in the list, `omega h`
+ --> probe-hz0lwa5v/proofs/Lib.antt:8:20
+  |
+8 |   prove = λ known. omega;
+  |                    ^^^^^
+      `grind` with the same list may prove it: it also splits on the premise of a hypothesis, opens more records and compares products by their factors
+      (to paste this, add: from RattleGenerated.Prelude use ◌%◌, ◌/◌)
+
+found 1 error

@@ -1,0 +1,46 @@
+Rattle by Example / verified-assembly
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 4e71e28f70fbfacd0a639f9e96bfd93aa49821bf0014d20b30c2caf7b5ff1486
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py verified-assembly
+
+Original file SHA-256 3b323fdf16519fc5dcd5f350ff0f430c252f80e80229855547e8b8b2f420dfdf
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/assembly:assembly
+Status 0
+
+--- specs/AddScaled.antt
++++ specs/AddScaled.antt
+@@ -29,7 +29,7 @@
+     ∷ label blocks
+     ∷ lea rcx (at rax 8)
+     ∷ cmp rcx (reg rsi)
+-    ∷ jcc above singles
++    ∷ jcc above finish
+     ∷ vpmull size32 0 1 (vaddress (indexed rdx rax size32 0))
+     ∷ vpadd size32 0 0 (vaddress (indexed rdi rax size32 0))
+     ∷ vstore (indexed rdi rax size32 0) 0
+
+Edited file SHA-256 7d06c37502731aeaab9e2824a36adb0d4690351988e4e3d5466c84841bec9d40
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/assembly/probe-22506avs:assembly
+Status 1
+
+Compiler output
+error: as printed, the two types first differ where one has `Finishes` (expected), at the start, and the other has `From` (found)
+  --> external/rattle+/tests/programs/assembly/probe-22506avs/proofs/AddScaled.antt:90:17
+   |
+90 |           (λ _. by_singles (suc left) i _ _ is_enough (record {
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types differ only where one has `perform clear_high_halves ∷ ret ∷ []`
+      (expected) and the other has `perform (scalar (binary compare width64 rax (reg rsi))) ∷ jump_if above_or_equal 2 ∷ perform (sc…[412 bytes]…p 1 ∷ label 2 ∷ perform clear_high_halves ∷ ret ∷ []`
+      (found)
+      expected type `Finishes this (vzeroupper ∷ ret ∷ []) (set_flags record {carry = some (ltb (effective (at rax 8) s) (s.general rsi)); zero = some (eqb (effective (at rax 8) s) (s.general rsi)); sign = none; less = some (signed_less size64 (effective (at rax 8) s) (s.general rsi))} (set_general rcx (effective (at rax 8) s) s)) c`
+      but this has type `From this singles (set_flags record {carry = some (ltb (low_part (size_of width64) rcx (set_general rcx (effective (at rax 8) s) s)) (low_part (size_of width64) rsi (set_general rcx (effective (at rax 8) s) s))); zero = some (eqb (low_part (size_of width64) rcx (set_general rcx (effective (at rax 8) s) s)) (low_part (size_of width64) rsi (set_general rcx (effective (at rax 8)
+        s) s))); sign = unknown_flags.sign; less = some (signed_less (size_of width64) (low_part (size_of width64) rcx (set_general rcx (effective (at rax 8) s) s)) (low_part (size_of width64) rsi (set_general rcx (effective (at rax 8) s) s)))} (set_general rcx (effective (at rax 8) s) s)) c`
+      the `_` at 90:43 was given its value when the text at 90:17–96:12 was checked
+      one side (expected) is shown computed, as a hole's goal is
+      compared part by part, the two types first differ where one has `clear_high_halves` (expected) and the other has `scalar (binary compare width64 rax (reg rsi))` (found)
+      (to paste this, add: from RattleAssembly.Machine use jump_if, label, perform, ret; from RattleAssembly.Notation use at, vzeroupper; from RattleAssembly.Operands use effective, low_part, reg, signed_less, size_of, width64; from RattleAssembly.Operations use clear_high_halves, scalar; from RattleAssembly.Proofs.Running use Finishes; from RattleAssembly.Scalar use above_or_equal, binary, compare;
+        from RattleAssembly.State use rcx, set_flags, set_general, size64, unknown_flags; from native.Bool use eqb, ltb; from std.Option use some)
+
+found 1 error

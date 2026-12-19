@@ -1,0 +1,34 @@
+Rattle by Example / proof-hole
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 232e5a6530362a2bdfdca49322130a9fa22134c75508e751571080ad2ae37aee
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py proof-hole
+
+Original file SHA-256 14a18e416ad032a258c0b99d91668eeb6df5a8d29e8da6097977ebe56d0aecdd
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //open-goals:open_goals
+Status 0
+
+--- proofs/Lib.antt
++++ proofs/Lib.antt
+@@ -4,4 +4,4 @@
+ from Rattle.open_goals.crate.needs use next-overflow_add-result-goal
+ 
+ pub next-overflow_add-result {𝓁} : next-overflow_add-result-goal {𝓁}
+-next-overflow_add-result known = omega
++next-overflow_add-result known = ?
+
+Edited file SHA-256 4b12d831947065019920931f9dc8c9c63b6f15e06b6e01d496c78b27127317cd
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-y301oonm:open_goals
+Status 1
+
+Compiler output
+error: this hole needs `known.args.count + 1 < 256`
+ --> probe-y301oonm/proofs/Lib.antt:7:34
+  |
+7 | next-overflow_add-result known = ?
+  |                                  ^
+    this_target : ThisTarget
+    known : next-known-0 {𝓁}
+
+found 1 error

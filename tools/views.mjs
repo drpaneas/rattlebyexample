@@ -2,6 +2,9 @@ import { chapters, examples, lessons, revision, upstream } from './catalog.mjs'
 import { icon, emblem } from './icons.mjs'
 import { highlight, escape, prose } from './highlight.mjs'
 import { illustrated, walkthrough } from './walkthroughs.mjs'
+import { diagnosticKeywords, exerciseResults } from './diagnostics.mjs'
+import { comparison, hasComparison } from './comparison.mjs'
+import { rustComparison, rustCommands } from './rust-comparison.mjs'
 
 const project = 'https://github.com/drpaneas/rattlebyexample'
 const source = (path) => `${upstream}/blob/${revision}/${path}`
@@ -56,6 +59,8 @@ function row(l) {
     l.files.map((f) => f.code).join(' '),
     l.intro,
     illustrated(l.slug) ? 'illustrated walkthrough' : '',
+    diagnosticKeywords(l.slug),
+    hasComparison(l.slug) ? 'proof failure broken code AnTT counterexample' : '',
   ]
     .join(' ')
     .replace(/\s+/g, ' ')
@@ -63,7 +68,7 @@ function row(l) {
 }
 export function home() {
   const desc =
-    `Learn Rattle, a Rust-like language for verified systems programming, through ${lessons.length} illustrated examples.`
+    `Learn Rattle through ${lessons.length} illustrated examples. Follow a proof from a contract to x86 machine code.`
   return frame(
     '',
     desc,
@@ -73,7 +78,10 @@ export function home() {
     <div class="wrap"><div class="intro">
       <h1>Rattle by Example</h1>
       <p>${desc}</p>
-      <a class="primary" href="hello-world.html">Start with Hello World ${icon('arrow', 19)}</a>
+      <div class="starts">
+        <a class="primary" href="rust-bug.html">Why Rattle? ${icon('arrow', 19)}</a>
+        <a href="hello-world.html">Hello World ${icon('arrow', 17)}</a>
+      </div>
     </div></div>
   </section>
   <section class="wrap catalog" id="examples" aria-labelledby="all">
@@ -99,6 +107,21 @@ function command(text) {
   return `<div class="shell snippet"><pre><code>${escape(text)}</code></pre>${copyButton}</div>`
 }
 
+function midpointDemo() {
+  return `<section class="listing midpoint" aria-labelledby="move-title" hidden>
+    <div>
+      <h2 id="move-title">Move the ten-record window</h2>
+      <p>Jump to the first overflow, then lower the starting index by one. The browser simulates the arithmetic for each input.</p>
+      <div class="bounds">
+        <label>Start <input id="low" type="number" inputmode="numeric" min="0" max="4294967285" value="10" required></label>
+        <button type="button" data-start="2147483643">First overflow</button>
+        <button type="button" data-start="10">Reset</button>
+      </div>
+    </div>
+    <output for="low" aria-live="polite" aria-atomic="true"></output>
+  </section>`
+}
+
 function listing({ path, code, notes }, excerpt) {
   const lines = code.split('\n')
   const rows = lines
@@ -120,7 +143,38 @@ function pager(l, dir) {
     ${prev ? '' : icon('arrow')}</a>`
 }
 
+function furtherReading(slug) {
+  const sections = {
+    'rust-bug': `<h2>Would this happen in Rust?</h2>
+      <p>${ext('https://research.google/blog/extra-extra-read-all-about-it-nearly-all-binary-searches-and-mergesorts-are-broken/', 'Joshua Bloch described the bug')} in a Java binary search with signed integers. We use unsigned 32-bit endpoints so you can see a different consequence. A wrapped probe can point to an existing record in the wrong part of the file.</p>
+      <p>Rust’s ${ext('https://doc.rust-lang.org/reference/behavior-not-considered-unsafe.html#integer-overflow', 'overflow checks')} catch the addition at runtime. Without those checks the sum can wrap. Rust already offers a safe ${ext('https://doc.rust-lang.org/std/primitive.u32.html#method.midpoint', 'u32::midpoint')}. Rattle lets the <a href="source-to-silicon.html">next line of the search</a> use a checked contract to prove that even adding one to the midpoint is safe.</p>`,
+    'missed-by-tests': `<h2>What would you test next?</h2>
+      <p>Try two odd endpoints, two equal endpoints and a range ending at <code>u32::MAX</code>. A property test could compare many pairs against a reference calculation using 64-bit arithmetic. These tests are useful even with a proof. They can expose mistakes in the rule we ask the checker to enforce.</p>`,
+    'weak-contract': `<h2>Where did that count come from?</h2>
+      <p>There are <code>n = 2³²</code> possible values for each endpoint. With <code>low = 0</code> all <code>n</code> values of <code>high</code> are legal. With <code>low = 1</code> there are <code>n − 1</code>. Add the rows down to one and you get <code>n × (n + 1) / 2</code>, or 9,223,372,039,002,259,456 pairs. The billion checks per second is a hypothetical rate.</p>`,
+    'first-contract': `<h2>Find the same idea in the library</h2>
+      <p>Look inside ${local('rattle/library/std/src/collections/vec_deque/search.rt', 'VecDeque::binary_search_by')}. Its search loop uses this gap calculation with <code>usize</code> indices. The ${local('rattle/library/core/src/num/unsigned/arithmetic.rt', 'unsigned midpoint method')} also handles reversed arguments. Its contract states the same average, even though its body uses a bit shift.</p>`,
+    'first-failure': `<h2>See the Rattle compiler’s goal</h2>
+      <p>In the downloaded <code>first-failure/src/lib.rt</code>, replace the body with <code>(low + high) / 2</code>. From <code>examples/</code> on a supported host, inspect the open goals and then try the proved build.</p>
+      ${command('bazel run //first-failure:first_failure.dev\nbazel build //first-failure:first_failure')}
+      <p>The <a href="rattle-results/first-failure.txt">compiler log</a> shows <code>overflow_add-result</code> failing with two equal endpoints. A search usually skips empty windows. Would requiring <code>low &lt; high</code> fix this? The <a href="missed-by-tests.html#rust-comparison">ten-record window</a> still overflows. So do the unequal endpoints in the standalone AnTT model above. All three sums reach 2³².</p>`,
+    'source-to-silicon': `<h2>Where the proof stops</h2>
+      <p>This program proves progress on one branch. It never reads a record. The <a href="binary-search.html">binary search lesson</a> shows what a complete library search promises about the returned index and duplicate keys.</p>
+      <p>The proof relies on the front end, the proof checker and the machine model. A signal can kill the process, and even a verified program can run out of stack. See the <a href="setup.html#trust">assumptions</a> and the <a href="verified-compiler.html">expression compiler</a> for a theorem about the output of an actual executable.</p>`,
+    'binary-search': `<h2>What can a caller rely on?</h2>
+      <p>For a sorted slice, ${ext('https://doc.rust-lang.org/std/primitive.slice.html#method.binary_search', 'Rust’s documentation')} permits either duplicate. Rattle’s ${local('rattle/library/core/src/slice/search.rt', 'search contract')} uses ${local('rattle/library/core/specs/Sequences/Search.antt', 'Finds')} to promise the last one. That is a choice of library contract. Rust code can also implement a last-match search.</p>
+      <p>Shuffle the crates and the guarantee changes. Rattle still promises that an <code>Ok</code> index is in bounds. Its claim about finding the right item depends on the slice being sorted. The <a href="verified-sort.html">verified sort</a> shows how a caller could establish that fact.</p>`,
+    'verified-inx': `<p>Compare the four clauses with the ${ext('https://www.masswerk.at/6502/6502_instruction_set.html#INX', '6502 instruction reference')}. The emulator models a 6502 register update. The Rattle compiler still targets x86-64 Linux.</p>`,
+    'verified-compiler': `<h2>Run the expression compiler</h2>
+      <p>From the upstream <code>rattle/</code> directory, use the example’s command-line driver to make a fresh executable. On the supported Linux host, the final command should print <code>-21</code>.</p>
+      ${command("bazel build //examples/exprc/cli\nwork=$(mktemp -d)\necho '1 2 add 7 mul neg' | bazel-bin/examples/exprc/cli/cli > \"$work/program\"\nchmod +x \"$work/program\" && \"$work/program\"")}
+      <p>Compare this with <a href="hello-world.html">Hello World</a>. That program displays a greeting without a contract on its text. Here, the exact output bytes are part of the theorem. Revisit <a href="source-to-silicon.html">From source to silicon</a> for the distinction between the machine model and the real host.</p>`,
+  }
+  return sections[slug] ? `<section class="related">${sections[slug]}</section>` : ''
+}
+
 export function lesson(l, i) {
+  const rust = rustComparison(l)
   const action = l.excerpt
     ? 'Check the upstream example'
     : l.test
@@ -143,15 +197,17 @@ export function lesson(l, i) {
   <article class="wrap">
     <div class="trail"><a href="index.html#examples">${icon('back', 17)} All examples</a><span>${icon('next', 14)} ${escape(l.chapter)}</span><small>${l.number} / ${lessons.length}</small></div>
     <h1>${escape(l.title)}</h1>
-    <p class="lead">${prose(l.intro)}</p>
+    <p class="lead">${prose(l.intro)}${rust ? ' <a href="#rust-comparison">Compare Rust and Rattle</a>' : ''}</p>
     ${walkthrough(l.slug)}
     ${l.files.map((f) => listing(f, l.excerpt)).join('')}
+    ${rust}${l.slug === 'missed-by-tests' ? midpointDemo() : comparison(l)}
     <div class="after">
       <section class="result"><h2>${icon('terminal', 18)} ${escape(l.outcome.label)}</h2><pre><code>${escape(l.outcome.text)}</code></pre></section>
       <section class="exercise">
         <h2>Try it</h2>
         <p>${prose(l.try)}</p>
         <details><summary>Check your answer</summary><p>${prose(l.answer)}</p></details>
+        ${exerciseResults(l.slug)}
       </section>
     </div>
     <section class="run"><h2>${action}</h2>
@@ -159,6 +215,7 @@ export function lesson(l, i) {
       ${command(l.command)}
       ${l.excerpt ? '' : `<a class="download" href="rattle-examples.zip" download>${icon('download', 16)} Download all example crates</a>`}
     </section>
+    ${furtherReading(l.slug)}
     <details class="refs"><summary>Related source files</summary>
       <ul>${l.refs.map((p) => `<li>${local(p)}</li>`).join('')}</ul>
     </details>
@@ -176,13 +233,36 @@ export function setup() {
   <article class="wrap guide">
     <div class="trail"><a href="index.html#examples">${icon('back', 17)} All examples</a></div>
     <h1>Setup guide</h1>
-    <p class="lead">You can read every example offline. To compile Rattle or check a proof, you’ll need an x86-64 Linux machine with AVX2.</p>
+    <p class="lead">You can read every example offline. To build and verify the full Rattle crates, you’ll need an x86-64 Linux machine with AVX2.</p>
     <h2>Reading the examples</h2>
-    <p>Start with <a href="hello-world.html">Hello World</a> or press <kbd>/</kbd> to search. Select a line number in the notes to highlight its code. Use the left and right arrow keys to move between examples.</p>
+    <p>Start with <a href="rust-bug.html">Why Rattle?</a> to trace a binary search overflow through six examples, or go straight to <a href="hello-world.html">Hello World</a>. Press <kbd>/</kbd> to search. Select a line number in the notes to highlight its code. Use the left and right arrow keys to move between examples.</p>
     <p>Each lesson opens with an illustrated walkthrough. Try <a href="binary-search.html">Binary search</a>. Predict which crate comes next, then select <strong>Next step</strong> to find out. While a walkthrough button has focus, the arrow keys move between steps.</p>
     <p>The lessons use plain Rattle unless they explicitly select a dialect. Arithmetic, casts and indexing can generate proof obligations. The <code>#![dialect(Rust)]</code> mode has different rules. For example, an out-of-bounds index in that dialect can panic at runtime.</p>
     <p>Expected output describes what a program should print for the supplied input. Walkthroughs trace values by hand. See the ${ext(project + '/actions/workflows/examples.yml', 'Linux checks')} for build results, proofs, tests and output comparisons.</p>
-    <h2>1. Prepare the compiler</h2>
+    <h2 id="rust-runs">Repeat the two Rust runs</h2>
+    <p>In <a href="rust-bug.html#rust-comparison">Why Rattle?</a> the Rust results come from running the same program twice on 13 pairs of endpoints. Download <a href="rust/midpoint.rs" download>midpoint.rs</a> and run both commands from its directory with Rust installed. You can also find the file in <code>examples/rust/</code> in the archive.</p>
+    ${command(rustCommands)}
+    <p>Both builds use optimization. The first enables overflow checks and catches panics so later cases can still run. The second disables overflow checks. The program compares both repairs against a reference that widens to 64 bits before adding. Read the <a href="rust/midpoint-results.txt">recorded output</a> for the compiler version, target and every input.</p>
+    <p>These runs answer what happened on those inputs. The <a href="first-contract.html#rust-comparison">midpoint proof</a> asks whether the formula works for every ordered pair of 32-bit endpoints. Its answer depends on the precise rule you write.</p>
+    <h2 id="rattle-runs">Repeat the Rattle comparisons</h2>
+    <p>We built Rattle from revision <code>${revision.slice(0, 9)}</code> in an ARM64 Ubuntu VM. AnTT ran on ARM64. After Rosetta stopped during the bootstrap, we used QEMU to run the x86-64 compiler and examples. The last two optimized builds matched byte for byte. The <a href="rattle-results/suite.txt">recorded suite results</a> cover 64 tutorial crates, 14 upstream examples, 11 test targets and 46 program outputs.</p>
+    <p>After <a href="#build">building the compiler</a>, open the extracted <code>examples/</code> directory. Run the command below to check each original lesson and try eight edits in temporary copies. The command records failures as well as successes. Compare your results with the files in <code>rattle-results/</code>.</p>
+    ${command('python3 compare-rattle.py')}
+    <p>The Rust dialect can stop at runtime. In the <a href="rattle-results/rust-bug.txt">overflow run</a>, Python reports <code>-4</code> because signal 4 ended the process. Rattle’s ${local('rattle/compiler/backend/runtime/src/lib.rt', 'panic routine')} deliberately emits <code>ud2</code>, which raises <code>SIGILL</code>. A total function must rule out that panic before the build can succeed.</p>
+    <h2 id="diagnostics">Read a Rattle diagnostic</h2>
+    <p>In <a href="first-failure.html#compare">Break the proof</a>, use the tab buttons or arrow keys to switch from the working code to the broken code and then to <strong>Rattle error</strong>. The compiler names the failing addition and gives two inputs. In other lessons it may point to a proof in <code>proofs/</code> or report an open goal without giving any inputs.</p>
+    <p>We built each original first and made each edit in a temporary copy. The panels show excerpts with shorter paths and joined lines. <strong>View edit and log</strong> opens the patch, commands, statuses and compiler output. <a href="testing.html#edit-wrong-expectation">A failed test</a> and <a href="binary-search.html#compare">a runtime panic</a> happen after compilation. The log identifies the step that failed.</p>
+    <p>To find another example of a diagnostic, <a href="index.html#search">search the index</a> for a goal name such as <code>overflow_add-result</code> or words from a message such as <code>assigned twice</code>.</p>
+    <p>After <a href="#build">building Rattle</a>, run these commands from the extracted <code>examples/</code> directory. Keep the pinned checkout at <code>../rattle</code>. The first command lists the edits and the second checks just the overflowing midpoint.</p>
+    ${command('python3 check-edits.py --list\npython3 check-edits.py first-failure')}
+    <p>Run <code>python3 check-edits.py</code> without arguments to repeat every edit. Compare your <code>edit-runs/</code> files with the recordings under <code>diagnostics/</code>. Temporary package names and the inputs chosen by a tactic can vary.</p>
+    <h3>Compare a standalone proof</h3>
+    <p>The AnTT model in a comparison isolates one claim. It can find a different example. For the overflowing midpoint, Rattle found two copies of 2,147,483,648. The model found 1 and 4,294,967,295. Both sums reach 2³².</p>
+    <p>The <a href="rattle-examples.zip" download>example archive</a> includes both versions under <code>proof-demos/</code>. With Rust installed and the pinned checkout beside <code>examples/</code>, run these commands from their parent directory. The second model deliberately fails. Look for a <code>low</code> and <code>high</code> whose sum reaches or exceeds 2³².</p>
+    ${command('(cd rattle/antt && cargo build --locked -p antt)\nexport PATH="$PWD/rattle/antt/target/debug:$PATH"\n(cd examples/proof-demos/first-failure/working && antt check --no-cache src)\n(cd examples/proof-demos/first-failure/broken && antt check --no-cache src)')}
+    <h2 id="trust">What a verified build means</h2>
+    <p>Follow <a href="source-to-silicon.html">From source to silicon</a> before trying the <a href="verified-compiler.html">expression compiler</a>. Rattle trusts its translation into MIR, the compiler’s intermediate representation. AnTT checks proofs about MIR. For programs without foreign code, the ${local('rattle/compiler/backend/refinement/README.md', 'backend theorem')} relates execution on a model of Linux and x86-64 to that verified MIR. Agreement with hardware is tested. Resource exhaustion, signals and the environment can still affect a run.</p>
+    <h2 id="build">1. Prepare the compiler</h2>
     <p>These examples use ${ext(upstream + '/tree/' + revision, 'Anthropic’s Rattle')} at revision <code>${revision.slice(0, 9)}</code>. The compiler is a research preview. Use an isolated environment with trusted code and caches. The current toolchain cannot run natively on macOS.</p>
     <p>Allow 32 GiB of RAM, about 10 GB of free disk, and network access. Install GCC, rustup, Bash 4.4 or newer, GNU coreutils 8.31 or newer, and Bazelisk as <code>bazel</code>. Follow the ${local('rattle/README.md', 'compiler build instructions')}.</p>
     <p>For a fresh checkout, run these commands from the directory where you want to keep Rattle and the examples.</p>
@@ -199,14 +279,14 @@ export function setup() {
     <h2>3. Check a contract</h2>
     <p>Open <a href="requires-and-ensures.html">Requires and ensures</a>. A crate puts code and contracts in <code>src/</code>, mathematical definitions in <code>specs/</code>, and answers to proof obligations in <code>proofs/</code>. The <code>BUILD.bazel</code> file names the crate and its dependencies.</p>
     ${command('bazel build //requires-and-ensures:requires_and_ensures')}
-    <p>Change <code>next(254)</code> to <code>next(255)</code> in <code>requires-and-ensures/src/lib.rt</code>. The new argument violates the precondition. To inspect open goals as you edit, use the development target.</p>
+    <p>Change <code>next(254)</code> to <code>next(255)</code> in <code>requires-and-ensures/src/lib.rt</code>. The new argument <a href="diagnostics/requires-and-ensures.txt">violates the precondition</a>. To inspect open goals as you edit, use the development target.</p>
     ${command('bazel run //requires-and-ensures:requires_and_ensures.dev')}
     <p>Restore the original call and repeat the normal build. The development command alone gives no verdict. A successful proved build checks the stated claims under the <a href="${source('rattle/docs/THREAT_MODEL.md')}" data-source="rattle/docs/THREAT_MODEL.md">Rattle threat model</a>. Unproved builds carry no guarantees.</p>
     <h2>4. See when a test fails</h2>
     <p>Open <a href="testing.html">Tests and contracts</a>. Run both tests once, then make one change at a time in <code>testing/src/lib.rt</code>. Repeat this command after each edit.</p>
     ${command('bazel test --test_output=errors //testing:testing_test')}
-    <p>First change the expected answer in <code>assert_eq!</code> from 4 to 5. The call <code>half(8)</code> still meets its precondition. Look for the test name <code>halves_eight</code> and the word <code>panicked</code> in the test log. In this crate a failed assertion prints neither value.</p>
-    <p>Restore 4 and change the input from 8 to 7. Now the build stops before either test runs. The caller cannot prove that 7 is even. Restore 8 and rerun the tests to check your fix.</p>
+    <p>First change the expected answer in <code>assert_eq!</code> from 4 to 5. The call <code>half(8)</code> still meets its precondition. Look for the test name <code>halves_eight</code> and the word <code>panicked</code> in the <a href="diagnostics/wrong-expectation.txt">test log</a>. In this crate a failed assertion prints neither value.</p>
+    <p>Restore 4 and change the input from 8 to 7. Now the build stops before either test runs. The caller <a href="diagnostics/odd-input.txt">cannot prove that 7 is even</a>. Restore 8 and rerun the tests to check your fix.</p>
     <h2 id="sources">Sources &amp; credits</h2>
     <p>This independent guide draws on the ${local('rattle/docs/GUIDE.md', 'Rattle guide')}, ${local('rattle/docs/REFERENCE.md', 'language reference')} and ${local('antt/docs/primer.md', 'AnTT primer')}, plus the tests and library files listed in each lesson. The source-to-MIR translation is trusted. The backend theorem for programs without foreign code starts at MIR and relies on a model of Linux and x86-64.</p>
     <p>Rattle © 2026 Anthropic PBC. Adapted under the <a href="licenses/Rattle-Apache-2.0.txt">Apache License 2.0</a>. See the <a href="licenses/Rattle-NOTICE.txt">notice</a> and <a href="licenses/README.txt">adaptation notes</a>. The format takes inspiration from <a href="https://gobyexample.com/">Go by Example</a> by Mark McGranaghan and Eli Bendersky.</p>
