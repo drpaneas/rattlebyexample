@@ -1,0 +1,39 @@
+Rattle by Example / reading-files
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 f2e8d53560196ee43f3ca04e9f9ba3257f2cc465d74020ba0189f3a21be84503
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py reading-files
+
+Original file SHA-256 5f19bc6da2134dd429ca66fca932c84c7ea967ff4dd5b1bd5d760ecf89dceaed
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //reading-files:reading_files
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -6,7 +6,7 @@
+         eprintln!("Usage: reading_files PATH");
+         return 2;
+     };
+-    match fs::read_to_string(&path) {
++    match fs::read_to_string(path) {
+         Ok(text) => {
+             println!("{} bytes", text.len());
+             0
+
+Edited file SHA-256 3d17a470c9c785d11cf057f01091408d5d448b2ea166ab8350a37998918cab8c
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-3s33dukh:reading_files
+Status 1
+
+Compiler output
+error: this value may have been moved
+  --> probe-3s33dukh/src/main.rt:15:13
+   |
+15 |             eprintln!("Cannot read {path}: {error}");
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: the move is at probe-3s33dukh/src/main.rt:9:11
+  |
+9 |     match fs::read_to_string(path) {
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^
+
+found 1 error

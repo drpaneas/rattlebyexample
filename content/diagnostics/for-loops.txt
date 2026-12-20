@@ -1,0 +1,33 @@
+Rattle by Example / for-loops
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 e047d3e0450749909de40a1e46b3aa4f7a7197c90f21023f014ce68747fd7e14
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py for-loops
+
+Original file SHA-256 a0e0eb5e8c3f62cb05b2c27deea284904b3ed30314ea35b5eb7bdcf3895750ca
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //for-loops:for_loops
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -3,5 +3,5 @@
+     for tick in 1u8..4 {
+         println!("tick {tick}");
+     }
+-    println!("go");
++    println!("go after {tick} ticks");
+ }
+
+Edited file SHA-256 a7712cf2f0f08b05b28ed8410ac21186d113d0f220800ce6b7dc9426611ce706
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-1dzwo_gc:for_loops
+Status 1
+
+Compiler output
+error: nothing named `tick` is in scope
+ --> probe-1dzwo_gc/src/main.rt:6:14
+  |
+6 |     println!("go after {tick} ticks");
+  |              ^^^^^^^^^^^^^^^^^^^^^^^
+
+found 1 error

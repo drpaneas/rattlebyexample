@@ -106,6 +106,11 @@ function buffer() {
       '`write_all` gets only the bytes in `line`. Even though the program read ahead, the output ends exactly at the first newline.',
       'Only first line and its newline reach standard output.',
       heading + rest + moved + tile(238, 83, 118, first, 'mint')),
+    step('Try a file with no newline',
+      'Suppose the whole input is `hello`. We have to reach the end of the input to know the line is complete. The output contains just those five bytes.',
+      'The buffer is empty at the end of the input. The line and standard output both contain hello with no newline.',
+      heading + label(82, 33, 'end of input') + tile(238, 33, 118, 'hello', 'mint') +
+        tile(238, 83, 118, 'hello', 'mint')),
   ]
 }
 
@@ -180,12 +185,15 @@ function mutexes() {
       return tile(59, y, 72, 'worker ' + n, n === 7 ? 'gold' : 'mint') +
         (n === holder ? padlock(111, y) : '')
     }).join('')
-    const entries = values.map((n, i) =>
-      crate(158 + 37 * i, 54, n, values[i - i % 2] === 7 ? '' : 'mint')
-    ).join('')
-    return workers + label(211, 21, 'log') + entries +
-      (values.length >= 2 ? bracket(142, 73, 69) : '') +
+    const entries = values.map((n, i) => {
+      const worker = values[i - i % 2]
+      return crate(158 + 37 * i, 54, n, worker === 7 ? '' : 'mint')
+    }).join('')
+    const pairs = (values.length >= 2 ? bracket(142, 73, 69) : '') +
       (values.length === 4 ? bracket(216, 73, 69) : '')
+    const intact = values.join() === '7,0,9,0' || values.join() === '9,0,7,0'
+    return workers + label(211, 21, 'log') + entries + pairs +
+      (values.length === 4 ? label(211, 91, 'intact = ' + intact) : '')
   }
   return [
     step('Pause after the first push',
@@ -200,20 +208,26 @@ function mutexes() {
       'Returning from `append` drops the guard. The second worker can now take the lock and append 9 and its own zero.',
       'The second worker holds the guard. The log reads 7, 0, 9, 0.',
       log([7, 0, 9, 0], 9)),
-    step('Let 9 go first instead',
-      'A second run might put the two pairs in the opposite order. The entries in each pair still stay together. Either way the length is 4.',
-      'In another run the log reads 9, 0, 7, 0. Both workers are done.',
-      log([9, 0, 7, 0])),
+    step('Read the finished log',
+      'Once both workers finish, `join` returns and we can read all four bytes. The two pairs stayed together on this schedule.',
+      'Both guards have been released. The log reads 7, 0, 9, 0 and the pairs are intact.',
+      log([7, 0, 9, 0])),
+    step('Imagine two separate guards',
+      'Go back to the first push. Suppose worker 7 released the guard here and had to take a fresh one to write its zero. Which worker could get the lock next?',
+      'In the imagined version the log holds just 7. Both workers are waiting for the free lock.',
+      log([7]) + label(211, 91, 'lock free')),
   ]
 }
 
 function lockLevels() {
-  const stairs = [2, 1, 0].map((n, i) => {
-    const x = 68 + 92 * i
-    const y = 34 + 22 * i
-    return tile(x, y, 68, 'level ' + n, n ? 'lilac' : 'mint') +
-      (n ? `<path class="pointer" d="M${x + 36} ${y - 1}h9v18h4l-5 5 -5 -5h4v-16h-7z"/>` : padlock(x, y - 28))
-  }).join('')
+  function orders(levels) {
+    const lock = (x, y, name, level) =>
+      tile(x, y, 62, levels ? 'level ' + level : 'lock ' + name, level === 3 ? 'gold' : 'lilac')
+    return label(111, 14, 'holds') + label(207, 14, 'wants') +
+      label(43, 41, 'worker A') + lock(111, 41, 'X', 3) + arrow(146, 41, 172) + lock(207, 41, 'Y', 1) +
+      label(43, 80, 'worker B') + lock(111, 80, 'Y', 1) + arrow(146, 80, 172) + lock(207, 80, 'X', 3) +
+      label(274, 41, levels ? 'allowed' : 'waits') + label(274, 80, levels ? 'forbidden' : 'waits')
+  }
   function counters(locked, atomic, held) {
     return label(91, 24, 'locked tally') + label(232, 24, 'atomic count') +
       tile(91, 55, 74, locked, 'mint') + tile(232, 55, 74, atomic) +
@@ -222,16 +236,20 @@ function lockLevels() {
         label(91, 84, held ? 'level 0 held' : 'unlocked') + label(232, 84, 'no guard'))
   }
   return [
-    step('Follow the levels down',
-      'Imagine holding a lock at level 2. You could take level 1, then level 0. Could anyone holding level 0 take level 2 and complete a circle?',
-      'An example sequence of nested acquisitions descends from level 2 to 1 to 0.',
-      stairs),
-    step('Start at the bottom',
-      'The tally’s actual lock has level 0. There’s no lower level to take while holding it. Suppose the first worker increments the tally. Can the two counts differ?',
+    step('Spot the deadlock',
+      'Worker A holds X and waits for Y. Worker B holds Y and waits for X. Neither will release its lock until it gets the other one. Which order should we rule out?',
+      'Worker A wants the lock held by worker B, and worker B wants the lock held by worker A. Each waits for the other.',
+      orders(false)),
+    step('Give the two locks levels',
+      'Give X level 3 and Y level 1. Each new lock must have a lower level than the one held. Worker B can no longer take X while holding Y. A chain of decreasing levels can never circle back.',
+      'The order from level 3 to level 1 is allowed. The reverse order from level 1 to level 3 is forbidden.',
+      orders(true)),
+    step('Try one lock at level zero',
+      'The program uses a level 0 lock for one tally and an atomic counter for the other. The first worker has just incremented the locked tally. When will the atomic count catch up?',
       'One worker holds the level 0 lock. The tally is 1 and the atomic count is still 0.',
       counters(1, 0, true)),
     step('Unlock before the next update',
-      'Yes. The worker releases the guard, then increments the atomic counter. If the other worker has waited so far, both counters now read 1.',
+      'The worker releases the guard, then increments the atomic counter. If the other worker has waited so far, both counters now read 1.',
       'At the end of one turn with no other updates, both counts are 1 and the lock is free.',
       counters(1, 1, false)),
     step('Add up both workers’ turns',
@@ -242,6 +260,12 @@ function lockLevels() {
 }
 
 function asyncBlock() {
+  function pause(ready) {
+    return label(160, 17, 'Pause') +
+      tile(76, 49, 92, 'poll 1', ready ? 'gray' : 'lilac') + arrow(127, 49, 193) +
+      tile(244, 49, 92, 'poll 2', ready ? 'lilac' : 'gray') +
+      label(76, 79, 'Pending', 'large') + label(244, 79, ready ? 'Ready(())' : '?', 'large')
+  }
   function route(position, result) {
     const stops = ['create', 'await', 'add'].map((name, i) =>
       tile(64 + i * 96, 48, 76, name, i === position ? 'mint' : i < position ? 'gray' : 'gold')
@@ -250,16 +274,24 @@ function asyncBlock() {
       bracket(122, 67, 172) + label(64, 84, 'half = 21') + label(208, 84, result)
   }
   return [
-    step('Save 21 for later',
-      'Creating the future moves `half` into it. That stores 21. The block hasn’t started, so nobody has added the two halves yet.',
-      'The future captures 21. Await and addition both lie ahead.',
-      route(0, 'poll 1')),
+    step('Poll a future that pauses',
+      'Imagine awaiting `Pause` from the next lesson. Its first poll returns `Pending`, so the block suspends at `.await`. What happens when we poll again?',
+      'The first poll of Pause returns Pending. The result of the second poll is hidden.',
+      pause(false)),
+    step('Poll it again',
+      'This time `Pause` returns `Ready(())`. Its output is the empty tuple `()`. The block can run the line after `.await`.',
+      'The first poll of Pause returned Pending. The second returns Ready with an empty tuple.',
+      pause(true)),
+    step('Switch to the block below',
+      'Now try a different future. The block captures `half`, which is 21. Creating it leaves the addition for later.',
+      'The new future captures 21. Await and addition both lie ahead.',
+      route(0, 'before polling')),
     step('Poll the block',
-      '`run` polls the future. At `nothing().await`, the empty function is already done. Do we need to wait for another poll?',
+      '`run` polls the block. The empty function `nothing()` finishes as soon as the block polls it. Do we need another poll?',
       'During poll 1, nothing immediately returns Ready with an empty tuple.',
       route(1, 'poll 1   Ready(())')),
     step('Stay in the same poll',
-      'The block goes straight on to `21 + 21`. It returns `Ready(42)` and `run` gives 42 to `main`. The loop ran just once.',
+      'The block goes straight on to `21 + 21` and returns `Ready(42)`. The runner takes out the 42 for `main`. This path needs only one poll of the block.',
       'Still in poll 1, the addition produces Ready with the value 42.',
       route(2, 'poll 1   Ready(42)')),
   ]
@@ -361,7 +393,7 @@ function simd() {
       '`splat(2)` makes four copies of 2. The last two sums will be 256 and 257. What would those pixels look like if the values wrapped?',
       'One offset of 2 lines up with each of the four original pixels.', strip(pixels, true)),
     step('Wrap around to black',
-      'Each byte wraps on its own. The last two sums become 0 and 1. Trying to brighten those pixels turned them almost black.',
+      'The `+` in `pixels + offset` wraps each lane on its own. The last two sums become 0 and 1. Trying to brighten those pixels turned them almost black.',
       'Wrapping gives 2, 12, 0 and 1. All four pixels are now very dark.',
       strip(pixels.map((n) => (n + 2) % 256), false)),
     step('Stop at white',
@@ -396,7 +428,7 @@ function firstZero() {
       'At index 2 we read 0 and break before incrementing. The two earlier reads tell us this is the first zero. The 6 goes unread.',
       'At index 2 the search finds its first zero and returns 2.', scan(bytes, 2)),
     step('What if the slice ends there?',
-      'Search just `[8, 4]`. We reach index 2 again, but `2 < 2` is false. We return 2 without loading a byte at that address.',
+      'Search just `[8, 4]`. We reach index 2 again. The loop allows `index ≤ len` at the top. The read needs `index < len`, so we stop and return 2 without reading there.',
       'In the shorter slice, index 2 is the end position. There is no third byte to read.',
       scan(bytes.slice(0, 2), 2)),
   ]

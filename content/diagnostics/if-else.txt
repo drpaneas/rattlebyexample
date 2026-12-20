@@ -1,0 +1,41 @@
+Rattle by Example / if-else
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 13007766b5ff628d8c08912ed9e4c21ba7d0f1983dcd3e3daa6beee6b673c11a
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py if-else
+
+Original file SHA-256 72921c530131a6c972b52365476d71c0af5f87e23b9ec6ce73e16bb73b26ea3f
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //if-else:if_else
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -3,7 +3,7 @@
+     let seats = 4u8;
+     let guests = 5u8;
+     let message = if guests <= seats {
+-        "Welcome!"
++        "Welcome!";
+     } else {
+         "Full house"
+     };
+
+Edited file SHA-256 3b05321ba8d9bfc7ba7687b731267c6db97046dc1c01ad487f34b2464cc39bfc
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-x58fkqsz:if_else
+Status 1
+
+Compiler output
+error: expected `()`, found `&str`
+ --> probe-x58fkqsz/src/main.rt:7:12
+  |
+7 |     } else {
+  |            ^
+
+error: `()` doesn't implement `Display`
+  --> probe-x58fkqsz/src/main.rt:10:14
+   |
+10 |     println!("{message}");
+   |              ^^^^^^^^^^^
+
+found 2 errors

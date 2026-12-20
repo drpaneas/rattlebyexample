@@ -1,0 +1,62 @@
+Rattle by Example / simd
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 c23dfdf47c714574c37715e9a7209107046504bd97bcb0d7e48d02946e225ad5
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py simd
+
+Original file SHA-256 6d0317574984ae93a339aa5a4bb05082496cd4e8c027ebb03d3eeeb72f5e824e
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //simd:simd
+Status 0
+
+Replace in src/main.rt
+    let wrapped = pixels + offset;
+With
+    let wrapped = pixels + offset;
+    println!("{}", 255u8.wrapping_add(2));
+
+Control file SHA-256 0424670c57d212cd37197137280c69ad3c6564807d8675457cb7959e18cb6409
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-wikw4gck:simd
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -5,7 +5,7 @@
+     let pixels = u8x4::from_array([0, 10, 254, 255]);
+     let offset = u8x4::splat(2);
+     let wrapped = pixels + offset;
+-    println!("{}", 255u8.wrapping_add(2));
++    println!("{}", 255u8 + 2);
+     let brighter = pixels.saturating_add(offset);
+     println!("Wrapping:   {:?}", wrapped.to_array());
+     println!("Saturating: {:?}", brighter.to_array());
+
+Edited file SHA-256 005a7034f21672e4545043e65b69f89ceda3a4bbad25e73a44b88d29aeb2d25a
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-wikw4gck:simd
+Status 1
+
+Compiler output
+error: `main` has goals that its tactic doesn't prove
+ --> probe-wikw4gck/src/main.rt:4:1
+  |
+4 | fn main() {
+  | ^
+      this-call : ThisCall
+      lock_limit : main-lock_limit ≤ this-call.lock_limit
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      enter_main : { result : ⊤; }
+      from_array-pixels : { result : simd-Simd-Value ℕ; ensures : { value : ⟦result ≡ array⟧ where array = 0 ∷ (10 ∷ (254 ∷ (255 ∷ []))), result = from_array-pixels.result; }; range-length : length from_array-pixels.result ≡ 4; range-lanes : LanesInRange (int_sort u8) 4 from_array-pixels.result; }
+      splat-offset : { result : simd-Simd-Value ℕ; ensures : { value : ⟦result ≡ specs.simd.replicate N value⟧ where value = 2, result = splat-offset.result; }; range-length; range-lanes; }
+      add-wrapped : { result : simd-Simd-Value ℕ; ensures : { value : ⟦gives self other result⟧ where self = from_array-pixels.result, other = splat-offset.result, result = add-wrapped.result; }; range-length; range-lanes; }
+    goal println!overflow_add, line 8 : (255 + 2) < (2 ^ 8)
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.simd.crate.needs use main-println!overflow_add-goal
+      pub main-println!overflow_add {𝓁} : main-println!overflow_add-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      main-println!overflow_add known = grind_qf
+
+found 1 error

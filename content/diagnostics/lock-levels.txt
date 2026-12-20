@@ -1,0 +1,34 @@
+Rattle by Example / lock-levels
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 721a77d730cf5ee169caf74947b8e40fbb0b617f1441e2f8e430a06213bed313
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py lock-levels
+
+Original file SHA-256 c02713269b11e54b7ede144e511140b72fd2cd53c45528be92a78791510a2d94
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/counter:counter
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -23,6 +23,8 @@
+     let mut done = 0;
+     while done < 50 {
+         let mut guard = locked.lock();
++        let second = locked.lock();
++        second.unlock();
+         of_locked = guard.add_one(of_locked);
+         guard.unlock();
+
+Edited file SHA-256 691c7aa817ffc40a559f70ec903a8aedb381a8c7cd5beff2bcfb38017f7ba808
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/counter/probe-_jtinxu9:counter
+Status 1
+
+Compiler output
+error: missing field(s) of `count-needs`: lock-second-ends, unlock-2-releases
+  --> external/rattle+/tests/programs/counter/probe-_jtinxu9/proofs/Counting.antt:51:18
+   |
+51 | count generics = record {
+   |                  ^^^^^^^^
+
+found 1 error

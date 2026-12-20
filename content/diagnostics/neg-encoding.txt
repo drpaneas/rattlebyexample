@@ -1,0 +1,47 @@
+Rattle by Example / neg-encoding
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 002c00c5e393eb911db97aa9fd512d5bca0968df0da611d565b24dc16433dd10
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py neg-encoding
+
+Original file SHA-256 713234208c25846cff8db6295fc47882b37da54e029a959e8df819c7dc5a1e55
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//examples/exprc:exprc
+Status 0
+
+The temporary package uses the original with_x86 target.
+
+Control file SHA-256 713234208c25846cff8db6295fc47882b37da54e029a959e8df819c7dc5a1e55
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//examples/exprc/probe-dervic5p:exprc
+Status 0
+
+--- src/assembler.rt
++++ src/assembler.rt
+@@ -120,7 +120,7 @@
+             mod_rm(number(src), number(dst)),
+         ]),
+         Instr::MovImm(dst, bits) => encode_mov_imm(code, dst, bits),
+-        Instr::Neg(r) => code.extend_from_slice(&[REX_W, 0xF7, mod_rm(3, number(r))]),
++        Instr::Neg(r) => code.extend_from_slice(&[REX_W, 0xF7, mod_rm(2, number(r))]),
+         Instr::Not(r) => code.extend_from_slice(&[REX_W, 0xF7, mod_rm(2, number(r))]),
+         Instr::Alu(op, dst, src) => encode_alu(code, op, dst, src),
+         Instr::Imul(dst, src) => code.extend_from_slice(&[
+
+Edited file SHA-256 09ade1523d4c8e5bacd15f2a6dca77aaf6e6d2b23e6e789c4a97dd25f9f949da
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//examples/exprc/probe-dervic5p:exprc
+Status 1
+
+Compiler output
+error: as printed, the two sides differ only where one has `3` (left), right after `Rattle.exprc.crate.proofs.Assembler.Decode.Runs (72 ∷ 247 ∷ (192 + 8 *`, and the other has `2` (right)
+  --> external/rattle+/examples/exprc/probe-dervic5p/proofs/Assembler.antt:72:18
+   |
+72 |       encodes _ (Decode.neg (low way.number-in-Neg.ensures.value)) omega)
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two sides differ only where one has `216` (left) and the other has `208` (right)
+      `Rattle.exprc.crate.proofs.Assembler.Decode.Runs (72 ∷ 247 ∷ (192 + 8 * 3 + way.number-in-Neg.result) ∷ []) (neg way.in-Neg.field-0)`
+      ≟ `Rattle.exprc.crate.proofs.Assembler.Decode.Runs (72 ∷ 247 ∷ (192 + 8 * 2 + way.number-in-Neg.result) ∷ []) (neg way.in-Neg.field-0)`
+      does not hold (this comparison, made at this position, had to wait for a metavariable; it failed once that was solved, or when re-run at the end of the declaration; the two sides as the solver recorded them)
+      the `_` at 72:15 was given its value when the text at 72:7–72:73 was checked
+      (to paste this, add: from Prim.Native.Nat use ◌*◌, ◌+◌; from Rattle.exprc.specs.Assembler use neg)
+
+found 1 error

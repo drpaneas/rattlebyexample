@@ -1,0 +1,36 @@
+Rattle by Example / verified-sort
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 0988ef95643d62bb8010769e962530e5e8c083d923caaba3b16fb5cc1f9dffa0
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py verified-sort
+
+Original file SHA-256 8c0529cbf0d7794d0ae239b22db3ee194059d0c6f62a3f2076c6b34ded4f2524
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//library/std/tests/collections/sorting:sorting
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -17,7 +17,7 @@
+ fn by_tens(items: &mut [u32])
+     ensures { specs.sort.Sorts (λ x y. specs.cmp.nat_cmp (x / 10) (y / 10)) items }
+ {
+-    items.sort_by_key(|item: &u32| -> u32 ensures { result ≡ item.now / 10 } { *item / 10 });
++    items.sort();
+ }
+ 
+ fn from_the_top(items: &mut Vec<u32>)
+
+Edited file SHA-256 3a126c9a57540b5cb65f18686649f65ce03ae73a0ab0c649b20e35b0b47e5c09
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//library/std/tests/collections/sorting/probe-g249sw8t:sorting
+Status 1
+
+Compiler output
+error: record `Rattle.sorting.crate.needs.by_tens-known-0` has no field `sort_by_key`
+  --> external/rattle+/library/std/tests/collections/sorting/probe-g249sw8t/proofs/Lib.antt:21:15
+   |
+21 |         (known.sort_by_key.ensures.sorts (λ x. x / 10) λ _ _ _ _ _ gives. gives.lower);
+   |               ^^^^^^^^^^^^
+      the fields that can be named here are `this-call`, `args`, `target`, `target-width`, `ranges`, `borrow-sort`, `sort`, `ranges-returned-items`, `end-items`
+
+found 1 error

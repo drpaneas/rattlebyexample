@@ -1,0 +1,35 @@
+Rattle by Example / strings
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 b42b396eefa1d669109e9cafe0fcf9769ecbe3ccd61c10ae2f3c3d56cdefb5dc
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py strings
+
+Original file SHA-256 1a1d65e2e8b1ee4a364c5eb7fa5015d6da12423a09fd013bc94447a7f1c5e942
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //strings:strings
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -4,7 +4,7 @@
+     let mut greeting = String::new();
+     greeting.push_str("Hello, ");
+     greeting.push_str(name);
+-    greeting.push('!');
++    greeting.push("!");
+ 
+     println!("{greeting}");
+ }
+
+Edited file SHA-256 603828aa8c5ce1a2205925b8ee1d3e7fbe813daf7baee727307b09241d04e497
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-jvmsy684:strings
+Status 1
+
+Compiler output
+error: expected `char`, found `&str`
+ --> probe-jvmsy684/src/main.rt:7:19
+  |
+7 |     greeting.push("!");
+  |                   ^^^
+
+found 1 error

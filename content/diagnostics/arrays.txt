@@ -1,0 +1,49 @@
+Rattle by Example / arrays
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 022997082e4a936ce4fceb1803778b5c63d6bc20cfbfb5c22a0882bff735d0be
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py arrays
+
+Original file SHA-256 5ccc195a0eff82a254214fa208b5b6c761de819d30d4a937fbe77b0d12df3e98
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //arrays:arrays
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,7 +1,7 @@
+ #[unconfined]
+ fn main() {
+     let mut samples: [u8; 3] = [3, 5, 8];
+-    samples[1] = 7;
++    samples[3] = 7;
+ 
+     println!("{:?}", samples);
+     println!("Length: {}", samples.len());
+
+Edited file SHA-256 ef89c2f5fc194b43631ba6686698ac2e349210ffafb88b9bab4ea265a2a37b29
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-d52f4jl3:arrays
+Status 1
+
+Compiler output
+error: `main` has goals that its tactic doesn't prove
+ --> probe-d52f4jl3/src/main.rt:2:1
+  |
+2 | fn main() {
+  | ^
+      this-call : ThisCall
+      lock_limit : main-lock_limit ≤ this-call.lock_limit
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      enter_main : { result : ⊤; }
+    goal in_bounds-samples, line 4 : 3 < 3
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.arrays.crate.needs use main-in_bounds-samples-goal
+      pub main-in_bounds-samples {𝓁} : main-in_bounds-samples-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      main-in_bounds-samples known = grind_qf
+
+found 1 error

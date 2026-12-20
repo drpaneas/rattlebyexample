@@ -1,0 +1,57 @@
+Rattle by Example / source-to-silicon
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 de38afabb9190a83cdc323e978d9b222696dfab260884a71762e8a2971ffc26c
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py source-to-silicon
+
+Original file SHA-256 4e28efd304b8b1277264938020efad02d24adfbb1a5bc2b5ac4619544e6f001c
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //source-to-silicon:source_to_silicon
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -4,7 +4,7 @@
+     ensures progress { (low < result) × (result ≤ high) }
+     ensures exact { result ≡ (low + high) / 2 + 1 }
+ {
+-    low.midpoint(high) + 1
++    low.midpoint(high)
+ }
+ 
+ #[total]
+
+Edited file SHA-256 47004fb9ab15943fdd9cdcfdcc0f25014916ac1832003fd45f955033c7308db4
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-5p_gg662:source_to_silicon
+Status 1
+
+Compiler output
+error: `advance` has goals that its tactic doesn't prove
+ --> probe-5p_gg662/src/main.rt:2:1
+  |
+2 | fn advance(low: u32, high: u32) -> u32
+  | ^
+      this-call : ThisCall
+      args : { low : ℕ; high : ℕ; }
+      requires : ⟦low < high⟧ where low = args.low, high = args.high
+      ranges : { low : args.low < (2 ^ 32); high : args.high < (2 ^ 32); }
+      midpoint : { result : ℕ; ensures : { value : ⟦result ≡ (self + other) / 2⟧ where self = args.low, other = args.high, result = midpoint.result; }; range : midpoint.result < (2 ^ 32); }
+    goal returns-clause-progress, line 7 : ⟦(low < result) × (result ≤ high)⟧ where low = args.low, high = args.high, result = midpoint.result
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Prim.Native.Nat.◌<◌ known.args.low known.midpoint.result`, at `known.args.low` = `0`, `known.midpoint.result` = `0`, `known.args.high` = `1`, `Prim.Native.Nat.◌%◌ (Prim.Native.Nat.◌+◌ known.args.low known.args.high) 2`
+      -- = `1`, `Prim.Native.Nat.◌/◌ (Prim.Native.Nat.◌+◌ known.args.low known.args.high) 2` = `0`
+    goal returns-clause-exact, line 7 : ⟦result ≡ (low + high) / 2 + 1⟧ where low = args.low, high = args.high, result = midpoint.result
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.source_to_silicon.crate.contracts.advance-ensures-exact {𝓁} record {} known.this-call known.args.low known.args.high known.midpoint.result`
+      -- at `Prim.Native.Nat.◌/◌ (Prim.Native.Nat.◌+◌ known.args.low known.args.high) 2` = `0`, `known.args.high` = `1`, `known.midpoint.result` = `0`, `known.args.low` = `0`
+      -- `Prim.Native.Nat.◌%◌ (Prim.Native.Nat.◌+◌ known.args.low known.args.high) 2` = `1`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.source_to_silicon.crate.needs use advance-returns-clause-progress-goal
+      pub advance-returns-clause-progress {𝓁} : advance-returns-clause-progress-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      advance-returns-clause-progress known = grind_qf
+
+found 1 error

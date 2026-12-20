@@ -1,0 +1,51 @@
+Rattle by Example / rust-dialect
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 7cb62041c426b87b6dc6a36fa9091ee688ed9b23d34d823e844be477f2783a22
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py rust-dialect
+
+Original file SHA-256 9b293999bb18261efa8b0da76b5f546fa7343247ee271f24544371a192f68e10
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //rust-dialect:rust_dialect
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,9 +1,8 @@
+-#![dialect(Rust)]
+-
+ fn low_byte(value: u16) -> u8 {
+     value as u8
+ }
+ 
++#[unconfined]
+ fn main() {
+     println!("{}", low_byte(258));
+ }
+
+Edited file SHA-256 4744d9869213b8005045f704b053dc71052acbf4e703e7883010b572b3fee647
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-fpvuq62h:rust_dialect
+Status 1
+
+Compiler output
+error: `low_byte` has goals that its tactic doesn't prove
+ --> probe-fpvuq62h/src/main.rt:1:1
+  |
+1 | fn low_byte(value: u16) -> u8 {
+  | ^
+      this-call : ThisCall
+      args : { value : ℕ; }
+      ranges : { value : args.value < (2 ^ 16); }
+    goal cast-result, line 2 : args.value < (2 ^ 8)
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Prim.Native.Nat.◌<◌ known.args.value (Prim.Native.Nat.◌^◌ 2 8)`, at `known.args.value` = `256`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.rust_dialect.crate.needs use low_byte-cast-result-goal
+      pub low_byte-cast-result {𝓁} : low_byte-cast-result-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      low_byte-cast-result known = grind_qf
+
+found 1 error

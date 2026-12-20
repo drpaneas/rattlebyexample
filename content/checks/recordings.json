@@ -1,0 +1,126 @@
+{
+  "weak-contract": {
+    "fingerprint": "ced43ccfd4b024c9b814dfbe3025eb53966dc659315a7416ac06f8bfeaca66d4",
+    "diagnostic": "src/Lib.antt:5:32: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `low ≡ (low + high) / 2`, at `(low + high) / 2` = `1`, `high` = `2`, `low` = `0`, `(low + high) % 2` = `0`\n  (to paste this, add: from Prim.Native.Nat use ◌%◌)"
+  },
+  "first-contract": {
+    "fingerprint": "97902f7b840ecc1ec87b76bec091adc38336d496400820ab863f806f6d5e97b1",
+    "diagnostic": "src/Lib.antt:5:32: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `low / 2 + high / 2 ≡ (low + high) / 2`, at `(low + high) / 2` = `1`, `low / 2` = `0`, `high / 2` = `0`, `low` = `1`, `high` = `1`, `low % 2` = `1`, `high % 2` = `1`, `(low + high) % 2` = `0`\n  (to paste this, add: from Prim.Native.Nat use ◌%◌)"
+  },
+  "first-failure": {
+    "fingerprint": "890b60c0dc6835cf3902234a09bd8f463de5eac0eda00ce7f4e78e1b48b88006",
+    "diagnostic": "src/Lib.antt:4:32: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `low + high < 4294967296`, at `low` = `1`, `high` = `4294967295`"
+  },
+  "source-to-silicon": {
+    "fingerprint": "c38637fa1d78c145a46b57dba41d8fe0a6dd146d0f0422d659ac013f620905bb",
+    "diagnostic": "src/Lib.antt:4:33: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `low < (low + high) / 2`, at `(low + high) / 2` = `0`, `high` = `1`, `low` = `0`, `(low + high) % 2` = `1`\n  (to paste this, add: from Prim.Native.Nat use ◌%◌)"
+  },
+  "arithmetic": {
+    "fingerprint": "578f381c2a8580edacfb6a39a21019b208b4fd36e16be770d2714e8c70e28812",
+    "diagnostic": "src/Lib.antt:4:19: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `a + b < 256`, at `a` = `1`, `b` = `255`"
+  },
+  "functions": {
+    "fingerprint": "10159b2e759bd94cf52854e8319c5dad3fb9f99cbacb3f2bb4f69c05dd31722f",
+    "diagnostic": "src/Lib.antt:7:19: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `cond (ltb b a) a b ≡ min a b`, at `cond (ltb b a) a b` = `2`, `min a b` = `0`, `a` = `2`, `compare (suc b) a` = `lt`, `ltb b a` = `true`, `b` = `0`\n  (to paste this, add: from Prim.Native.Nat use compare, lt, suc; from std.Bool use true)"
+  },
+  "slices": {
+    "fingerprint": "28de12439c30dce5f92334553951678a6ad123c6dd122e95c25dc5d9e3b4d0ec",
+    "diagnostic": "src/Lib.antt:4:13: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `0 < len`, at `len` = `0`"
+  },
+  "binary-search": {
+    "fingerprint": "7e4320db9814dde87a46af9e3a5dab97dca019472eb4b98749791a040c8b470c",
+    "diagnostic": "src/Lib.antt:4:9: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that makes it hold — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `20 < 20`"
+  },
+  "requires-and-ensures": {
+    "fingerprint": "dd57c48cba29f466829a75c42aacc1bb46e5b9d4be9c6525c2606397c12f09c8",
+    "diagnostic": "src/Lib.antt:4:9: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that makes it hold — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `255 < 255`"
+  },
+  "total-functions": {
+    "fingerprint": "7a38155425e8bffbe4baffb1ae1d8fc1551827bf91c4569410f020a1d2eeb5c0",
+    "diagnostic": "src/Lib.antt:4:17: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `1 ≤ n`, at `n` = `0`"
+  },
+  "reference-contracts": {
+    "fingerprint": "90e5fa28dd532915971adff020ccbeea1bf46f1738dbb027aa339b917d1d1162",
+    "diagnostic": "src/Lib.antt:5:19: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `0 ≡ old + 1`, at `old` = `0`"
+  },
+  "named-clauses": {
+    "fingerprint": "1f68f9ce6fd4578024cf417668f221344b4d035f054c08ccab30cfc3456101cb",
+    "diagnostic": "src/Lib.antt:4:17: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `n - 0 ≤ 0 + 1`, at `n - 0` = `2`, `n` = `2`"
+  },
+  "open-goals": {
+    "fingerprint": "026ac6815868424c4c95c05aab0f3ef116d540b2e8d19724d6348dcc435a7d59",
+    "diagnostic": "src/Lib.antt:4:21: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `count + 1 < 256`, at `count` = `255`"
+  },
+  "local-proofs": {
+    "fingerprint": "f13944c254cf2ffb5462927aac7422e83867682f28c7510f15cb4736210c842f",
+    "diagnostic": "src/Lib.antt:4:19: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `a / 2 + b < 256`, at `a / 2` = `1`, `a` = `2`, `b` = `255`, `a % 2` = `0`\n  (to paste this, add: from Prim.Native.Nat use ◌%◌)"
+  },
+  "testing": {
+    "fingerprint": "d2be7975093769829d7a714c58f3c838b554a6d3a954ee7a9a15eba112b6c35f",
+    "diagnostic": "src/Lib.antt:5:27: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `even / 4 * 2 + even / 4 * 2 ≡ even`, at `even / 4` = `0`, `even` = `2`, `even / 2` = `1`, `even % 4` = `2`, `even % 2` = `0`"
+  },
+  "specifications": {
+    "fingerprint": "706239b48bab683e8a31a12fd2ac7e5cc3235b181fdfc0c9b1f78ebd13883df7",
+    "diagnostic": "src/Lib.antt:5:21: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `count + 1 ≡ count + count`, at `count` = `0`"
+  },
+  "branch-proof": {
+    "fingerprint": "f84ae29ebd482add8f603025e7f4cd1482b48a23dac9746c6de76667dda00d94",
+    "diagnostic": "src/Lib.antt:5:22: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `x ≡ y`, at `y` = `1`, `x` = `0`"
+  },
+  "ghost-fields": {
+    "fingerprint": "163b83874d8bed9c856b54d434c7aad93214af9e0bdc3f3e46f6923c02c435a8",
+    "diagnostic": "src/Lib.antt:5:9: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that makes it hold — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `1 % 2 ≡ 0`"
+  },
+  "loop-invariants": {
+    "fingerprint": "b0146d2e5dc9be311a96629672223977859b241d6945e613fb268057b0f6fa59",
+    "diagnostic": "src/Lib.antt:6:23: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `leb limit x ≡ ltb limit x`, at `leb limit x` = `true`, `ltb limit x` = `false`, `compare (suc limit) x` = `gt`, `x` = `0`, `limit` = `0`\n  (to paste this, add: from Prim.Native.Nat use compare, gt, suc; from std.Bool use false, true)"
+  },
+  "termination-measures": {
+    "fingerprint": "52c5184437a39a3033c9b8faacfbc25ebc747a9fc79992c3464c5b0aaf8200f4",
+    "diagnostic": "src/Lib.antt:4:21: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `len - (i + 0) < len - i`, at `len - (i + 0)` = `1`, `len - i` = `1`, `len` = `1`, `i` = `0`"
+  },
+  "recursive-proofs": {
+    "fingerprint": "c34259e7a89002e74cd45848b05b26acc39dfd3c2bc5cd67e4451fef7f901194",
+    "diagnostic": "src/Lib.antt:4:25: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `n < n`, at `n` = `1`"
+  },
+  "bit-shifts": {
+    "fingerprint": "c6028087b03686d30506cd8ee59219f789b1b459e1444f99d9c58671d1e66d7a",
+    "diagnostic": "src/Lib.antt:4:19: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `bit < 8`, at `bit` = `8`"
+  },
+  "unsafe-blocks": {
+    "fingerprint": "9dd77e0f7a7d58d3fe05f31e52efc465639510b41188f64cbb479c6466c0ccfd",
+    "diagnostic": "src/Lib.antt:4:21: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `i < len`, at `i` = `0`, `len` = `0`"
+  },
+  "assembly": {
+    "fingerprint": "936ec22f9f5aadd3bdf6442b6e4e53ed694738e36ea87c2d0d92183bd71616f8",
+    "diagnostic": "src/Lib.antt:5:16: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `0 ≡ x`, at `x` = `1`"
+  },
+  "verified-stack": {
+    "fingerprint": "44645bdead46a053d9ae905141b79b1cbeeea79ed43a70358f5cc63fc07eb886",
+    "diagnostic": "src/Lib.antt:5:19: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `len ≡ 0`, at `len` = `1`"
+  },
+  "verified-sort": {
+    "fingerprint": "c4c9dbbcdeca5d1067204b5de5461c7217b13952862c73f48c2d6eba1bc3df5f",
+    "diagnostic": "src/Lib.antt:5:13: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that makes it hold — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `◌≡◌ {A = ℕ} 12 17`"
+  },
+  "verified-allocator": {
+    "fingerprint": "c0d875769a3180fb7b74a1dc34d113795520bd82714c46507f5d70f3e4a426d9",
+    "diagnostic": "src/Lib.antt:5:23: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `2 ≡ size`, at `size` = `1`"
+  },
+  "verified-inx": {
+    "fingerprint": "fe45b5ebd6db3ec32a23f0670497fbb630dd26f9a3a6592199d1aec6f736f9bf",
+    "diagnostic": "src/Lib.antt:6:16: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `ltb 128 ((x + 1) % 256) ≡ eqb ((x + 1) % 256 / 128) 1`, at `eqb ((x + 1) % 256 / 128) 1` = `true`, `ltb 128 ((x + 1) % 256)` = `false`, `x` = `127`, `(x + 1) % 256` = `128`, `compare 129 ((x + 1) % 256)` = `gt`, `(x + 1) % 256 / 128` = `1`, `compare ((x + 1) % 256 / 128) 1` = `eq`, `(x + 1) / 256` = `0`, `(x + 1) % 256 % 128` = `0`\n  (to paste this, add: from Prim.Native.Nat use compare, eq, gt; from std.Bool use false, true)"
+  },
+  "verified-assembly": {
+    "fingerprint": "50472dd3e7b928a250a16426593789048a565861b3e6338a1747fb74c33752f4",
+    "diagnostic": "src/Lib.antt:5:9: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that makes it hold — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `0 ≡ (0 + 3 * 5) % 4294967296`"
+  },
+  "verified-decompressor": {
+    "fingerprint": "c587e4a0c3c6c46bcaedffa81a2d49d6fa7acc68388590f1e726f0042e402dc8",
+    "diagnostic": "src/Lib.antt:6:9: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that makes it hold — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `◌≡◌ {A = ℕ} 72 73`"
+  },
+  "verified-compiler": {
+    "fingerprint": "49b6784a0137a72b2a13d6992038cff10b6c8cce1406b7c50d76f23ef2ba2754",
+    "diagnostic": "src/Lib.antt:5:9: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that makes it hold — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `◌≡◌ {A = ℕ} 32 10`"
+  }
+}

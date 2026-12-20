@@ -1,0 +1,48 @@
+Rattle by Example / constants
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 642a5d321e69cf72a1b52b66d9038249e12b8cfae0439e47b5b454560968e103
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py constants
+
+Original file SHA-256 f817998928a7a3b8d393940f653b37555a6beadbe30aa4139a6b69d99cd24c45
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //constants:constants
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,4 +1,4 @@
+-const MINUTES_PER_HOUR: u32 = 60;
++const MINUTES_PER_HOUR: u32 = 0;
+ 
+ #[unconfined]
+ fn main() {
+
+Edited file SHA-256 5a88a14b52f14fb527addb48da947f0ce8a181d960e99af93604caac3cb4a983
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-u7v5qar_:constants
+Status 1
+
+Compiler output
+error: `main` has goals that its tactic doesn't prove
+ --> probe-u7v5qar_/src/main.rt:4:1
+  |
+4 | fn main() {
+  | ^
+      this-call : ThisCall
+      lock_limit : main-lock_limit ≤ this-call.lock_limit
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      enter_main : { result : ⊤; }
+    goal nonzero_div-hours, line 6 : 0 < 0
+      hours : { result : ℕ; is : hours.result ≡ 135 / 0; range : hours.result < (2 ^ 32); }
+    goal nonzero_rem-rest, line 7 : 0 < 0
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.constants.crate.needs use main-nonzero_div-hours-goal
+      pub main-nonzero_div-hours {𝓁} : main-nonzero_div-hours-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      main-nonzero_div-hours known = grind_qf
+
+found 1 error

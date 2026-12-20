@@ -15,7 +15,7 @@ def upstream_targets(catalog):
         if not lesson.get("excerpt"):
             continue
         target = lesson["target"]
-        if not re.fullmatch(r"//tests/programs/[a-z0-9_/]+:[a-z0-9_]+", target):
+        if not re.fullmatch(r"//(?:tests/programs|library/std/tests|examples)/[a-z0-9_/]+:[a-z0-9_]+", target):
             sys.exit(f"Invalid excerpt target {target!r}")
         # Use the upstream test fixture for inputs, environment and exit codes.
         # Do not execute shell commands from the lesson text.
@@ -48,16 +48,32 @@ def check_output(root, path, name):
     return True
 
 
+def x86_handler(entry):
+    # ELF64, little endian, e_machine = EM_X86_64 at byte 18.
+    config = entry.read_text()
+    return config.startswith("enabled\n") and re.search(
+        r"^offset 0\nmagic 7f454c460201[0-9a-f]{24}3e00", config, re.MULTILINE)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--include-upstream", type=Path, metavar="CATALOG",
-                        help="also check the excerpt targets from content/systems.json")
+    parser.add_argument("--include-upstream", type=Path, metavar="CATALOG", nargs="+", default=[],
+                        help="also check the excerpt targets from the given lesson catalogs")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent
     if not (root / "MODULE.bazel").is_file():
         sys.exit("Run the copy in the extracted examples directory.")
-    if platform.system() != "Linux" or platform.machine() != "x86_64":
+    # An ARM Linux VM can run the x86-64 compiler and its output through
+    # binfmt_misc. An enabled handler alone doesn't guarantee AVX2 support.
+    handlers = Path("/proc/sys/fs/binfmt_misc")
+    translated = platform.machine() == "aarch64" and any(
+        x86_handler(entry)
+        for entry in handlers.glob("*") if entry.name not in {"register", "status"}
+    )
+    if platform.system() != "Linux" or not (platform.machine() == "x86_64" or translated):
         sys.exit("The Rattle toolchain requires x86-64 Linux with AVX2.")
+    if translated:
+        print("Running x86-64 Linux programs through binfmt_misc.", flush=True)
 
     builds, tests, programs = [], [], []
     for build in sorted(root.glob("*/BUILD.bazel")):
@@ -81,8 +97,10 @@ def main():
         sys.exit("The examples directory must contain crates, programs and tests.")
 
     upstream_builds, upstream_tests = ([], [])
-    if args.include_upstream:
-        upstream_builds, upstream_tests = upstream_targets(args.include_upstream)
+    for catalog in args.include_upstream:
+        extra_builds, extra_tests = upstream_targets(catalog)
+        upstream_builds.extend(extra_builds)
+        upstream_tests.extend(extra_tests)
     excerpts = len(upstream_builds) + len(upstream_tests)
     print(f"Checking {len(builds)} crates and {excerpts} upstream examples.", flush=True)
 

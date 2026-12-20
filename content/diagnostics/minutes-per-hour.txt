@@ -1,0 +1,31 @@
+Rattle by Example / minutes-per-hour
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 e43ad88be325fa33c89aaccc855041ddf12af08a837da1849d7c9bb30ff4105c
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py minutes-per-hour
+
+Original file SHA-256 f817998928a7a3b8d393940f653b37555a6beadbe30aa4139a6b69d99cd24c45
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //constants:constants
+Status 0
+$ bazel-bin/constants/constants
+Status 0
+2h 15m
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,4 +1,4 @@
+-const MINUTES_PER_HOUR: u32 = 60;
++const MINUTES_PER_HOUR: u32 = 59;
+ 
+ #[unconfined]
+ fn main() {
+
+Edited file SHA-256 5d8cb950bdf3e41ab762b3d0faf91cf408fa33fd341aebe481db3ae649e8261d
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-tkx1ptmb:constants
+Status 0
+$ bazel-bin/probe-tkx1ptmb/constants
+Status 0
+
+Program output
+2h 17m

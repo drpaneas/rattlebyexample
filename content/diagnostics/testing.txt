@@ -1,0 +1,51 @@
+Rattle by Example / testing
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 891f58d1b48ffb11893ae51fb9e1470148c280718cbb58b923a916aaa54a8aef
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py testing
+
+Original file SHA-256 ba1c3cb26afee587b9ebce6be6b70dce7ddc7a1775dbe23c7bed9e22a6d27bd0
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //testing:testing
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -3,7 +3,7 @@
+     requires { even % 2 ≡ 0 }
+     ensures { result + result ≡ even }
+ {
+-    even / 2
++    (even / 4) * 2
+ }
+ 
+ #[test]
+
+Edited file SHA-256 d6dc7ab0745bbb581e18bb3c865b041143de5e6052a4a8e5c83851e774df9a7d
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-trotu_vw:testing
+Status 1
+
+Compiler output
+error: `half` has goals that its tactic doesn't prove
+ --> probe-trotu_vw/src/lib.rt:2:1
+  |
+2 | pub fn half(even: u8) -> u8
+  | ^
+      this-call : ThisCall
+      args : { even : ℕ; }
+      requires : ⟦even % 2 ≡ 0⟧ where even = args.even
+      ranges : { even : args.even < (2 ^ 8); }
+    goal returns, line 6 : ⟦result + result ≡ even⟧ where even = args.even, result = (args.even / 4) * 2
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.testing.contracts.half-ensures-as-written {𝓁} record {} known.this-call known.args.even (Prim.Native.Nat.◌*◌ (Prim.Native.Nat.◌/◌ known.args.even 4) 2)`
+      -- at `Prim.Native.Nat.◌/◌ known.args.even 4` = `0`, `known.args.even` = `2`, `Prim.Native.Nat.◌%◌ known.args.even 4` = `2`, `Prim.Native.Nat.◌/◌ known.args.even 2` = `1`, `Prim.Native.Nat.◌%◌ known.args.even 2` = `0`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.testing.crate.needs use half-returns-goal
+      pub half-returns {𝓁} : half-returns-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      half-returns known = grind_qf
+
+found 1 error

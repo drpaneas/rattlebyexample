@@ -1,0 +1,53 @@
+Rattle by Example / verified-inx
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 36f8813290a37fa633a5a392050212abcfa293508748c322012eb9b43827a185
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py verified-inx
+
+Original file SHA-256 2e6fe97351be1c4791e76848aa0b41de4bc4a57c8e32c56356cf72541e63897b
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //verified-inx:verified_inx
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -15,5 +15,5 @@
+     let next = cpu.x.wrapping_add(1);
+     cpu.x = next;
+     cpu.z = next == 0;
+-    cpu.n = next >= 128;
++    cpu.n = next > 128;
+ }
+
+Edited file SHA-256 99aae4c3d53b12b647df642db18f81a0f90cc6b9b8ae818c8c59074106502fb6
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-10ho5a0u:verified_inx
+Status 1
+
+Compiler output
+error: `inx` has goals that its tactic doesn't prove
+ --> probe-10ho5a0u/src/lib.rt:9:1
+  |
+9 | pub fn inx(cpu: &mut Cpu)
+  | ^
+      this-call : ThisCall
+      args : { cpu : MutValue Cpu-Value; }
+      ranges : { cpu-x : args.cpu.old.x < (2 ^ 8); }
+      wrapping_add-next : { result : ℕ; ensures : ⟦value : $at usize_bits λ bits. result ≡ (self + other) % 2 ^ bits; low_bits : result % 2 ^ $least ≡ (self + other) % 2 ^ $least; exact : self ≤ result → result ≡ self + other; at_most : result ≤ self + other⟧ where self = args.cpu.old.x, other = 1, result = wrapping_add-next.result; range : wrapping_add-next.result < (2 ^ 8); }
+      end-cpu : args.cpu.new ≡ { x = wrapping_add-next.result; z = eqb wrapping_add-next.result 0; n = ltb 128 wrapping_add-next.result; c = args.cpu.old.c; }
+    goal returns-clause-negative, line 18 : ⟦cpu.new.n ≡ leb 128 cpu.new.x⟧ where cpu = args.cpu
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.verified_inx.contracts.inx-ensures-negative {𝓁} record {} known.this-call known.args.cpu record {}`
+      -- at `native.Bool.leb 128 known.args.cpu.new.x` = `std.Bool.true`, `known.args.cpu.new.n` = `std.Bool.false`, `known.args.cpu.new.x` = `128`, `known.wrapping_add-next.result` = `128`, `Prim.Native.Nat.compare known.wrapping_add-next.result 0` = `Prim.Native.Nat.gt`, `native.Bool.eqb known.wrapping_add-next.result 0` = `std.Bool.false`, `Prim.Native.Nat.compare 129 known.wrapping_add-next.result`
+      -- = `Prim.Native.Nat.gt`, `native.Bool.ltb 128 known.wrapping_add-next.result` = `std.Bool.false`, `known.args.cpu.old.x` = `127`, `Prim.Native.Nat.◌%◌ (Prim.Native.Nat.◌+◌ known.args.cpu.old.x 1) 256`
+      -- = `128`, `Prim.Native.Nat.◌%◌ known.wrapping_add-next.result 256` = `128`, `Prim.Native.Nat.◌/◌ (Prim.Native.Nat.◌+◌ known.args.cpu.old.x 1) 256` = `0`
+      -- `Prim.Native.Nat.◌/◌ known.wrapping_add-next.result 256` = `0`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.verified_inx.crate.needs use inx-returns-clause-negative-goal
+      pub inx-returns-clause-negative {𝓁} : inx-returns-clause-negative-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      inx-returns-clause-negative known = grind_qf
+
+found 1 error

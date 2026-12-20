@@ -1,0 +1,49 @@
+Rattle by Example / overflow
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 7ba3a675b3b6f6c16fd4ff06bb4b1d6c2c3a4c13bf977cd587aaf2edd98dc54a
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py overflow
+
+Original file SHA-256 57adba7f5d4202959183cb59cc8c992b03a8c4db13d4efabf79285f272a2778a
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //overflow:overflow
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,7 +1,7 @@
+ #[unconfined]
+ fn main() {
+     let last = 255u8;
+-    println!("{}", last.wrapping_add(1));
++    println!("{}", last + 1);
+     println!("{}", last.saturating_add(1));
+     println!("{:?}", last.checked_add(1));
+ }
+
+Edited file SHA-256 c2d27775cc420f8ce635c13925ce8a42187ddff70da8b5bfffef4d222af05b87
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-wm9o8cjx:overflow
+Status 1
+
+Compiler output
+error: `main` has goals that its tactic doesn't prove
+ --> probe-wm9o8cjx/src/main.rt:2:1
+  |
+2 | fn main() {
+  | ^
+      this-call : ThisCall
+      lock_limit : main-lock_limit ≤ this-call.lock_limit
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      enter_main : { result : ⊤; }
+    goal println!overflow_add-last, line 4 : (255 + 1) < (2 ^ 8)
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.overflow.crate.needs use main-println!overflow_add-last-goal
+      pub main-println!overflow_add-last {𝓁} : main-println!overflow_add-last-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      main-println!overflow_add-last known = grind_qf
+
+found 1 error

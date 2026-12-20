@@ -1,0 +1,37 @@
+Rattle by Example / increasing-measure
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 dd6d83516ee924d6976fe3ed8e9a240526616421549e7ff7a459c9c18db0a9e8
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py increasing-measure
+
+Original file SHA-256 f5b42a0bd1aa7a28ead5277ac82b42de8700a082ba1a08c4797351a0a673ea7d
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //termination-measures:termination_measures
+Status 0
+
+--- proofs/Invariants.antt
++++ proofs/Invariants.antt
+@@ -8,5 +8,5 @@
+ abbrev pub each_index {𝓁} : each_index-given {𝓁, _}
+ each_index = record {
+   loop-index = λ _. Unit {0};
+-  loop-index-measure = λ now. length now.items - now.index;
++  loop-index-measure = λ now. now.index;
+ }
+
+Edited file SHA-256 10c6afc9b6865d6d7641c7ac21a9c62bfae1816109ae366633190db9530e5fab
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-o0wxeqvo:termination_measures
+Status 1
+
+Compiler output
+error: `omega`: the goal does not follow from what it read. All of that holds, and the goal fails, at `known.index.result` = 1, `known.loop-index.index` = 0, `known.len.result` = 1, `length known.args.items.now` = 1, `address_space known.target` = 3, `2 ^ usize_bits` = 3. It read 15 hypotheses about numbers, 12 of them from the fields of hypotheses that are records. 4 of them have no atom in common with the goal, directly or through others, and are not absurd by themselves. It passed over 2 in reach that it does not read. A fact that it needs may stand in no hypothesis: hand it over in the list, `omega h`
+  --> probe-o0wxeqvo/proofs/Lib.antt:11:33
+   |
+11 |   loop-index-smaller = λ known. omega (
+   |                                 ^^^^^^^
+      `grind` with the same list may prove it: it also splits on the premise of a hypothesis, opens more records and compares products by their factors
+      long terms are shown computed here, as a hole's goal is
+      these don't unfold here, and an `unfolding` line may name them: `RattleSpecs.ThisTarget.usize_bits`
+      (to paste this, add: from RattleGenerated.Prelude use length, usize_bits, ◌^◌; from RattleLanguage.Target use address_space)
+
+found 1 error

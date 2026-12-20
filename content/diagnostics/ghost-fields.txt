@@ -1,0 +1,50 @@
+Rattle by Example / ghost-fields
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 7c38d0cbce1ca60242c63b4391240ab804b8596178064e7f8f4f5c8ae87a460f
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py ghost-fields
+
+Original file SHA-256 bb39ac8504b36bb175bd2e50b54f908720734b50f952e1ee3730c97e28897408
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //ghost-fields:ghost_fields
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -16,6 +16,6 @@
+     pub fn new() -> Even
+         ensures { result ≡ 0 }
+     {
+-        Even { n: 0 }
++        Even { n: 1 }
+     }
+ }
+
+Edited file SHA-256 0615f25814601109a8f4132c14e4797c3215de3f506dd1dd8e92fc2b31cd77f2
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-wa0yrm7t:ghost_fields
+Status 1
+
+Compiler output
+error: `impl-Even-new` has goals that its tactic doesn't prove
+  --> probe-wa0yrm7t/src/lib.rt:16:5
+   |
+16 |     pub fn new() -> Even
+   |     ^
+      this-call : ThisCall
+    goal invariant_of-result, line 19 : Even-invariant-Even-as-written 1
+      -- the invariant of `Even` is ⟦even : n % 2 ≡ 0⟧
+      -- change the statement, or bring in a hypothesis that makes it hold — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `std.Path.◌≡◌ (Prim.Native.Nat.◌%◌ 1 2) 0`
+    goal returns, line 19 : ⟦result ≡ 0⟧ where result = Even-make-Even 1
+      -- change the statement, or bring in a hypothesis that makes it hold — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.ghost_fields.contracts.impl-Even-new-ensures-as-written {𝓁} record {} known.this-call (Rattle.ghost_fields.crate.private.Even-make-Even {𝓁} 1)`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.ghost_fields.crate.needs use impl-Even-new-invariant_of-result-goal
+      pub impl-Even-new-invariant_of-result {𝓁} : impl-Even-new-invariant_of-result-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      impl-Even-new-invariant_of-result known = grind_qf
+
+found 1 error

@@ -1,0 +1,39 @@
+Rattle by Example / boxes
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 fa157250616515ad8d7cc823529e90de358fe8ecf0def9067b0951ec91d958e2
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py boxes
+
+Original file SHA-256 08ac16617906fe75b648c7c527fdd18ec92a940dfb5a3fb042b7a60111e117bb
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //boxes:boxes
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -2,7 +2,7 @@
+ fn main() {
+     let mut booking = Box::new(4u8);
+     let original = *booking;
++    let confirmed = booking;
+     *booking = 9;
+-    let confirmed = booking;
+     println!("{original} to {}", *confirmed);
+ }
+
+Edited file SHA-256 1890b65d9a25be00adce0d2836e0205cbff1ddef7acfa3e6bc8f832983e7ec41
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-4amyaivu:boxes
+Status 1
+
+Compiler output
+error: this value may have been moved
+ --> probe-4amyaivu/src/main.rt:6:6
+  |
+6 |     *booking = 9;
+  |      ^^^^^^^
+note: the move is at probe-4amyaivu/src/main.rt:5:21
+  |
+5 |     let confirmed = booking;
+  |                     ^^^^^^^
+
+found 1 error

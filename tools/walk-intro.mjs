@@ -124,7 +124,7 @@ function overflow() {
   const policies = [
     ['Start at the last value', 'Here’s a counter with room for one byte. If it already reads 255, where should the next click take it?', '255', 'last'],
     ['Wrap around', '`wrapping_add(1)` works like a clock. One click past the largest value takes us back to 0.', '0', 'wrapping'],
-    ['Stay at the limit', 'Start from 255 again. This time `saturating_add(1)` leaves the needle at the highest value. A volume knob might work this way.', '255', 'saturating'],
+    ['Keep white pixels white', 'For a grayscale pixel, 255 is white and 0 is black. What would wrapping do here? With `saturating_add(1)`, the pixel stays at 255.', '255', 'saturating'],
     ['Report the overflow', 'The last call also starts at 255. This time we want to know whether the number fit. There’s no byte for 256, so `checked_add(1)` returns `None`.', 'None', 'checked'],
   ]
   return policies.map(([title, body, result, name], i) => {
@@ -152,8 +152,8 @@ function price() {
   return [
     step('Split 305 cents', 'Each group of 100 makes one dollar. We have three groups and five cents left. How should those two numbers look on the tag?',
       'Three dollars and five cents. The price tag shows a question mark.', split + tag('?')),
-    step('Try it without padding', 'Printing 3, a decimal point and 5 gives `$3.5`. A customer would read that as three dollars and fifty cents. Which digit is missing?',
-      'A tag reading $3.5 puts the 5 in the tenths place.', split + tag('$3.5')),
+    step('Place the cents', 'The rightmost digit counts single cents. The digit to its left counts groups of ten cents. How many groups of ten do we have?',
+      'There are two spaces for cents. The 5 belongs on the right.', split + tag('$3._5')),
     step('Give the cents two places', 'In `{change:02}` the 2 asks for two places. The 0 fills the empty place on the left. The number is still 5, and the text is now `05`.',
       'The price tag now reads $3.05.', split + tag('$3.05')),
   ]
@@ -227,7 +227,7 @@ function countdown() {
   const checks = [
     ['Test before printing', 'The first test is true. Print 3, then subtract 1. Which line runs next?'],
     ['Back to the test', 'The loop checks `remaining > 0` again. Two is greater than zero, so we print 2 and subtract 1.'],
-    ['One more pass', 'We print 1 and subtract 1. Now `remaining` is zero. Will the next test let us print it?'],
+    ['One more pass', 'One is the smallest value that passes the test. That leaves just enough to subtract 1. Will the next test let us print zero?'],
     ['Lift off!', 'Zero isn’t greater than zero. We skip both the print and the subtraction and go straight to the line after the loop.'],
   ]
   return checks.map(([title, body], i) => {
@@ -265,11 +265,13 @@ function aisle() {
 function smaller() {
   const crowd = seating(12, 8)
   return [
-    step('Count the guests and chairs', 'Each guest gets at most one chair. Twelve guests came, but only eight chairs are ready. Which number limits how many can sit?',
+    step('Try the first table', 'Five guests, four chairs. The call `smaller(5, 4)` gives us 4. Can we reuse the same function for a bigger table?',
+      'Four of the five guests can sit at the first table.', seating(5, 4, 4) + label(160, 90, 'smaller(5, 4) = 4')),
+    step('Change both inputs', 'The program calls `smaller(12, 8)`. Twelve guests came, but only eight chairs are ready. Which number limits how many can sit?',
       'Twelve guests wait in front of eight chairs.', crowd + label(160, 90, 'smaller(12, 8)')),
     step('Follow the comparison', 'Inside `smaller`, `a` is 12 and `b` is 8. The test `a < b` is false, so we take the branch that returns `b`.',
       'Eight guests take a chair and four are left standing.', seating(12, 8, 8) + label(160, 90, '12 < 8   false')),
-    step('Return to the caller', 'The contract says the answer is the smaller number. That’s 8 here. Back in `main` the name `limit` now holds that answer, ready to print.',
+    step('Return to the caller', 'Back in `main`, `limit` holds 8. Both tables had too few chairs. What should the same function return for 3 guests and 8 chairs?',
       'The helper returns 8 to main, where limit holds 8.', seating(12, 8, 8) + bracket(35, 83, 166) + label(252, 86, 'limit = 8')),
   ]
 }
@@ -307,7 +309,7 @@ function dialect() {
   return [
     step('Read two bytes', 'The two lit bits stand for 256 and 2. Add them to get 258. Each group of eight bits makes one byte.',
       'The high byte is 00000001. The low byte is 00000010. Together they represent 258.', high + low + label(160, 21, 'u16 = 258', 'large')),
-    step('Keep the low byte', 'In the Rust dialect, `value as u8` keeps the eight bits on the right. The bit worth 256 disappears. What number is left?',
+    step('Keep the low byte', 'With this dialect selected, `value as u8` keeps the eight bits on the right. The bit worth 256 disappears. What number is left?',
       'Only the low eight bits remain. They represent 2.', low + label(240, 23, 'u8') + snake(80, 35, 2)),
     step('Make the cut explicit', 'Plain Rattle asks us to prove the value fits. We can first take the remainder after dividing by 256. That leaves exactly the low byte.',
       '258 divided by 256 leaves 2. This remainder fits in one byte.', low + label(240, 23, 'u8') + tile(74, 52, 102, '258 % 256') + arrow(131, 52, 165)),
@@ -373,8 +375,11 @@ function history() {
       'One entry, page 4.', stack([4])),
     step('Follow a link to page 9', '`push(9)` puts the new page on top. If you press Back now, which number should come off the stack?',
       'Page 9 sits on top of page 4.', stack([4, 9])),
-    step('Go back one page', '`pop()` removes page 9 and gives it to you as `Some(9)`. Now the last page in the vector is 4 again.',
+    step('Leave page 9', '`pop()` gives us `Some(9)`, the page we just left. Look at the stack. Which page should the browser display now?',
       'Page 9 has moved to latest. Only 4 remains in history.', stack([4], true)),
+    step('Display page 4', 'The top of the stack is now page 4. Adding page 9 and then removing it restored the original history.',
+      'The history contains one entry, page 4. The browser displays that page.',
+      stack([4]) + pointer(103, 50) + tile(226, 84, 100, 'Page 4', 'mint')),
   ]
 }
 
@@ -414,7 +419,7 @@ function utf8() {
   return [
     step('One byte for c', 'Each crate holds one byte, written in hexadecimal. The first three letters each fit in one crate. Their positions and byte offsets agree.',
       'The bytes 63, 61 and 66 encode c, a and f at offsets 0, 1 and 2.', tape(0, 3)),
-    step('Two bytes for é', 'The pair `C3 A9` encodes a single `é`. The start is at offset 3. A cut at 4 would separate the two bytes.',
+    step('Two bytes for é', 'The pair `C3 A9` encodes a single `é`. It starts at offset 3. Where does the next character start?',
       'The fourth character spans byte offsets 3 and 4.', tape(3, 2)),
     step('Where does ! begin?', 'The exclamation mark is character number 4 when you count from zero, but it starts at byte 5. That’s the number `char_indices()` reports.',
       'The fifth character begins at offset 5, after the two bytes for é.', tape(5, 1)),
@@ -441,10 +446,10 @@ function parse() {
 function words() {
   const line = '  red   green blue  '
   const scenes = [
-    ['Prepare the iterator', 'Each dot marks a space in `line`. Creating the iterator and adding `take(2)` sets up the rules. No words have been requested yet.'],
-    ['Ask for the first word', '`collect()` asks for a word. We skip the two leading spaces and borrow the slice for `red`. How many words do the next three spaces give us?'],
-    ['Skip the whole gap', 'Those spaces only separate words. The next request gives us `green`. The vector now holds two slices into the original line.'],
-    ['Stop before blue', '`collect()` asks again, but `take(2)` has handed out its two words. It returns `None` without asking the source for `blue`.'],
+    ['Pick two words', 'Each dot marks a space. Read from the left. Which words will get through `take(2)`?'],
+    ['Ask for the first word', 'The iterator skips the two leading spaces and gives us `red`. How many words do the next three spaces give us?'],
+    ['Skip the whole gap', 'Those spaces only separate words. The next request gives us `green`. Do we need to ask the source for one more word?'],
+    ['Stop before blue', '`take(2)` has handed out its two words, so it returns `None`. Look at the brackets. Each entry in the vector built by `collect()` points into the original line.'],
   ]
   return scenes.map(([title, body], i) => {
     const source = [...line].map((c, j) => label(46 + j * 12, 37, c === ' ' ? '·' : c, 'large')).join('')

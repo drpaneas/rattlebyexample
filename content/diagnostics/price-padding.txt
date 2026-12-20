@@ -1,0 +1,33 @@
+Rattle by Example / price-padding
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 7485c703d6a21d891dc99b000c2fce81f2d981d98e0cb2e4f8af89a11f6f0a3c
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py price-padding
+
+Original file SHA-256 0498e741ec2773230baa616b57916551a5468aba64f1f6b7c051f6a092b02d2d
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //formatting:formatting
+Status 0
+$ bazel-bin/formatting/formatting
+Status 0
+Price: $3.05
+
+--- src/main.rt
++++ src/main.rt
+@@ -4,6 +4,6 @@
+     let dollars = cents / 100;
+     let change = cents % 100;
+ 
+-    let tag = format!("${dollars}.{change:02}");
++    let tag = format!("${dollars}.{change}");
+     println!("Price: {tag}");
+ }
+
+Edited file SHA-256 8199629e2ff9f7ccba1dcb36da0983976e577b0321051da750d3cbf9a599ff80
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-w4wb47dd:formatting
+Status 0
+$ bazel-bin/probe-w4wb47dd/formatting
+Status 0
+
+Program output
+Price: $3.5

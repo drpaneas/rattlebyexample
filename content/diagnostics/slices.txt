@@ -1,0 +1,45 @@
+Rattle by Example / slices
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 14543b4466104d3b04c8d06af53ceae991e6fc401631ecb2e076076db8a74cdc
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py slices
+
+Original file SHA-256 fd06170eda5e732882fd578510a1649e0e53ae62980b9bb7bdfeda8de063bc88
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //slices:slices
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,5 +1,4 @@
+ fn first_byte(items: &[u8]) -> Option<u8> {
+-    if items.is_empty() { return None; }
+     Some(items[0])
+ }
+
+Edited file SHA-256 ef6edb830f1a6b0b9dbb07e3a8d7e20c709d4da0e190664cc59b732343be879b
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-qnhz48xe:slices
+Status 1
+
+Compiler output
+error: `first_byte` has goals that its tactic doesn't prove
+ --> probe-qnhz48xe/src/main.rt:1:1
+  |
+1 | fn first_byte(items: &[u8]) -> Option<u8> {
+  | ^
+      this-call : ThisCall
+      args : { items : slice-RefSlice-Value ℕ; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      ranges : { items-length : (2 * (length args.items.now)) < (address_space target); items-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.items.now; }
+    goal in_bounds-items, line 2 : 0 < (length args.items.now)
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.slices.crate.needs use first_byte-in_bounds-items-goal
+      pub first_byte-in_bounds-items {𝓁} : first_byte-in_bounds-items-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      first_byte-in_bounds-items known = grind_qf
+
+found 1 error

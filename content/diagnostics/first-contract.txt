@@ -1,0 +1,51 @@
+Rattle by Example / first-contract
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 b5f170a475346e2e8d13d2c2d4a3cf9584671b223c3b616cbad53a91b4b9ddf3
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py first-contract
+
+Original file SHA-256 8e9a4b1fb1a12293fed20526d43676e5e44d573027310e5130d25a4396d37a6b
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //first-contract:first_contract
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -3,5 +3,5 @@
+     requires { low ≤ high }
+     ensures { result ≡ (low + high) / 2 }
+ {
+-    low + (high - low) / 2
++    low / 2 + high / 2
+ }
+
+Edited file SHA-256 2f516f672ee64649a25f7ca18d28e9e0525ca3107d2e3e5cf165c42f41632412
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-m3jgb42j:first_contract
+Status 1
+
+Compiler output
+error: `midpoint` has goals that its tactic doesn't prove
+ --> probe-m3jgb42j/src/lib.rt:2:1
+  |
+2 | pub fn midpoint(low: u32, high: u32) -> u32
+  | ^
+      this-call : ThisCall
+      args : { low : ℕ; high : ℕ; }
+      requires : ⟦low ≤ high⟧ where low = args.low, high = args.high
+      ranges : { low : args.low < (2 ^ 32); high : args.high < (2 ^ 32); }
+    goal returns, line 6 : ⟦result ≡ (low + high) / 2⟧ where low = args.low, high = args.high, result = (args.low / 2) + (args.high / 2)
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.first_contract.contracts.midpoint-ensures-as-written {𝓁} record {} known.this-call known.args.low known.args.high (Prim.Native.Nat.◌+◌ (Prim.Native.Nat.◌/◌ known.args.low 2) (Prim.Native.Nat.◌/◌ known.args.high 2))`
+      -- at `Prim.Native.Nat.◌/◌ (Prim.Native.Nat.◌+◌ known.args.low known.args.high) 2` = `1`, `Prim.Native.Nat.◌/◌ known.args.low 2` = `0`, `Prim.Native.Nat.◌/◌ known.args.high 2` = `0`
+      -- `known.args.low` = `1`, `known.args.high` = `1`, `Prim.Native.Nat.◌%◌ known.args.low 2` = `1`, `Prim.Native.Nat.◌%◌ known.args.high 2` = `1`, `Prim.Native.Nat.◌%◌ (Prim.Native.Nat.◌+◌ known.args.low known.args.high) 2`
+      -- = `0`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.first_contract.crate.needs use midpoint-returns-goal
+      pub midpoint-returns {𝓁} : midpoint-returns-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      midpoint-returns known = grind_qf
+
+found 1 error

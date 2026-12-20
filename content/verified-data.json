@@ -1,0 +1,239 @@
+[
+  {
+    "slug": "verified-stack",
+    "title": "A verified stack",
+    "intro": "Visit page 4, follow a link to page 9, then press Back. Can we prove that the history contains exactly the same pages as before the click, even if it moved to a bigger buffer?",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "    #[total]\n    pub fn push(&mut self, value: T)\n        ensures { self.new ≡ self.old ++ [ value ] }\n    {\n        if self.len == self.capacity {\n            let capacity = 2 * self.len + 1;\n            let buffer = allocate::<T>(capacity);\n            unsafe { ptr::copy_nonoverlapping(self.buffer.as_ptr(), buffer.as_ptr(), self.len) };\n            unsafe { deallocate(self.buffer, self.capacity) };\n            self.buffer = buffer;\n            self.capacity = capacity;\n        }\n        unsafe { ptr::write(self.buffer.as_ptr().add(self.len), value) };\n        self.len += 1;\n    }\n\n    #[total]\n    pub fn pop(&mut self) -> Option<T>\n        ensures if_empty { result ≡ None → (self.old ≡ []) × (self.new ≡ []) }\n        ensures otherwise_last { (last : T) → result ≡ Some last → self.old ≡ self.new ++ [ last ] }\n    {\n        if self.len == 0 {\n            return None;\n        }\n        self.len -= 1;\n        Some(unsafe { ptr::read(self.buffer.as_ptr().add(self.len)) })\n    }",
+        "notes": [
+          {
+            "line": 2,
+            "text": "The example uses a `Vec<T>` as a stack. Read the contracts for `push` and `pop` first. They describe the history as a list, with the current page on the right. The buffer address and capacity can change."
+          },
+          {
+            "line": 3,
+            "text": "The two plus signs join lists. In our history, `[4] ++ [9]` gives `[4, 9]`. The same rule works for any previous history."
+          },
+          {
+            "line": 5,
+            "text": "When all slots are in use, the vector grows. For a full stack of length 1 the new capacity is 3."
+          },
+          {
+            "line": 8,
+            "text": "The handwritten proof in `proofs/Methods.antt` accounts for the live elements as the code copies them to a separate buffer and releases the old one."
+          },
+          {
+            "line": 13,
+            "text": "The next free slot is at index `self.len`. The write fills it before the length increases."
+          },
+          {
+            "line": 19,
+            "text": "A pop can return `None` only if the list starts and ends empty. That rules out `None` immediately after a push."
+          },
+          {
+            "line": 20,
+            "text": "Putting the popped page back must reconstruct the old list. There’s only one way to split `[4, 9]` into a shorter list and its last page. We get `[4]` and `Some(9)`."
+          },
+          {
+            "line": 25,
+            "text": "An empty stack already returned. Subtracting one from the positive length gives the index of the last live element."
+          }
+        ]
+      },
+      {
+        "path": "proofs/Methods.antt",
+        "code": "popped_some : {A : Type 0} (old new rest : List A) (x : A)\n    → old ≡ rest ++ [ x ]\n    → new ≡ rest\n    → IsPopped old new (some x)\npopped_some old new rest x e is_rest = record {\n  if_empty = λ h. absurd grind;\n  otherwise_last = λ _ h. e ∙ λ i. sym is_rest i ++ [ or_else x (h i) ];\n}",
+        "notes": [
+          {
+            "line": 2,
+            "text": "The helper assumes that the list originally ended with `x` and that the remaining elements were `rest`. In the picture these are 9 and `[4]`."
+          },
+          {
+            "line": 4,
+            "text": "Given those facts and `new ≡ rest`, the helper has to prove both clauses of `pop` for `Some(x)`."
+          },
+          {
+            "line": 6,
+            "text": "The first clause starts by assuming the result was `None`. That contradicts `Some(x)`, so `absurd grind` settles this case."
+          },
+          {
+            "line": 7,
+            "text": "The second clause uses the original split `e` and substitutes the new list for the rest. The full method proof separately justifies the pointer read."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Walkthrough",
+      "text": "Operation    Stack    Capacity   Result\nstart        [4]         1\npush(9)      [4, 9]      3\npop()        [4]         3       Some(9)"
+    },
+    "try": "Continue from the last row of the walkthrough. Call `pop()` twice more. What does each call return, and how many slots does the buffer have at the end?",
+    "answer": "The first call returns `Some(4)` and leaves an empty list. The second returns `None`. The buffer still has three slots. Only the length changes when we pop an item. A test that stops after popping 9 never checks either of these cases.",
+    "refs": [
+      "rattle/tests/programs/vec/vec/src/lib.rt",
+      "rattle/tests/programs/vec/vec/specs/Lib.antt",
+      "rattle/tests/programs/vec/vec/proofs/Methods.antt",
+      "rattle/tests/programs/vec/vec/proofs/Lists.antt",
+      "rattle/docs/BY_HAND.md",
+      "rattle/NOTICE"
+    ],
+    "excerpt": true,
+    "target": "//tests/programs/vec/vec:vec",
+    "command": "bazel build //tests/programs/vec/vec:vec"
+  },
+  {
+    "slug": "verified-sort",
+    "title": "A verified sort",
+    "intro": "Imagine a sorting routine that replaces every number with zero. Its output is in order. What else must we ask it to prove?",
+    "files": [
+      {
+        "path": "src/main.rt",
+        "code": "fn ordered(items: &mut [u32])\n    ensures sorted { specs.cmp.IsSorted specs.cmp.nat_cmp items.new }\n    ensures same { specs.cmp.Perm items.old items.new }\n{\n    items.sort();\n}\n\nfn by_tens(items: &mut [u32])\n    ensures { specs.sort.Sorts (λ x y. specs.cmp.nat_cmp (x / 10) (y / 10)) items }\n{\n    items.sort_by_key(|item: &u32| -> u32 ensures { result ≡ item.now / 10 } { *item / 10 });\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "The upstream test passes a mutable slice. Its initial and final contents appear in the contract as `items.old` and `items.new`."
+          },
+          {
+            "line": 2,
+            "text": "`IsSorted` compares the output values in natural number order. Equal neighbors are allowed."
+          },
+          {
+            "line": 3,
+            "text": "`Perm` requires a permutation. Each value must appear just as many times as it did in the input. This rules out replacing everything with zeros unless every input was already zero."
+          },
+          {
+            "line": 5,
+            "text": "The standard library proves the properties of `sort`. Here `ordered` uses that contract, so its proof can leave the details of the sorting algorithm to the library."
+          },
+          {
+            "line": 9,
+            "text": "Now sort by tens. Integer division gives 31 and 30 the same key, 3. The `Sorts` contract also promises stability. Values with equal keys keep their original order."
+          },
+          {
+            "line": 11,
+            "text": "The closure’s contract connects the executable key calculation to the mathematical comparison. The proof below uses that promise."
+          }
+        ]
+      },
+      {
+        "path": "proofs/Lib.antt",
+        "code": "pub by_tens : needs.by_tens-needs\nby_tens = record {\n  returns = λ known.\n      subst (λ new. Sorts _ (record { old = known.args.items.old; new = new }))\n        (sym known.end-items)\n        (known.sort_by_key.ensures.sorts (λ x. x / 10) λ _ _ _ _ _ gives. gives.lower);\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "Rattle generates `by_tens-needs` from the implementation and contract. The proof fills the field for the return value."
+          },
+          {
+            "line": 4,
+            "text": "The helper `subst` transports a proof across an equality. Here `end-items` connects the slice returned by the library’s mutable borrow to the final slice seen by the caller."
+          },
+          {
+            "line": 6,
+            "text": "Start with the library’s `sorts` promise. Give it the key function `λ x. x / 10` and the fact from the closure’s contract that it computes that key."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Walkthrough",
+      "text": "Input     [31, 17, 12, 30, 5]\nby_tens   [5, 17, 12, 31, 30]\nordered   [5, 12, 17, 30, 31]"
+    },
+    "try": "Find two numbers that `ordered` and `by_tens` would put in different orders. What must be true of their keys and of their starting order?",
+    "answer": "Use two different numbers with the same key and put the larger one first. For example, `[31, 30]` stays in that order under `by_tens`. Sorting by value gives `[30, 31]`. Both outputs are permutations and both have keys `[3, 3]`. Stability is what distinguishes them.",
+    "refs": [
+      "rattle/library/std/tests/collections/sorting/src/main.rt",
+      "rattle/library/std/tests/collections/sorting/specs/Lib.antt",
+      "rattle/library/std/tests/collections/sorting/proofs/Lib.antt",
+      "rattle/library/std/tests/collections/sorting/BUILD.bazel",
+      "rattle/library/std/src/slice/sort.rt",
+      "rattle/library/core/specs/Sequences/Sort.antt",
+      "rattle/library/core/specs/Traits/Cmp.antt"
+    ],
+    "excerpt": true,
+    "target": "//library/std/tests/collections/sorting:sorting",
+    "command": "bazel test //library/std/tests/collections/sorting:sorting_test"
+  },
+  {
+    "slug": "verified-allocator",
+    "title": "A verified memory allocator",
+    "intro": "You allocate a four-byte buffer and write two bytes. When you free it, which size should you give the allocator? Follow the size from the allocation request to the call that returns the block.",
+    "files": [
+      {
+        "path": "src/lib.rt",
+        "code": "pub trait Allocator<level l> logic l {\n    /// How long its blocks are lent. An arena would take them back when this ends.\n    ghost life: { Self → specs.Lifetime };\n    /// What it takes to free a block, besides its bytes.\n    ghost may_free: { Self → specs.OfBlocks {l} };\n\n    fn allocate(&self, size: usize) -> Option<NonNull<u8>>\n        requires { 0 < size }\n        ensures* { specs.if_some result (specs.block (life self.now) (may_free self.now) size) };\n\n    unsafe fn deallocate(&self, start: NonNull<u8>, size: usize)\n        requires* { specs.block (life self.now) (may_free self.now) size (specs.pointer start-model) };\n}\n\n/// core's heap.\n#[derive(Clone, Copy)]\npub struct Global;\n\nimpl Allocator for Global {\n    ghost life = { λ _. [] };\n    ghost may_free = { λ _. specs.from_the_heap };\n\n    fn allocate(&self, size: usize) -> Option<NonNull<u8>> {\n        Some(alloc::allocate(size))\n    }\n\n    unsafe fn deallocate(&self, start: NonNull<u8>, size: usize) {\n        unsafe { alloc::deallocate(start, size) }\n    }\n}",
+        "notes": [
+          {
+            "line": 1,
+            "text": "Start with the two calls. A successful `allocate` gives the caller a block. A matching `deallocate` takes it back. The trait records those rules for any allocator. The level `l` is a parameter of the proof logic."
+          },
+          {
+            "line": 3,
+            "text": "`life` describes how long a client may use the bytes. Both ghost fields exist only in the proof."
+          },
+          {
+            "line": 5,
+            "text": "`may_free` describes the permission needed to release a block. A pointer tells you where the bytes are. The proof tracks who still has permission to free them."
+          },
+          {
+            "line": 8,
+            "text": "The caller must ask for at least one byte. Whether the allocator has room is a separate question."
+          },
+          {
+            "line": 9,
+            "text": "The star marks a transfer of resources. For `Some(start)`, the caller receives the block at `start` with the requested size. For `None`, it receives no block."
+          },
+          {
+            "line": 12,
+            "text": "To deallocate, the caller must hand back the block for that allocator, start address and size. An `unsafe` call still needs this proof."
+          },
+          {
+            "line": 21,
+            "text": "`Global` uses the heap’s own allocation permission. The handwritten proof for this implementation lives in `proofs/Global.antt`."
+          },
+          {
+            "line": 24,
+            "text": "This wrapper returns `Some` whenever the underlying call returns. The contract does not guarantee that the heap can meet every request."
+          },
+          {
+            "line": 28,
+            "text": "The heap takes back the block. The pointer value can still exist, but the caller has spent the permission to free that allocation."
+          }
+        ]
+      },
+      {
+        "path": "specs/Lib.antt",
+        "code": "abbrev pub block {𝓁} : ⦃D : Declarations⦄ → Lifetime → (may_free : OfBlocks {𝓁}) (size : ℕ) → Pointer → Formula {𝓁}\nblock ⦃D⦄ life may_free size start = lent life start size ⋆ may_free D start size",
+        "notes": [
+          {
+            "line": 1,
+            "text": "The block description takes the lifetime, the allocator’s permission rule, the size and the starting pointer."
+          },
+          {
+            "line": 2,
+            "text": "The star `⋆` joins separate resources. The caller needs both access to the bytes (`lent`) and permission to release this block (`may_free`). Copying the address duplicates neither resource."
+          }
+        ]
+      }
+    ],
+    "outcome": {
+      "label": "Proof obligations",
+      "text": "allocate(4) → Some(p)    receive block(p, 4)\ndeallocate(p, 4)         return  block(p, 4)\ndeallocate(p, 4) again   missing block(p, 4)"
+    },
+    "try": "You copy the address `p` into `q` and give `q` to a helper. What else must the helper receive to free the block? After it succeeds, can you still free the block through `p`?",
+    "answer": "The helper needs the four bytes and the permission to free that allocation. Copying the address gives it neither. If you transfer the block to the helper and it frees it, the permission is spent. The original address still names the same location, but you cannot free that allocation again.",
+    "refs": [
+      "rattle/tests/programs/allocator/allocator/src/lib.rt",
+      "rattle/tests/programs/allocator/allocator/specs/Lib.antt",
+      "rattle/tests/programs/allocator/allocator/proofs/Global.antt",
+      "rattle/tests/programs/allocator/allocator/proofs/Generic.antt",
+      "rattle/tests/programs/allocator/allocator/proofs/Invariants.antt",
+      "rattle/docs/BY_HAND.md"
+    ],
+    "excerpt": true,
+    "target": "//tests/programs/allocator/allocator:allocator",
+    "command": "bazel build //tests/programs/allocator/allocator:allocator"
+  }
+]

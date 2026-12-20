@@ -2,7 +2,7 @@
   {
     "slug": "command-line-arguments",
     "title": "Command-line arguments",
-    "intro": "How long is the first argument? Read it as bytes so even a name containing invalid UTF-8 has a well-defined length.",
+    "intro": "A user can leave out the first argument or pass an empty string. Can your program tell the difference?",
     "files": [
       {
         "path": "src/main.rt",
@@ -14,7 +14,7 @@
           },
           {
             "line": 6,
-            "text": "The first call skips the program path. Each `next_bytes()` borrows the original bytes. Using `next()` would allocate a `String` and could panic on invalid UTF-8."
+            "text": "Skip the program path. Each `next_bytes()` borrows the original bytes, so it can also handle invalid UTF-8. Using `next()` would allocate a `String` and could panic on those bytes."
           },
           {
             "line": 7,
@@ -37,7 +37,7 @@
   {
     "slug": "environment-variables",
     "title": "Environment variables",
-    "intro": "The repository’s variable test returns the first byte of `MODE` as its exit status. Missing and empty values both produce zero.",
+    "intro": "How can a test check the first byte of `MODE` without printing it? Printing could block, so this `#[total]` program returns the byte as its exit status.",
     "files": [
       {
         "path": "src/main.rt",
@@ -45,11 +45,11 @@
         "notes": [
           {
             "line": 4,
-            "text": "The environment is present in memory at startup. Reading it makes no system call, so the function can be total."
+            "text": "The program can read its environment directly from memory at startup. The proof must also show that every path through `main` ends without a panic."
           },
           {
             "line": 6,
-            "text": "The contract ties the return value to the environment supplied at process startup. This program never prints it."
+            "text": "The contract ties the exit status to the environment at startup. The test sets `MODE=fast` and expects 102, the byte for `f`."
           },
           {
             "line": 8,
@@ -80,8 +80,8 @@
       "label": "Walkthrough",
       "text": "Environment    Lookup       Status\nMODEL=other    None           0\nMODE=          Some(empty)    0\nMODE=fast      Some(fast)   102 ('f')"
     },
-    "try": "Predict the status for `MODE=0` and for `MODE=`. Which one gives the byte value 48?",
-    "answer": "`MODE=0` sets the value to the character `0`, whose byte value is 48. `MODE=` supplies an empty value, so the program returns 0 before indexing. A missing `MODE` also gives 0.",
+    "try": "A script sets `MODE=0`. Does it get the same exit status as a script that sets `MODE=`?",
+    "answer": "`MODE=0` supplies the character `0`, whose byte value is 48. With `MODE=` there is no first byte, so the program returns 0. It also returns 0 if `MODE` is missing.",
     "refs": [
       "rattle/tests/programs/inputs/variable/src/main.rt",
       "rattle/tests/programs/inputs/variable/specs/Lib.antt",
@@ -95,7 +95,7 @@
   {
     "slug": "reading-files",
     "title": "Reading files",
-    "intro": "Count the bytes in a small UTF-8 file. A person running the program needs a useful error message. A script calling it can check the exit status.",
+    "intro": "Use the first argument as a file path and count the bytes in a small UTF-8 file. If the read fails, what will a person see? How can a script tell?",
     "files": [
       {
         "path": "src/main.rt",
@@ -107,7 +107,7 @@
           },
           {
             "line": 5,
-            "text": "`nth(1)` skips the program name and expects a UTF-8 path. Without a path, the program writes a usage hint to standard error and returns status 2. The command below passes an absolute path."
+            "text": "`nth(1)` skips the program name and expects a UTF-8 path. Without a path, the program writes a usage hint to standard error and returns status 2. Passing `\"\"` supplies a path, so the program tries to open it."
           },
           {
             "line": 9,
@@ -128,8 +128,8 @@
       "label": "Expected output",
       "text": "6 bytes"
     },
-    "try": "Replace `read_to_string` with `read` and rename `text` to `bytes`. What changes for a file containing an invalid UTF-8 sequence?",
-    "answer": "`fs::read` returns a `Vec<u8>` and skips UTF-8 decoding. A readable file containing just the byte `0xff` would now produce a count of 1 and exit successfully. A missing file still gives an I/O error.",
+    "try": "A file holds just the byte `0xff`. What exit status will the program return? Replace `read_to_string` with `read` and rename `text` to `bytes`. What changes?",
+    "answer": "The byte `0xff` is invalid UTF-8, so the original program reports a read error and exits with status 1. For the same readable file, `fs::read` returns a `Vec<u8>` of length 1. The program prints the count and exits with status 0.",
     "refs": [
       "rattle/library/std/src/fs.rt",
       "rattle/library/std/src/fs/arguments.rt",
@@ -140,7 +140,7 @@
   {
     "slug": "buffered-input",
     "title": "Buffered input",
-    "intro": "The `head` test supplies three lines. The buffer may read all three at once, but only the first line should reach standard output.",
+    "intro": "The `head` program prints the first line. Suppose its buffer fills with three lines in one read. Which bytes should reach the screen? What if the input ends before the first newline?",
     "files": [
       {
         "path": "src/main.rt",
@@ -148,11 +148,15 @@
         "notes": [
           {
             "line": 5,
-            "text": "The helper starts with an empty call history. Its `always io` clause restricts the allowed operations after every completed system call."
+            "text": "`io.old` is the history of system calls at entry. This helper expects an empty history."
+          },
+          {
+            "line": 6,
+            "text": "The `always io` clause states what must hold about the history, `io.log`, after every completed system call. Here reads must come from standard input and writes must go to standard output."
           },
           {
             "line": 9,
-            "text": "The scanner and printer keep input and output in separate sessions. `BufReader` can satisfy a request from bytes it has already read."
+            "text": "The scanner and printer each use a session to group their calls. `BufReader` can read ahead and keep the extra bytes for later."
           },
           {
             "line": 12,
@@ -168,7 +172,7 @@
           },
           {
             "line": 21,
-            "text": "On status 0, `PrintedFirstLine` requires the output to end at the first newline. If the output has no newline, the program must have reached the end of the input."
+            "text": "The proof of `PrintedFirstLine` uses both sessions. On success the output must match the input through the first newline. Without a newline the program must also have observed the end of the input."
           }
         ]
       }
@@ -177,8 +181,8 @@
       "label": "Expected output",
       "text": "first line"
     },
-    "try": "Predict the output for an empty input, then for a final line with no newline. Does `read_until` invent a delimiter?",
-    "answer": "Empty input adds no bytes to `line`, so nothing prints. With just `hello` and no newline, the program writes those five bytes exactly. `read_until` includes a delimiter only when it finds one.",
+    "try": "Compare three inputs on paper. The first is empty, the second is `hello` and the third is `hello\\nthere`. How many bytes reach standard output on success?",
+    "answer": "The counts are 0, 5 and 6. The third input contains a newline after `hello`, and the program writes that byte too. It leaves `there` out even if the buffer already holds it.",
     "refs": [
       "rattle/tests/programs/head/src/main.rt",
       "rattle/tests/programs/head/specs/Lib.antt",
@@ -187,12 +191,14 @@
     ],
     "excerpt": true,
     "target": "//tests/programs/head:head",
-    "command": "bazel test //tests/programs/head:head_test"
+    "command": "bazel test //tests/programs/head:head_test",
+    "preview": "let mut line = Vec::new();\ninput.read_until(b'\\n', &mut line)?;\noutput.write_all(&line)?;",
+    "previewNote": "Follow the bytes first. `read_until` includes the first newline if it finds one. Otherwise it takes the bytes up to the end of the input. `write_all` receives only those bytes. The full example adds a contract about what the program reads and writes."
   },
   {
     "slug": "partial-writes",
     "title": "Partial writes",
-    "intro": "You asked the system to write `abcde`, but it wrote only `ab`. What should you send next? The `cat` example answers that question by shortening a slice after each write.",
+    "intro": "You asked the system to write `abcde`, but it wrote only `ab`. What should you send next?",
     "files": [
       {
         "path": "src/main.rt",
@@ -204,11 +210,15 @@
           },
           {
             "line": 8,
-            "text": "At entry, the input exceeds the output by exactly this slice. `Behind` also says every earlier call succeeded."
+            "text": "Read `Behind` as “these bytes are still waiting.” The input so far equals the output so far followed by this slice. All earlier calls succeeded."
           },
           {
             "line": 9,
-            "text": "At every step, the output must be a prefix of the bytes read and can lag by at most one buffer. A successful return closes the gap."
+            "text": "After each call the output must be a prefix of the input. At most one buffer of 4,096 bytes may still be waiting."
+          },
+          {
+            "line": 10,
+            "text": "On success the waiting slice must be empty. An error must correspond to a failed call."
           },
           {
             "line": 12,
@@ -220,7 +230,7 @@
           },
           {
             "line": 14,
-            "text": "After writing two bytes, `split_at(2)` gives the pair `(ab, cde)`. Field `.1` keeps the unwritten suffix. The contract bounds `written` by the slice length but permits zero, so the loop has no guarantee of progress."
+            "text": "After writing two bytes, `split_at(2)` gives the pair `(ab, cde)`. Field `.1` keeps the unwritten suffix. The contract bounds `written` by the slice length but permits zero."
           }
         ]
       }
@@ -229,8 +239,8 @@
       "label": "Walkthrough",
       "text": "Waiting   Written   Remaining\nabcde        2      cde\ncde          3      empty → Ok(())"
     },
-    "try": "Suppose the first call writes two bytes of `abcde`. If you kept `.0` instead of `.1`, which bytes would the second call try to write?",
-    "answer": "After writing `ab`, the split gives `ab` and `cde`. Selecting `.0` offers `ab` again and loses `cde`. Even a complete second write would keep the same two bytes waiting.",
+    "try": "Keep `.1`. The first write sends `ab` and the next succeeds with a count of zero. What does the third call receive? Does the contract guarantee the loop will finish?",
+    "answer": "Splitting `cde` at zero leaves all three bytes in the suffix, so the third call gets `cde` again. The contract allows any number of zero-byte writes. The loop can keep the right bytes waiting without ever making progress.",
     "refs": [
       "rattle/tests/programs/cat/src/main.rt",
       "rattle/tests/programs/cat/specs/Lib.antt",
@@ -238,12 +248,14 @@
     ],
     "excerpt": true,
     "target": "//tests/programs/cat:cat",
-    "command": "bazel test //tests/programs/cat:cat_test"
+    "command": "bazel test //tests/programs/cat:cat_test",
+    "preview": "let written = io::write(OUTPUT, bytes)?;\nbytes = bytes.split_at(written).1;",
+    "previewNote": "If the write succeeds, `written` tells us how many bytes the system accepted. `split_at` cuts the slice there. Which half still needs to go out?"
   },
   {
     "slug": "threads",
     "title": "Joining threads",
-    "intro": "Two threads can read the same local `String` without copying it. Use `thread::join` to count the bytes and Unicode scalar values in one word.",
+    "intro": "Two threads borrow the same word, `café`. One counts bytes and the other counts Unicode scalar values. If the second thread finishes first, which count comes first in the result?",
     "files": [
       {
         "path": "src/main.rt",
@@ -251,7 +263,7 @@
         "notes": [
           {
             "line": 5,
-            "text": "`main` owns the string. Both closures can borrow it because they only read it and `join` waits for both to finish."
+            "text": "`main` owns the string. Both closures can borrow it without copying because they only read it and `join` waits for both to finish."
           },
           {
             "line": 6,
@@ -282,15 +294,15 @@
   {
     "slug": "mutexes",
     "title": "Mutexes",
-    "intro": "Two workers share a log. Each writes a byte followed by a zero. Holding one mutex guard across both pushes keeps each pair together.",
+    "intro": "Two workers share a log. One writes `[7, 0]` and the other writes `[9, 0]`. Either worker can go first. How do we keep each pair together?",
     "files": [
       {
         "path": "src/main.rt",
-        "code": "use std::sync::Mutex;\nuse std::thread;\n\nfn append(log: &Mutex<Vec<u8>>, byte: u8) {\n    let mut guard = log.lock();\n    guard.push(byte);\n    guard.push(0);\n}\n\n#[unconfined]\nfn main() {\n    let log = Mutex::new(Vec::new());\n    thread::join(|| append(&log, 7), || append(&log, 9));\n    let bytes = log.into_inner();\n    println!(\"{} bytes\", bytes.len());\n}",
+        "code": "use std::sync::Mutex;\nuse std::thread;\n\nfn append(log: &Mutex<Vec<u8>>, byte: u8) {\n    let mut guard = log.lock();\n    guard.push(byte);\n    guard.push(0);\n}\n\n#[unconfined]\nfn main() {\n    let log = Mutex::new(Vec::new());\n    thread::join(|| append(&log, 7), || append(&log, 9));\n    let bytes = log.into_inner();\n    let intact = bytes.as_slice() == &[7, 0, 9, 0]\n        || bytes.as_slice() == &[9, 0, 7, 0];\n    println!(\"Pairs intact? {intact}\");\n    if !intact {\n        println!(\"{bytes:?}\");\n    }\n}",
         "notes": [
           {
             "line": 5,
-            "text": "Both workers have a shared `&Mutex`. In plain Rattle, `lock()` returns a guard directly. Only the worker holding it can mutate the vector."
+            "text": "A mutex lets one worker at a time change the vector. In plain Rattle, `lock()` returns a guard that gives this worker access."
           },
           {
             "line": 7,
@@ -298,21 +310,29 @@
           },
           {
             "line": 13,
-            "text": "Either worker can acquire the lock first. The log can contain `[7, 0, 9, 0]` or `[9, 0, 7, 0]`. Both have the same length."
+            "text": "Both workers borrow the same mutex. `join` waits for both calls to `append` to finish."
           },
           {
             "line": 14,
             "text": "After `join`, neither worker borrows the mutex. `into_inner()` consumes it and gives us the vector without locking again."
+          },
+          {
+            "line": 15,
+            "text": "The two comparisons check the contents of the log. Either worker can finish first. In both allowed orders a zero follows each worker’s byte."
+          },
+          {
+            "line": 17,
+            "text": "This check reports what happened on this run. If a pair came apart, the next print shows the actual bytes."
           }
         ]
       }
     ],
     "outcome": {
       "label": "Expected output",
-      "text": "4 bytes"
+      "text": "Pairs intact? true"
     },
-    "try": "Replace the body of `append` with `log.lock().push(byte);` and `log.lock().push(0);`. Each statement releases its own guard. Can you trace a schedule that produces `[7, 9, 0, 0]`?",
-    "answer": "Yes. The first worker pushes 7 and releases the lock. The second pushes 9 and releases it. Each then acquires the lock once more to push a zero. Holding one guard across both pushes rules out this order.",
+    "try": "Keep one guard for both pushes. Suppose the test checks only `[7, 0, 9, 0]`. Find a run where both pairs stay together but the test says `false`.",
+    "answer": "Worker 9 can take the lock first. It writes both bytes before worker 7 begins, so the log is `[9, 0, 7, 0]`. The shorter test accidentally requires worker 7 to win the lock. The second comparison accepts either order.",
     "refs": [
       "rattle/library/std/src/sync/mutex.rt",
       "rattle/tests/programs/cells/src/main.rt",
@@ -322,7 +342,7 @@
   {
     "slug": "lock-levels",
     "title": "Lock levels",
-    "intro": "Two workers each increment a locked tally and an atomic counter 50 times. A plain mutex can deadlock. Lock levels rule out circular waits because a strictly decreasing sequence can never return to its starting level.",
+    "intro": "Two workers need the same two locks. If each holds one and waits for the other, both get stuck. How can a rule about the order of locks prevent this deadlock?",
     "files": [
       {
         "path": "src/main.rt",
@@ -330,15 +350,15 @@
         "notes": [
           {
             "line": 2,
-            "text": "`Leveled` lets the proof assign a number to the lock. The enclosing function creates the lock with `Mutex::with_level`."
+            "text": "`Leveled` lets the proof give the lock a number. The enclosing function creates the lock with `Mutex::with_level` and its proof assigns level 0."
           },
           {
             "line": 7,
-            "text": "Each worker owns a pair of shares. The contract records the worker’s own contribution to each counter, even when the workers interleave."
+            "text": "Each worker keeps a share for each counter. The share tracks how much that worker contributed, even when another worker changes the total."
           },
           {
             "line": 8,
-            "text": "`total_if` promises termination when `MayLock` holds. A worker holding a numbered lock can acquire only a lower level. The full program’s `#[total]` main requires a proof that no thread deadlocks."
+            "text": "`total_if` promises termination when `MayLock` holds. Acquiring a numbered lock while holding another requires a strictly lower level. The full program’s `#[total]` main must rule out deadlock."
           },
           {
             "line": 9,
@@ -346,7 +366,7 @@
           },
           {
             "line": 14,
-            "text": "While holding the guard, the worker can call only total operations. `unlock()` releases the lock and discharges the obligation to return it."
+            "text": "Follow the guard from `lock()` to `unlock()`. The worker must release the lock and can call only total operations while holding it."
           },
           {
             "line": 18,
@@ -373,8 +393,8 @@
       "label": "Walkthrough",
       "text": "Locked tally    50 + 50 → 100\nAtomic count    50 + 50 → 100\nExit status    100 + 100 → 200"
     },
-    "try": "Imagine two locks at levels 3 and 1. Which acquisition order is allowed, and why would taking the same lock twice fail?",
-    "answer": "Take 3 first, then 1. The next level must be strictly lower than the one held. Taking level 1 twice without releasing it would require `1 < 1`.",
+    "try": "A worker takes a level 3 lock, then a level 1 lock. It now needs a level 2 lock. Which guard could it release to make that possible?",
+    "answer": "While holding level 1, the worker would need `2 < 1`. Releasing the level 1 guard leaves just level 3, and `2 < 3` holds. If the worker needs all three locks together, it can take them in the order 3, 2, 1.",
     "refs": [
       "rattle/tests/programs/counter/src/main.rt",
       "rattle/tests/programs/counter/proofs/Invariants.antt",
@@ -384,20 +404,30 @@
     ],
     "excerpt": true,
     "target": "//tests/programs/counter:counter",
-    "command": "bazel test //tests/programs/counter:counter_test"
+    "command": "bazel test //tests/programs/counter:counter_test",
+    "preview": "let mut guard = locked.lock();\nof_locked = guard.add_one(of_locked);\nguard.unlock();",
+    "previewNote": "The program uses one numbered lock at level 0. Each worker locks the tally, adds one and unlocks it. Then it updates a separate atomic counter. Watch where the guard ends before the next turn begins."
   },
   {
     "slug": "async-blocks",
     "title": "Async blocks",
-    "intro": "An `async` block creates a future. Its body starts running when `run` first polls it. A poll returns `Ready(value)` when the work is done or `Pending` when more work remains.",
+    "intro": "An `async` block creates a future. Each call to `poll` asks it to make progress. When can the block run the line after `.await`?",
     "files": [
       {
         "path": "src/main.rt",
         "code": "use core::future::Future;\nuse core::task::{Context, Poll, Waker};\n\nfn run<F: Future + Drop>(mut future: F) -> F::Output\n    requires { F-Future.reaches future future Poll.Pending }\n    ensures { (last : F) × F-Future.reaches future last (Poll.Ready result) }\n{\n    let mut context = Context::from_waker(Waker::noop());\n    loop {\n        if let Poll::Ready(output) = F::poll(&pin mut future, &mut context) {\n            return output;\n        }\n    }\n}\n\nasync fn nothing() {}\n\nfn main() -> u8\n    ensures { result ≡ 42 }\n{\n    let half = 21u8;\n    run(async move\n        requires { half + half < 2 ^ 8 }\n        ensures { result ≡ half + half }\n    {\n        nothing().await;\n        half + half\n    })\n}",
         "notes": [
           {
+            "line": 4,
+            "text": "The runner takes a future it can drop. It keeps polling until the future returns `Ready` and then hands the value to the caller."
+          },
+          {
             "line": 5,
-            "text": "`reaches` relates the starting state, the current state and the latest poll result. Before the first poll, the two states are identical and the future counts as `Pending`."
+            "text": "`reaches` links the initial state, the current state and a poll result. Before the first poll, the states are identical and the contract treats the future as pending."
+          },
+          {
+            "line": 6,
+            "text": "If the runner returns a value, the future must have reached a state that produced `Ready` with that value. This contract allows a future to stay pending forever."
           },
           {
             "line": 8,
@@ -405,7 +435,7 @@
           },
           {
             "line": 10,
-            "text": "`&pin mut` lets the poll update the future in place. As soon as the pattern matches `Ready(output)`, the runner returns `output` and stops polling."
+            "text": "`&pin mut` lets the poll update the future in place. Follow the `if let` pattern. Which part of `Ready(output)` does the runner pass back to its caller?"
           },
           {
             "line": 22,
@@ -413,7 +443,7 @@
           },
           {
             "line": 26,
-            "text": "This empty async function can finish on the first poll. An `await` does not force the caller to suspend."
+            "text": "`nothing()` is an empty async function. The first poll finishes it immediately, so the block can keep going."
           }
         ]
       }
@@ -422,22 +452,25 @@
       "label": "Walkthrough",
       "text": "half = 21\n21 + 21 → Ready(42) → exit status 42"
     },
-    "try": "How many times does `run` poll the block to get 42? Would skipping `nothing().await;` save a poll?",
-    "answer": "One poll is enough. `nothing()` returns `Ready(())` immediately, so the same poll continues through the addition and returns `Ready(42)`. Removing the `await` saves no polls.",
+    "try": "On paper, put two `nothing().await;` lines before the addition. Which poll of the block adds the halves? What if the second operation returned `Pending` once before becoming ready?",
+    "answer": "Both empty functions are ready immediately, so the first poll can reach the addition and return `Ready(42)`. With one pause, the block returns `Pending` at the second await. The next poll resumes there, finishes that operation and adds the halves.",
     "refs": [
       "rattle/tests/programs/blocks/src/main.rt",
       "rattle/tests/programs/blocks/proofs/Invariants.antt",
       "rattle/tests/programs/blocks/proofs/Lib.antt",
-      "rattle/library/core/src/future.rt"
+      "rattle/library/core/src/future.rt",
+      "rattle/tests/programs/cancel/src/main.rt"
     ],
     "excerpt": true,
     "target": "//tests/programs/blocks:blocks",
-    "command": "bazel test //tests/programs/blocks:blocks_test"
+    "command": "bazel test //tests/programs/blocks:blocks_test",
+    "preview": "let half = 21u8;\nrun(async move\n    requires { half + half < 2 ^ 8 }\n    ensures { result ≡ half + half }\n{\n    nothing().await;\n    half + half\n})",
+    "previewNote": "Creating the future captures 21. When the runner polls it, the block awaits an empty function and adds the two halves. The contract asks the compiler to check both that the sum fits in a byte and that the block returns that sum on success."
   },
   {
     "slug": "cancellation",
     "title": "Cancellation",
-    "intro": "Dropping this future while it waits cancels the operation. The ticket dispenser promises to issue two tickets together or leave the caller’s counter untouched.",
+    "intro": "A customer requests two tickets together. The counter starts at 10. What should the next customer get if the first cancels between tickets?",
     "files": [
       {
         "path": "src/main.rt",
@@ -445,7 +478,11 @@
         "notes": [
           {
             "line": 1,
-            "text": "A completed call returns the old ticket number and advances the counter. The separate `canceled` clause describes dropping the future before completion."
+            "text": "When this future finishes, it returns the old ticket number and advances the counter. Dropping the future while it waits cancels the operation."
+          },
+          {
+            "line": 4,
+            "text": "`canceled` describes what the caller gets back if the operation stops early. Here the counter must have its original value."
           },
           {
             "line": 6,
@@ -456,8 +493,12 @@
             "text": "For a starting ticket `n`, the answers are `n` and `n + 1`. The bound below 100 keeps their sum and the updated counter within one byte."
           },
           {
+            "line": 16,
+            "text": "For `take_two`, `canceled { next.new ≡ next.old }` covers the whole request. The caller must get back the starting counter even if the first ticket was ready."
+          },
+          {
             "line": 18,
-            "text": "Both calls mutate a private copy. When the second call pauses, the first increment is still invisible to the caller."
+            "text": "Each call updates a private copy. If the second call pauses, the first increment is still private. Canceling now leaves the caller’s counter at its original value."
           },
           {
             "line": 19,
@@ -474,8 +515,8 @@
       "label": "Walkthrough",
       "text": "Start with next = 10\nPoll 1   first waits      copy = 10\nPoll 2   second waits     copy = 11\n  Drop now                next = 10\n  Poll 3 → Ready(10 + 11) next = 12"
     },
-    "try": "Suppose both calls updated `next` directly. What would the counter hold if you dropped the future after poll 2? Which `canceled` clause would fail?",
-    "answer": "The counter would hold 11. The second `take_ticket` would preserve the 11 it received, but `take_two` promised to leave the original 10 on cancellation. Updating a private copy protects that outer promise.",
+    "try": "On paper, add one more `Pause { is_over: false }.await;` just after `*next = copy;`. Starting at 10, what would the caller get back if it canceled during that pause? Where could you move the pause?",
+    "answer": "The two tickets have already advanced the copy to 12, and the assignment has written 12 back to the caller’s counter. Canceling there would break the promise to preserve 10. Move the pause before the assignment so the final write still happens after every possible wait.",
     "refs": [
       "rattle/tests/programs/cancel/src/main.rt",
       "rattle/tests/programs/cancel/proofs/Lib.antt",
@@ -488,7 +529,7 @@
   {
     "slug": "bit-shifts",
     "title": "Bit shifts and masks",
-    "intro": "A byte can hold eight independent on/off flags. Set flags 1 and 3 together, then test flag 3 without disturbing flag 1.",
+    "intro": "A byte holds eight on/off flags. Set flags 1 and 3 together and test flag 3. Who checks that the requested flag fits in a byte?",
     "files": [
       {
         "path": "src/main.rt",
@@ -527,8 +568,8 @@
       "label": "Expected output",
       "text": "00001010\ntrue"
     },
-    "try": "Change the last call to `mask(2)`. Then try `mask(8)` and explain why it creates a different kind of problem.",
-    "answer": "`mask(2)` is `00000100`. Its intersection with `00001010` is zero, so the test prints `false`. With `mask(8)` the caller cannot prove `8 < 8`, and the build fails.",
+    "try": "Try two separate edits. First call `mask(8)` with the original contract. Then restore `mask(3)` and change the contract to `bit ≤ 8`. Which edit breaks the caller’s proof? Which breaks the function’s own proof?",
+    "answer": "Calling `mask(8)` breaks the caller’s proof because `8 < 8` is false. With `bit ≤ 8`, all original calls are allowed, but `mask` must now handle 8 too. The shift in its body needs `bit < 8`, so the function’s own proof fails.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/library/core/src/num/unsigned/shifts.rt",
@@ -555,7 +596,7 @@
           },
           {
             "line": 7,
-            "text": "SIMD integer addition wraps independently in each lane. The sums 256 and 257 become 0 and 1. A carry never spills into the next pixel. Plain scalar `u8` addition would require a proof that the sum fits."
+            "text": "Here both operands of `+` are `u8x4` vectors. Each lane wraps independently. The sums 256 and 257 become 0 and 1, with no carry into another pixel."
           },
           {
             "line": 8,
@@ -563,7 +604,7 @@
           },
           {
             "line": 9,
-            "text": "`to_array` preserves lane order for printing. An AnTT clause sees a vector as a list of its lane values."
+            "text": "`to_array` keeps the pixels in lane order for printing."
           }
         ]
       }
@@ -585,7 +626,7 @@
   {
     "slug": "unsafe-blocks",
     "title": "Unsafe blocks",
-    "intro": "The first-zero search uses a raw pointer for one byte load. A labeled block lets the author prove that load separately and reason about the rest of the loop with ordinary facts.",
+    "intro": "A search can return the slice length when no zero is present. Can it read the byte at that index? The answer matters even inside `unsafe`.",
     "files": [
       {
         "path": "src/lib.rt",
@@ -597,11 +638,11 @@
           },
           {
             "line": 6,
-            "text": "The loop guard supplies a strict bound for the next load. Earlier bytes are known to be nonzero."
+            "text": "The index may equal the length when the loop ends. For each read the guard establishes the stronger fact `index < bytes.len()`. Earlier bytes are already known to be nonzero."
           },
           {
             "line": 8,
-            "text": "The label connects this block to `first_zero-read` in the proof files. Even inside `unsafe`, Rattle requires a proof that the address is valid and the program has permission to read it."
+            "text": "The label connects this block to `first_zero-read` in the proof files. Inside `unsafe`, the author must prove that the address is valid and the program has permission to read it."
           },
           {
             "line": 9,
@@ -652,7 +693,7 @@
   {
     "slug": "assembly",
     "title": "Assembly functions",
-    "intro": "An `asm fn` pairs a Rattle implementation with a list of machine instructions. The smallest example passes one byte straight through.",
+    "intro": "A function takes one byte and returns it unchanged. Can we prove the same promise for both a Rattle expression and a pair of machine instructions?",
     "files": [
       {
         "path": "src/main.rt",
@@ -660,7 +701,7 @@
         "notes": [
           {
             "line": 2,
-            "text": "The contract pins down one answer for every byte. A proof must show that both implementations give that answer."
+            "text": "An `asm fn` pairs a Rattle body with machine instructions. The proof must show that both return the original byte for every possible input."
           },
           {
             "line": 4,
@@ -691,8 +732,8 @@
       "label": "Proof goal",
       "text": "For every byte x, same(x) ≡ x\nsame(42)   rdi → rax → 42\nmain       same(0) → exit status 0"
     },
-    "try": "Change the reference expression to `0` on paper. Which input would reveal the error even though the original test call still succeeds?",
-    "answer": "Any nonzero byte works. For `same(42)`, the modified body would return 0 and the instructions would still copy 42. The contract requires 42 from both.",
+    "try": "Keep the Rattle body `x`. On paper, remove `mov` from the instructions and leave only `ret`. Suppose the low byte of `rax` starts at 0. What would each version give for `same(42)`? Would running the interpreter reveal the mistake?",
+    "answer": "The Rattle body returns 42. With only `ret`, the machine would return the byte already in `rax`, here 0. The interpreter runs the Rattle body, so this mistake would go unseen. The assembly proof needs to show how the input reaches the result register for every byte.",
     "refs": [
       "rattle/tests/programs/asm_identity/src/main.rt",
       "rattle/tests/programs/asm_identity/specs/Lib.antt",

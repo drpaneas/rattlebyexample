@@ -1,0 +1,34 @@
+Rattle by Example / tuples
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 fe5f5561cf018858a2deb6754f21661dc60e912f28153be0a86e9bc05877e9d4
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py tuples
+
+Original file SHA-256 157649b6f64534df07241b3640325ebca6e21ec2c136c4df6a6c12d0915548ef
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //tuples:tuples
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -5,6 +5,6 @@
+ #[unconfined]
+ fn main() {
+     let time = split_seconds(125);
+-    let (minutes, seconds) = time;
++    let (hours, minutes, seconds) = time;
+     println!("{minutes}:{seconds:02}");
+ }
+
+Edited file SHA-256 34a861c0706c80dab85b496c1a614400054b1abd71b42b17a36a80e59c8b04bd
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-65ndrqq4:tuples
+Status 1
+
+Compiler output
+error: this pattern should have 2 parts
+ --> probe-65ndrqq4/src/main.rt:8:9
+  |
+8 |     let (hours, minutes, seconds) = time;
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+found 1 error

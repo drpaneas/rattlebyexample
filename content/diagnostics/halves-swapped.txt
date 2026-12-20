@@ -1,0 +1,49 @@
+Rattle by Example / halves-swapped
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 f723021a7cc630148e465181adec059cfff428512553e7295d0bf7e314d1fa99
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py halves-swapped
+
+Original file SHA-256 e4162d7c06bd4b764ce38d6b0c3b097bc27d3c593277e081bdef8b6b71ae16c4
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //named-clauses:named_clauses
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -3,5 +3,5 @@
+     ensures sum { result.0 + result.1 ≡ n }
+     ensures ordered { result.0 ≤ result.1 }
+ {
+-    (n / 2, n - n / 2)
++    (n - n / 2, n / 2)
+ }
+
+Edited file SHA-256 53ea92f4374b66750f5d12ad8fae9278c05f2fe6aae0f1a9e7c9e0d7790c7db8
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-6h_dp66f:named_clauses
+Status 1
+
+Compiler output
+error: `halves` has goals that its tactic doesn't prove
+ --> probe-6h_dp66f/src/lib.rt:2:1
+  |
+2 | pub fn halves(n: u8) -> (u8, u8)
+  | ^
+      this-call : ThisCall
+      args : { n : ℕ; }
+      ranges : { n : args.n < (2 ^ 8); }
+    goal returns-clause-ordered, line 6 : ⟦result.0 ≤ result.1⟧ where result = (args.n - (args.n / 2), args.n / 2)
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.named_clauses.contracts.halves-ensures-ordered {𝓁} record {} known.this-call known.args.n (Prim.Native.Nat.◌-◌ known.args.n (Prim.Native.Nat.◌/◌ known.args.n 2), Prim.Native.Nat.◌/◌ known.args.n 2)`
+      -- at `Prim.Native.Nat.◌-◌ known.args.n (Prim.Native.Nat.◌/◌ known.args.n 2)` = `1`, `Prim.Native.Nat.◌/◌ known.args.n 2` = `0`, `known.args.n` = `1`
+      -- `Prim.Native.Nat.◌%◌ known.args.n 2` = `1`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.named_clauses.crate.needs use halves-returns-clause-ordered-goal
+      pub halves-returns-clause-ordered {𝓁} : halves-returns-clause-ordered-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      halves-returns-clause-ordered known = grind_qf
+
+found 1 error

@@ -43,11 +43,11 @@ function ownership() {
   return [
     step('Start with one ticket', 'The name `draft` owns the string `"B12"`. How many tickets will there be once the machine takes it?',
       'One unstamped ticket belongs to draft.', stamp(0, false)),
-    step('Hand it over', 'Still one. Calling `stamp(draft)` moves the string into the parameter `ticket`. We can’t use `draft` again.',
+    step('Hand it over', 'Still one. Calling `stamp(draft)` moves the string into the parameter `ticket`. Follow the arrow to its new owner.',
       'The B12 ticket has moved from draft to ticket.', stamp(1, false)),
     step('Add the stamp', 'Inside the machine, `mut ticket` lets us append `" paid"`. The space at the front keeps the stamp separate from the seat number.',
       'The machine now owns B12 paid.', stamp(1, true)),
-    step('Take it back', 'The last line of `stamp` hands the string back to `main`. Which name can we print now? Only `issued` owns the ticket.',
+    step('Take it back', 'The last line of `stamp` hands the string back to `main`. We call it `issued` and print the stamped ticket.',
       'The one stamped ticket now belongs to issued.', stamp(2, true)),
   ]
 }
@@ -134,14 +134,17 @@ function methods() {
 function linear() {
   const pass = ticket(86, 54, 'Pass(12)') + label(86, 85, 'one pass')
   return [
-    step('Issue a pass', 'A passenger has one pass for seat 12. Would reading the number off the pass be enough to collect it?',
+    step('Issue a pass', 'The passenger gets a pass for seat 12. The number is a byte. The pass wraps that byte in a value the conductor can collect.',
       'One intact pass for seat 12.', pass + snake(229, 36, 2)),
-    step('Try reading the number', 'Suppose we just read `pass.0`. That copies 12 and leaves the pass intact. We would still owe the compiler a use of the pass.',
-      'Reading the number leaves a whole pass and a separate byte containing 12.', pass + arrow(137, 54, 206) +
-        crate(230, 54, 12, 'mint') + label(230, 85, 'one byte')),
-    step('Unpack it instead', 'In the program, `collect` takes the pass and `let Pass(seat) = pass` takes it apart. Only the seat number comes back. There’s no pass to collect twice.',
+    step('Hand it to the conductor', 'Calling `collect(pass)` transfers the whole pass to the conductor. The function promises to return a byte. What should happen to the wrapper?',
+      'The pass moves from main into collect.', label(86, 54, 'main', 'large') + arrow(137, 54, 178) +
+        ticket(230, 54, 'Pass(12)') + label(230, 85, 'collect')),
+    step('Unpack the pass', 'The pattern `let Pass(seat) = pass` takes the pass apart. This uses up the pass and gives the byte a name, `seat`.',
       'The wrapper has been consumed. The seat number 12 remains.', snake(86, 36, 2) + label(86, 85, 'no pass left') +
         arrow(137, 54, 206) + crate(230, 54, 12, 'mint') + label(230, 85, 'seat')),
+    step('Return the number', 'The conductor sends 12 back to `main`. That byte is all the printer needs.',
+      'Main receives the seat number 12 from collect.', crate(86, 54, 12, 'mint') + label(86, 85, 'main') +
+        arrow(182, 54, 110) + label(230, 54, 'collect', 'large')),
   ]
 }
 
@@ -268,6 +271,10 @@ function search() {
     step('One crate left',
       'The final comparison gives `Ok(5)`. We narrowed the search from 8 crates to 4, then 2, then 1. With 16 crates we’d need just one more halving. That’s logarithmic growth, written `O(log n)`.',
       'The last matching crate weighs 20 kg and sits at index 5.', row(5, 1, 5)),
+    step('Check the last match',
+      'For this sorted row, the library promises that every crate after the returned index is heavier than 20 kg. Which crate rules out index 4?',
+      'Both 20 kg crates are highlighted. The second one rules out index 4 as the last match.',
+      row(4, 2, 4) + label(78, 20, '20 < 20 ?', 'large') + label(256, 21, 'also 20', 'index') + arrow(239, 30, 214)),
     step('Where would 22 go?',
       'Searching for 22 also ends at index `5`. Its weight of 20 is too light. Insert just after it, before 24. That’s what `Err(6)` means.',
       'A new 22 kg crate would go between indices 5 and 6.', row(5, 2, 5.5, true)),
@@ -315,8 +322,8 @@ function traits() {
   const quote = (price) => arrow(127, 54, 158) + tile(195, 54, 64, 'price()', 'lilac') + arrow(233, 54, 253) +
     crate(274, 54, price, 'mint')
   return [
-    step('Ask for a price', 'A rail ticket stores a number. A ferry ticket has no fields at all. How can `quote` ask both of them the same question?',
-      'A rail ticket for 9 and a ferry ticket with no number both offer a price method.',
+    step('Ask for a price', 'A passenger brings a rail ticket and a ferry ticket to the desk. How can `quote` ask both of them the same question?',
+      'A rail ticket for 9 and a ferry ticket both offer a price method.',
       rail + ferry(248, 72) + label(248, 21, 'Ferry', 'large') + tile(160, 54, 68, 'price()', 'lilac')),
     step('Read the rail ticket', 'The `Fare` trait promises a `price` method. For `Rail(9)`, the method reads the ticket’s first field and gives us 9.',
       'Rail’s price method reads the stored 9.', rail + quote(9)),
@@ -326,7 +333,7 @@ function traits() {
 }
 
 function named() {
-  function booth(which) {
+  function booth(which, again = false) {
     const fares = [[10, 'regular'], [6, 'reduced']]
     const y = (i) => 24 + 40 * i
     const table = fares.map(([price, fare], i) => label(69, y(i), fare) +
@@ -334,15 +341,18 @@ function named() {
     return table + bracket(38, 81, 97) + label(86, 94, 'one route') +
       (which === undefined ? snake(226, 36, 2) :
         arrow(143, y(which), 178) + tile(227, y(which), 86, which ? 'OffPeak' : 'default', 'lilac') +
-        label(226, which ? 31 : 70, 'price = ' + fares[which][0], 'large'))
+        label(226, which ? 31 : 70, 'price = ' + fares[which][0], 'large') +
+        (again ? label(226, 91, 'third call') : ''))
   }
   return [
     step('One route, two fares', 'We’ll pass the same route to `quote` twice. It holds both prices. Which one do we get if we call `quote(&route)`?',
       'A single route stores a regular fare of 10 and a reduced fare of 6.', booth()),
     step('Use the default', 'With no name supplied, Rattle uses the default implementation of `Fare` for `Route`. Its method reads `regular`.',
       'The default implementation selects the regular fare of 10.', booth(0)),
-    step('Ask for OffPeak', 'The name in `quote::<OffPeak>(&route)` selects the method that reads `reduced`. We pay 6. What would one more plain `quote(&route)` give us? Still 10.',
+    step('Ask for OffPeak', 'The name in `quote::<OffPeak>(&route)` selects the method that reads `reduced`. We pay 6. What would one more plain `quote(&route)` give us?',
       'OffPeak selects the reduced fare of 6. Both original prices remain on the route.', booth(1)),
+    step('Try a third call', 'If we added `quote(&route)` again, we’d get 10. The name `OffPeak` affects only the call where we supply it. Both prices are still on the route.',
+      'An additional call without a name would use the default and return 10 again.', booth(0, true)),
   ]
 }
 
@@ -355,11 +365,11 @@ function closures() {
         label(86, 68, '4 passengers') + label(226, 60, 'seats >= group'))
   }
   return [
-    step('Remember the group', 'The closure `fits` borrows `group` from `main`. That gives us one side of the comparison. Each call will supply the seat count.',
+    step('Remember the group', 'We know the group size before we look up either train. The closure captures that number by borrowing `group`. Each call supplies a seat count.',
       'The closure remembers a group of four passengers and waits for a seat count.', leg(0)),
-    step('Five seats on the first leg', 'All four passengers fit. Is that enough to book the trip? The `&&` still needs the answer for the next leg.',
+    step('Five seats on the first leg', 'The first call is `fits(5)`. All four passengers fit. Is that enough to book the trip?',
       'Five seats for four passengers. The first call returns true.', leg(5)),
-    step('Three seats on the second leg', 'The number of seats changed, but the group is still four. One passenger has nowhere to sit. The second test fails, so `both` returns `false`.',
+    step('Three seats on the second leg', 'The second call is `fits(3)`. The group is still four, so one passenger has nowhere to sit. The test fails and `both` returns `false`.',
       'Three seats for the same four passengers. The second call returns false and the whole trip fails.', leg(3)),
   ]
 }

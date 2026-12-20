@@ -1,0 +1,35 @@
+Rattle by Example / vectors
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 073a1c7ebd38916ee2f9d4085efba44b336667803fc4481ebaa0173a5841aa27
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py vectors
+
+Original file SHA-256 5ad2a8cb29c80d9cc6d07dc57a5f804dcb9c83cd6a458851de4f9e934a2ea763
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //vectors:vectors
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -4,7 +4,7 @@
+     history.push(4);
+     history.push(9);
+ 
+-    let latest = history.pop();
++    let latest: u8 = history.pop();
+     println!("{latest:?}");
+     println!("{history:?}");
+ }
+
+Edited file SHA-256 5a814ef120c00875eef2476ffc87829e6eaae5bdb0764140c39661f14ebb0316
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-9ko10y2v:vectors
+Status 1
+
+Compiler output
+error: expected `u8`, found `Option<u8>`
+ --> probe-9ko10y2v/src/main.rt:7:22
+  |
+7 |     let latest: u8 = history.pop();
+  |                      ^^^^^^^^^^^^^
+
+found 1 error

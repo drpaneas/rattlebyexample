@@ -1,0 +1,36 @@
+Rattle by Example / drop-and-copy
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 fe07d04373a162d299d0672941e3a44cb5ecc562d84b994c177e3da3cda92c5e
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py drop-and-copy
+
+Original file SHA-256 85149e1b05a6477e2608b2df495f844f7f1e5c3ae5f69d8e9343ade7d9ebf6e1
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //drop-and-copy:drop_and_copy
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,4 +1,4 @@
+-#[derive(Clone, Copy)]
++#[derive(Drop)]
+ struct Seat(u8);
+ 
+ #[derive(Drop)]
+
+Edited file SHA-256 20edc60fe2bdaf5e4a0eaadd27c6d9969cc8db199244163bb67518c18100e69f
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-cv14h0tt:drop_and_copy
+Status 1
+
+Compiler output
+error: this value may have been moved
+  --> probe-cv14h0tt/src/main.rt:14:16
+   |
+14 |     let slip = seat;
+   |                ^^^^
+note: the move is at probe-cv14h0tt/src/main.rt:13:19
+   |
+13 |     let receipt = Receipt { name: String::from("Mira"), seat };
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+found 1 error

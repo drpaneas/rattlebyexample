@@ -1,0 +1,35 @@
+Rattle by Example / capture-scope
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 a897d29e491330c441974cae97741c61d0428d9c1a24ed7c904a6a7af995d3a0
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py capture-scope
+
+Original file SHA-256 9e8a46c801d540981091e8e93affe1e4f46deccb08a458f365838ae123186aa6
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //closures:closures
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -8,7 +8,7 @@
+ 
+ #[unconfined]
+ fn main() {
++    let fits = |seats: u8| seats >= group;
+     let group = 4u8;
+-    let fits = |seats: u8| seats >= group;
+     println!("{}", both(5, 3, fits));
+ }
+
+Edited file SHA-256 eb5743dd9a2c550827c975e04c6db63eed4aa195e49af249a54d1a0cf8db4d90
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-e9yr3mc6:closures
+Status 1
+
+Compiler output
+error: nothing named `group` is in scope
+  --> probe-e9yr3mc6/src/main.rt:11:37
+   |
+11 |     let fits = |seats: u8| seats >= group;
+   |                                     ^^^^^
+
+found 1 error

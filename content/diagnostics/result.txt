@@ -1,0 +1,34 @@
+Rattle by Example / result
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 1761e3c7338e566a0e41d01dcbb1b6fac2fa3bfd81a330bf9e5d90dc0da8767b
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py result
+
+Original file SHA-256 24b1134e1b0768d65a3d518e4a43cba94706ae4de46c9ee831ed61f01cb3f965
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //result:result
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,7 +1,7 @@
+ fn reserve(free: u8, first: u8, second: u8)
+     -> Result<u8, &'static str>
+ {
+-    let left = free.checked_sub(first).ok_or("first group")?;
++    let left = free.checked_sub(first).ok_or("first group");
+     left.checked_sub(second).ok_or("second group")
+ }
+
+Edited file SHA-256 44bba97a9364c962753f2bc4d5b3d7546e13f8c3cfcffdb848074c7b19392eb5
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-pk6axb0k:result
+Status 1
+
+Compiler output
+error: `Result<u8, &str>` has no method `checked_sub` in scope
+ --> probe-pk6axb0k/src/main.rt:5:10
+  |
+5 |     left.checked_sub(second).ok_or("second group")
+  |          ^^^^^^^^^^^
+
+found 1 error

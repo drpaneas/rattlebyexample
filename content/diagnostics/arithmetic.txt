@@ -1,0 +1,50 @@
+Rattle by Example / arithmetic
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 e6f9e632b666304ead5d5d505ec82568f83e0a2148f44f50be1fa310080e11ef
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py arithmetic
+
+Original file SHA-256 891390edd252cc51e9a39d53d5cff4d5537b76e9df60325407281a9cbe9d832e
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //arithmetic:arithmetic
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,7 +1,5 @@
+ fn sum(a: u8, b: u8) -> u16 {
+-    let left = a as u16;
+-    let right = b as u16;
+-    left + right
++    (a + b) as u16
+ }
+ 
+ #[unconfined]
+
+Edited file SHA-256 b6507fdef6695ec925275e5d410d9b0d35ba3a9092b4f8d0318bed3f600fea51
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-nnz4552o:arithmetic
+Status 1
+
+Compiler output
+error: `sum` has goals that its tactic doesn't prove
+ --> probe-nnz4552o/src/main.rt:1:1
+  |
+1 | fn sum(a: u8, b: u8) -> u16 {
+  | ^
+      this-call : ThisCall
+      args : { a : ℕ; b : ℕ; }
+      ranges : { a : args.a < (2 ^ 8); b : args.b < (2 ^ 8); }
+    goal overflow_add-result, line 2 : (args.a + args.b) < (2 ^ 8)
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Prim.Native.Nat.◌<◌ (Prim.Native.Nat.◌+◌ known.args.a known.args.b) (Prim.Native.Nat.◌^◌ 2 8)`, at `known.args.a` = `255`
+      -- `known.args.b` = `1`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.arithmetic.crate.needs use sum-overflow_add-result-goal
+      pub sum-overflow_add-result {𝓁} : sum-overflow_add-result-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      sum-overflow_add-result known = grind_qf
+
+found 1 error

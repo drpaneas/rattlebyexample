@@ -1,0 +1,49 @@
+Rattle by Example / assembly
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 503b55794fad930fc99259b4dc4527cc4655f1882143709c7abcf9e9447f97ec
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py assembly
+
+Original file SHA-256 cdcd16efa7fac62649bbaadf3f93606c412db689b21cbb2ccffb87fd5758f981
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/asm_identity:asm_identity
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -8,7 +8,7 @@
+     ensures { result ≡ x }
+     for "x86-64-v3" { specs.copy }
+ {
+-    x
++    0
+ }
+ 
+ fn main() -> u8
+
+Edited file SHA-256 c00c72114cc61edab3b82d2defacb1e72121b5580f29021c643709e5687e7d68
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/asm_identity/probe-17y7hw0z:asm_identity
+Status 1
+
+Compiler output
+error: `same` has goals that its tactic doesn't prove
+ --> external/rattle+/tests/programs/asm_identity/probe-17y7hw0z/src/main.rt:7:1
+  |
+7 | asm fn same(x: u8) -> u8
+  | ^
+      this-call : ThisCall
+      args : { x : ℕ; }
+      ranges : { x : args.x < (2 ^ 8); }
+    goal returns, line 11 : ⟦result ≡ x⟧ where x = args.x, result = 0
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.asm_identity.crate.contracts.same-ensures-as-written {𝓁} record {} known.this-call known.args.x 0`, at `known.args.x` = `1`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.asm_identity.crate.needs use same-returns-goal
+      pub same-returns {𝓁} : same-returns-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      same-returns known = grind_qf
+
+found 1 error

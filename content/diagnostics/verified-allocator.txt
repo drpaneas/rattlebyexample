@@ -1,0 +1,42 @@
+Rattle by Example / verified-allocator
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 320bb70a05bac83e08675066027d5d6357a6fe40a3f0d743ac521f234492667b
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py verified-allocator
+
+Original file SHA-256 f2beb92a55dd7530aa5765aa9c7b2f5e8f95920e400e0b8edf8f74acd7239cc8
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/allocator/allocator:allocator
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -35,7 +35,7 @@
+     }
+ 
+     unsafe fn deallocate(&self, start: NonNull<u8>, size: usize) {
+-        unsafe { alloc::deallocate(start, size) }
++        unsafe { alloc::deallocate(start, 2) }
+     }
+ }
+
+Edited file SHA-256 5f13ecd9e68f8534f5af28e5a8f0983cc15622a7b4ca530d7ad290f6d9239754
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/allocator/allocator/probe-rvn58l8d:allocator
+Status 1
+
+Compiler output
+error: computed as a goal is, one side reads `ptr (pointer_of (first_value (other_values call.values))) ∷ a_usize ⦃D = the_declarations ⦃R = R⦄ ⦃S = S⦄⦄ 2 ∷ []` (left)
+   --> external/rattle+/tests/programs/allocator/allocator/probe-rvn58l8d/proofs/Global.antt:160:71
+    |
+160 |                 (scalars [ ptr start, a_usize size ]) [ "block" ] "_" refl ⊑_static (passed_on B t _ suits) (calls_down B 1)
+    |                                                                       ^^^^
+      computed as a goal is, one side reads `ptr (pointer_of (first_value (other_values call.values))) ∷ a_usize ⦃D = the_declarations ⦃R = R⦄ ⦃S = S⦄⦄ (number_of (left_of (right_of (right_of call.models)))) ∷ []`
+      (right)
+      computed as far as they go, the two sides differ only where one has `2` (left) and the other has `(number_of (left_of (right_of (right_of call.models))))` (right)
+      `ptr (pointer_of (argument ((goal_contract ⦃R = R⦄ ⦃S = S⦄ (contracts.impl-Allocator-for-Global-deallocate-contract ⦃this_target = this_target⦄) none B g).arguments g') 1)) ∷ a_usize ⦃D = the_declarations ⦃R = R⦄ ⦃S = S⦄⦄ 2 ∷ []`
+      ≟ `(callee_contract ⦃R = R⦄ ⦃S = S⦄ B (alloc_contracts.alloc-deallocate-contract ⦃this_target = this_target⦄) record {T = byte}).arguments (scalars (ptr (nth_pointer call.values 1) ∷ a_usize ⦃D = the_declarations ⦃R = R⦄ ⦃S = S⦄⦄ (nth_number call.models 2) ∷ []))`
+      does not hold (this comparison, made at this position, had to wait for a metavariable; it failed once that was solved, or when re-run at the end of the declaration; the two sides as the solver recorded them)
+      `g'` is not in scope here, so what is shown does not paste back as it stands; if its clause passes it over on the left, as `_` or an implicit argument, name it there first: `{name = …}`
+      (to paste this, add: from RattleOwnership.Model use number_of; from RattleOwnership.Values use argument, first_value, other_values; from RattleStatements.Proofs.Calls use goal_contract)
+
+found 1 error

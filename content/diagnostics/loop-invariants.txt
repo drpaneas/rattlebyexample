@@ -1,0 +1,70 @@
+Rattle by Example / loop-invariants
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 5c9aefcf2ec68ac9c58a66894454a3c0a9722afd4399f94dd770d6975bd06832
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py loop-invariants
+
+Original file SHA-256 8ee26548804de85246513c1361be8e2172eafa23280eeaaafdcf12a4552dc30d
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //loop-invariants:loop_invariants
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -4,7 +4,7 @@
+ {
+     let mut count = 0;
+     for &x in readings {
+-        if x > limit {
++        if x >= limit {
+             count += 1;
+         }
+     }
+
+Edited file SHA-256 2c57dd16cb95bbc98d6c16f19f9d55094de1dda4ac9d78c2fbc84ce9ae7aeeaa
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-oio042y7:loop_invariants
+Status 1
+
+Compiler output
+error: `count_above` has goals that its tactic doesn't prove
+ --> probe-oio042y7/src/lib.rt:2:1
+  |
+2 | pub fn count_above(readings: &[u32], limit: u32) -> usize
+  | ^
+    given loop-x : count_above-loop-x → Type κ
+      -- count_above-loop-x is { this-call : ThisCall; args : { readings : slice-RefSlice-Value ℕ; limit : ℕ; }; readings : slice-RefSlice-Value ℕ; limit : ℕ; count : ℕ; count-initial : ℕ; x-iterator : slice-iter-Iter-Value ℕ; x-iterator-initial : slice-iter-Iter-Value ℕ; target : Target; }
+      this-call : ThisCall
+      args : { readings : slice-RefSlice-Value ℕ; limit : ℕ; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      ranges : { readings-length : (2 * (length args.readings.now)) < (address_space target); readings-items : EachItem ℕ (λ item. item < (2 ^ 32)) args.readings.now; limit : args.limit < (2 ^ 32); }
+      into_iter : { result : slice-iter-Iter-Value ℕ; ensures : { value : ⟦into_iter_gives self result⟧ where self = args.readings, result = into_iter.result; }; }
+      loop-x : { count : ℕ; x-iterator : slice-iter-Iter-Value ℕ; is-finite : ((slice-iter-impl-Iterator-for-Iter-a-T-members ℕ).remaining.at_most loop-x.x-iterator) < endless; invariant : count_above.loop-x { this-call = this-call; args = args; readings = args.readings; limit = args.limit; count = loop-x.count; x-iterator = loop-x.x-iterator; count-initial = 0; x-iterator-initial = into_iter.result; target = target; }; }
+      ranges-loop-x : { count : loop-x.count < (address_space target); }
+      borrow-next : { new : slice-iter-Iter-Value ℕ; }
+      next : { result : option-Option-Value (RefValue ℕ); ensures : { value : ⟦next_gives self.old result self.new⟧ where self = { old = loop-x.x-iterator; new = borrow-next.new; }, result = next.result; }; range-variants : { Some : (this-field-0 : RefValue ℕ) → (next.result ≡ option-Option-make-Some (RefValue ℕ) this-field-0) → this-field-0.now < (2 ^ 32); }; }
+      in-Some : { field-0 : RefValue ℕ; is : next.result ≡ option-Option-make-Some (RefValue ℕ) in-Some.field-0; }
+      ranges-x : { x : in-Some.field-0.now < (2 ^ 32); }
+      if-x-limit : { is : args.limit ≤ in-Some.field-0.now; }
+      -- no longer known: if-x-limit
+      if-x-limit : { count : ℕ; branch :
+      | inl way
+        if-x-limit : { is : args.limit ≤ in-Some.field-0.now; }
+        count : { result : ℕ; is : count.result ≡ loop-x.count + 1; range : count.result < (address_space target); }
+        count-is : if-x-limit.count ≡ count.result
+      | inr way
+        if-x-limit : { is : in-Some.field-0.now < args.limit; }
+        count-is : if-x-limit.count ≡ loop-x.count
+      }
+      ranges-if-x-limit : { count : if-x-limit.count < (address_space target); }
+    goal loop-x-preserved, line 6 : count_above.loop-x { this-call = this-call; args = args; readings = args.readings; limit = args.limit; count = if-x-limit.count; x-iterator = borrow-next.new; count-initial = 0; x-iterator-initial = into_iter.result; target = target; }
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.loop_invariants.crate.needs use count_above-loop-x-preserved-goal
+      pub count_above-loop-x-preserved {𝓁} : count_above-loop-x-preserved-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      count_above-loop-x-preserved known = grind_qf
+
+found 1 error

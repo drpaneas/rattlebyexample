@@ -1,0 +1,39 @@
+Rattle by Example / mutable-borrows
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 3fc3bd3fcda365af6e5e3ddea3a1c8c3d2f5a1fee042618c13fbd54e5206177a
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py mutable-borrows
+
+Original file SHA-256 70b0f26b1d85de8f5f2331e0d0fca2be4f6fa7c492a7c66e7e76b6134aec37c2
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //mutable-borrows:mutable_borrows
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -7,6 +7,8 @@
+ #[unconfined]
+ fn main() {
+     let mut platform = 3u8;
++    let reader = &platform;
+     let before = reroute(&mut platform, 7);
++    println!("{}", *reader);
+     println!("{before} to {platform}");
+ }
+
+Edited file SHA-256 d01ff5ee46444bb119505550026f8698f42b867c67428aed1744cb0536a3614a
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-p_8p9b7y:mutable_borrows
+Status 1
+
+Compiler output
+error: this is mutably borrowed while it is already borrowed
+  --> probe-p_8p9b7y/src/main.rt:11:26
+   |
+11 |     let before = reroute(&mut platform, 7);
+   |                          ^^^^^^^^^^^^^
+note: the borrow is at probe-p_8p9b7y/src/main.rt:10:18
+   |
+10 |     let reader = &platform;
+   |                  ^^^^^^^^^
+
+found 1 error
