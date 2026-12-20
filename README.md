@@ -11,15 +11,11 @@ The [index](https://rattlebyexample.com/) lists 78 Rattle lessons. The main path
 
 ## Read without installing Rattle
 
-In each illustrated walkthrough, make a prediction before selecting **Next step**. Try the exercise, then expand **Check your answer**. Open the proof files when you want to see how a claim is established.
+In each interactive walkthrough, make a prediction before selecting **Next step**. Try the exercise, then expand **Check your answer**. Open the proof files when you want to see how a claim is established.
 
-Search the [index](https://rattlebyexample.com/) for `wasm` to find ten lessons marked **Live**. Each demo names one function. Change its integer inputs and see what happens on that call. The demos run offline using WebAssembly (Wasm). If your browser disables WebAssembly, you can still follow the walkthrough and check your answer.
+In 31 lessons you can compare working code, one edit and the recorded result from a native Rattle build or run. **View edit and log** shows the patch, commands and full diagnostic. A separate AnTT model isolates one claim. In [Tests and contracts](https://rattlebyexample.com/testing.html), compare a [test that panicked](content/diagnostics/wrong-expectation.txt) with a [call rejected before testing](content/diagnostics/odd-input.txt).
 
-The site build translates the selected arithmetic and input rules into Wasm. Each demo accepts only integers. It cannot compile arbitrary Rattle or run AnTT. The native Rattle build separately checks proofs for every input the contract allows. The download keeps the original Rattle source.
-
-In 31 lessons you can compare working code, one edit and the recorded result. **View edit and log** shows the patch, commands and full diagnostic. A separate AnTT model isolates one claim. Some exercises also have recordings. In [Tests and contracts](https://rattlebyexample.com/testing.html), compare a [test that panicked](content/diagnostics/wrong-expectation.txt) with a [call rejected before testing](content/diagnostics/odd-input.txt).
-
-To read offline, run `npm test` with Node.js 20 or newer, `zip` and `unzip` installed. Open `site/index.html` in a browser. The programs, search, illustrations, fonts and source archive work offline. There are no npm dependencies.
+To read offline, run `npm test` with Node.js 20 or newer, `zip` and `unzip` installed. Open `site/index.html` in a browser. The code listings, search, illustrations, logs and source archive work offline. There are no npm dependencies.
 
 Press `/` to search. Left and right arrow keys move between lessons in the current path or between steps when a walkthrough control has focus. Select a numbered annotation to highlight its line. Copy buttons preserve the original source, including AnTT symbols.
 
@@ -38,7 +34,6 @@ For an optional local HTTP preview, `npm start` builds the site and runs Python 
 - `content/*.json` holds the lessons by topic. Annotations use one-based line numbers. Backticks mark inline code. Keep each `try` exercise and its `answer` together.
 - `tools/catalog.mjs` sets the reading order by slug, derives crate names and constructs Bazel files. Each slug belongs to one chapter.
 - `tools/views.mjs` and `tools/highlight.mjs` render the pages. `tools/scene.mjs` and `tools/icons.mjs` generate the pixel artwork.
-- [`tools/wasm.mjs`](tools/wasm.mjs) translates a small subset of unsigned arithmetic and preconditions from the lesson listings into embedded WebAssembly.
 - `tools/walkthroughs.mjs` renders the illustrated steps. Each `tools/walk-<topic>.mjs` uses the drawing helpers in `tools/walk-art.mjs` on a 320 × 112 grid. Keep the step captions and image descriptions in sync with the lesson.
 - `assets/` contains styles, keyboard controls, local fonts and their licenses.
 - `site/` is generated and ignored by Git. Rebuild it after source changes or a fresh clone.

@@ -68,13 +68,6 @@
     }
     clear.onclick = reset
     $('#empty button').onclick = reset
-    const live = $('.find-live')
-    live.hidden = false
-    live.onclick = () => {
-      search.value = 'wasm'
-      search.focus({ preventScroll: true })
-      filter()
-    }
     search.oninput = filter
     search.onkeydown = (event) => {
       if (event.key === 'Escape') {
@@ -127,59 +120,6 @@
     controls.hidden = false
   }
 
-  // Only instantiate modules generated at build time. They have no imports.
-  // Keep the static lesson usable if the browser blocks WebAssembly.
-  function enableRunner(container) {
-    let wasm
-    try {
-      const bytes = Uint8Array.from(atob(container.dataset.wasm), c => c.charCodeAt(0))
-      wasm = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports
-    } catch {
-      return
-    }
-    const form = container.querySelector('form')
-    const inputs = [...form.querySelectorAll('input')]
-    const output = form.querySelector('output')
-    const { fn, requires } = container.dataset
-    function show(text, error = false) {
-      output.classList.toggle('blocked', error)
-      output.textContent = text
-    }
-    function run() {
-      const invalid = inputs.find(input => !input.validity.valid)
-      if (invalid) {
-        invalid.focus()
-        show(`Enter a whole number from 0 to ${invalid.max} for ${invalid.id.slice(4)}.`, true)
-        return
-      }
-      const args = inputs.map(input => input.valueAsNumber)
-      const call = `${fn}(${args.join(', ')})`
-      if (!wasm.allowed(...args)) {
-        show(`${call} skipped. This call requires ${requires}.`, true)
-        return
-      }
-      // WebAssembly returns i32 values as signed JS numbers.
-      const result = wasm.run(...args)
-      const text = Array.isArray(result) ? '(' + result.map(n => n >>> 0).join(', ') + ')' : result >>> 0
-      show(`${call} → ${text}`)
-    }
-    form.onsubmit = event => {
-      event.preventDefault()
-      run()
-    }
-    form.oninput = () => show('Press Run to try these inputs.')
-    form.onreset = event => {
-      event.preventDefault()
-      for (const input of inputs) input.value = input.defaultValue
-      run()
-    }
-    container.querySelector('.unavailable').hidden = true
-    form.hidden = false
-    run()
-  }
-  const live = $('[data-wasm]')
-  if (live) enableRunner(live)
-
   const splits = $('.splits')
   if (splits) {
     function showSplits() {
@@ -196,42 +136,6 @@
     addEventListener('pageshow', showSplits)
     showSplits()
     splits.hidden = false
-  }
-
-  const demo = $('.midpoint')
-  if (demo) {
-    const input = demo.querySelector('input')
-    const output = demo.querySelector('output')
-    const format = new Intl.NumberFormat('en-US').format
-    // At most 33 bits. JavaScript numbers hold the full sum exactly.
-    function calculate() {
-      if (!input.validity.valid) {
-        output.textContent = 'Enter a whole number from 0 to ' + format(Number(input.max)) + '.'
-        return
-      }
-      const low = input.valueAsNumber
-      const high = low + 10
-      const sum = low + high
-      const expected = format(Math.floor(sum / 2))
-      const wrapped = format(Math.floor((sum % 2 ** 32) / 2))
-      output.textContent = [
-        'High end       ' + format(high),
-        'Sum            ' + format(sum),
-        'Expected       ' + expected,
-        'Checked probe  ' + (sum >= 2 ** 32 ? 'panic' : expected),
-        'Wrapped probe  ' + wrapped,
-      ].join('\n')
-    }
-    input.oninput = calculate
-    for (const button of demo.querySelectorAll('button')) {
-      button.onclick = () => {
-        input.value = button.dataset.start
-        calculate()
-        input.focus({ preventScroll: true })
-      }
-    }
-    calculate()
-    demo.hidden = false
   }
 
   function showLinkedEdit() {

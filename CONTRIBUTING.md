@@ -34,15 +34,10 @@ When adding an example, copy the closest entry in `content/`. Set its position i
 - Point notes at nonblank lines in their own file, starting at 1. Keep them in increasing order and use backticks for inline code.
 - Record a program’s exact standard output without its final newline. The build supplies that newline. For a proof, name the claim and show which assumptions make it hold.
 - Give readers a small change to try before showing any recordings. Pair `try` with an `answer` explaining the outcome. State whether the build failed, a running program panicked or the code still met a weak contract.
+- Step through the illustrations in both directions. Check each caption and image description against the code. If an edit affects a recorded result, [refresh the compiler diagnostic](#record-a-compiler-diagnostic).
 - List source paths in `refs` relative to the upstream repository. Keep excerpts verbatim and use their upstream Bazel targets. Add attribution for adapted work and preserve the [license notices](licenses/README.txt).
 
 For design changes, check narrow and wide screens, keyboard navigation, both themes, and offline use. Include screenshots in the pull request if they help explain the change.
-
-## Check a live demo
-
-Search the index for `wasm` to find the ten **Live** lessons. At build time, [tools/wasm.mjs](tools/wasm.mjs) reads one named function per demo from the lesson listing and translates its supported unsigned arithmetic and preconditions into WebAssembly embedded in the page. The pinned Rattle compiler has no Wasm backend. Its cached Linux x86-64 executable in CI cannot run in a browser.
-
-After editing a listing, rebuild and open the page offline. Try a typical input, a boundary value and, where applicable, a value that violates a precondition. Check that the lesson remains readable with WebAssembly disabled. Keep the inputs limited to integers and never evaluate user source. A demo tests one call. The [native checks](#check-the-sources-and-proofs) run separately on the original Rattle crates in the download. Their proofs cover the stated contracts under Rattle’s assumptions and do not verify the Wasm translation.
 
 ## Refresh the binary search case study
 

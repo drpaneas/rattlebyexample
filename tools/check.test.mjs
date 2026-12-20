@@ -16,25 +16,6 @@ const page = (slug) => read('site/' + slug + '.html')
 const repo = process.env.RATTLE_REPO || join(homedir(), 'github', 'rattle')
 const withRepo = { skip: !existsSync(join(repo, 'rattle/docs/GUIDE.md')) }
 
-// Independent predictions for the browser demos. A null result means the
-// precondition must reject the input before the browser calls run.
-const bytes = Array.from({ length: 256 }, (_, n) => n)
-const u32Edges = [0, 1, 2, 3, 59, 60, 61, 125, 3599, 3600, 3665,
-  2 ** 31 - 5, 2 ** 31 - 1, 2 ** 31, 2 ** 31 + 1, 2 ** 31 + 5,
-  3_000_000_000, 4_000_000_000, 2 ** 32 - 2, 2 ** 32 - 1]
-const live = {
-  'named-clauses': [bytes, n => [Math.floor(n / 2), Math.ceil(n / 2)]],
-  'requires-and-ensures': [bytes, n => n < 255 ? n + 1 : null],
-  'total-functions': [u32Edges, n => Math.max(0, n - 1)],
-  testing: [bytes, n => n % 2 === 0 ? n / 2 : null],
-  specifications: [bytes, n => n < 128 ? n * 2 : null],
-  functions: [bytes, Math.min],
-  tuples: [u32Edges, n => [Math.floor(n / 60), n % 60]],
-  'branch-proof': [bytes, Math.max],
-  'bit-shifts': [bytes, bit => bit < 8 ? 2 ** bit : null],
-  'first-contract': [u32Edges, (low, high) => low <= high ? Math.floor((low + high) / 2) : null],
-}
-
 test('the chapters include every lesson once, in reading order', () => {
   const all = ['why', 'trust', 'intro', 'data', 'proofs', 'systems', 'verified-data', 'processor', 'verified-code'].flatMap((f) =>
     JSON.parse(read('content/' + f + '.json')),
@@ -47,7 +28,6 @@ test('the chapters include every lesson once, in reading order', () => {
   assert.equal(examples.length, 64)
   for (const [i, l] of lessons.entries()) {
     assert.equal(rows[i][2].includes('<small>Excerpt</small>'), !!l.excerpt, l.slug)
-    assert.equal(rows[i][2].includes('<small>Live</small>'), Object.hasOwn(live, l.slug), l.slug)
     assert(rows[i][2].includes(`<span class="num">${l.number}</span>`), l.slug)
   }
   const position = (slug) => {
@@ -60,39 +40,13 @@ test('the chapters include every lesson once, in reading order', () => {
   assert(position('result') < position('number-parsing'))
 })
 
-test('the ten embedded Wasm demos check their input conditions and compute unsigned results', () => {
-  const found = []
-  for (const { slug } of lessons) {
+test('rendered pages omit the retired browser runner and its payloads', () => {
+  assert.doesNotMatch(read('site/assets/site.js'), /WebAssembly|\.find-live|data-wasm/i)
+  for (const slug of ['index', 'setup', ...lessons.map(l => l.slug)]) {
     const html = page(slug)
-    const count = html.match(/\sdata-wasm\s*=/g)?.length ?? 0
-    assert.equal(count, Object.hasOwn(live, slug) ? 1 : 0, slug)
-    if (!count) continue
-    found.push(slug)
-    const encoded = html.match(/\sdata-wasm="([A-Za-z0-9+/]+={0,2})"/)?.[1]
-    assert(encoded, slug)
-    const module = new WebAssembly.Module(Buffer.from(encoded, 'base64'))
-    assert.deepEqual(WebAssembly.Module.imports(module), [], slug)
-    const exports = new WebAssembly.Instance(module).exports
-    assert.deepEqual(Object.keys(exports).sort(), ['allowed', 'run'], slug)
-    const [values, predict] = live[slug]
-    assert.equal(exports.allowed.length, predict.length, slug)
-    assert.equal(exports.run.length, predict.length, slug)
-    function check(...args) {
-      const call = slug + '(' + args.join(', ') + ')'
-      const expected = predict(...args)
-      assert.equal(exports.allowed(...args), expected === null ? 0 : 1, call)
-      if (expected === null) return
-      const result = exports.run(...args)
-      const unsigned = n => n >>> 0
-      assert.deepEqual(Array.isArray(result) ? result.map(unsigned) : unsigned(result), expected, call)
-    }
-    for (const a of values) {
-      if (predict.length === 1) check(a)
-      else for (const b of values) check(a, b)
-    }
+    assert.doesNotMatch(html, /<small>Live<\/small>|id="live"|href="[^"]*#live"|Try it live|find-live/i, slug)
+    assert.doesNotMatch(html, /\bwasm\b|WebAssembly/i, slug)
   }
-  assert.equal(found.length, 10)
-  assert.deepEqual(found.sort(), Object.keys(live).sort())
 })
 
 test('the main course and the optional case study have independent pagers', () => {
@@ -225,8 +179,13 @@ test('the optional case study follows the midpoint from overflow to a shrinking 
   const wrapped = Math.floor(((low + high) % 2 ** 32) / 2)
   assert(wrapped < low)
   assert.equal(bug.outcome.text, '15\n' + wrapped)
-  const start = Number(page(tests.slug).match(/data-start="(\d+)"/)[1])
-  assert.equal(start + (start + 10), 2 ** 32)
+  const [, from, to] = tests.try.match(/midpoint\(([\d_]+), ([\d_]+)\)/)
+  const start = number(from)
+  assert.equal(number(to) - start, 10)
+  assert.equal(start + number(to), 2 ** 32)
+  assert(read('site/rattle-results/missed-by-tests.txt').includes('midpoint(' + from + ', ' + to + ')'))
+  for (const n of [start - 1, start])
+    assert(page(tests.slug).includes(n.toLocaleString('en-US') + '..' + (n + 10).toLocaleString('en-US')))
   assert(failure.outcome.text.includes(start.toLocaleString('en-US')))
   const values = 2n ** 32n
   assert(page(weak.slug).includes((values * (values + 1n) / 2n).toLocaleString('en-US')))
@@ -456,7 +415,7 @@ test('each exercise precedes its recorded edit and has a collapsed answer', () =
     assert(answer, l.slug)
     assert(question < answer.index, l.slug)
     if (cases[l.slug]) assert(answer.index < html.indexOf('id="compare"'), l.slug)
-    if (l.slug === 'missed-by-tests') assert(answer.index < html.indexOf('id="move-title"'), l.slug)
+    if (html.includes('id="rattle-run"')) assert(answer.index < html.indexOf('id="rattle-run"'), l.slug)
     assert(!answer[1].includes('`'), l.slug + ' unmatched backtick')
     assert.equal(answer[1], prose(l.answer), l.slug)
   }
