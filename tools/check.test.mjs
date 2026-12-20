@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process'
 import { escape, highlight, prose } from './highlight.mjs'
 import { caseStudy, examples, lessons, neighbor, projectFiles, revision, upstream } from './catalog.mjs'
 import { cases } from '../content/checks/cases.mjs'
-import { edits, exercises, manifest } from './edits.mjs'
+import { comparisons, exercises, manifest } from './edits.mjs'
 import { readResult } from './diagnostics.mjs'
 import { fingerprint, model, project } from './models.mjs'
 
@@ -84,6 +84,48 @@ test('both starting points and the verified systems finale are accessible offlin
   for (const l of systems) assert(cases[l.slug], l.slug)
 })
 
+test('all 78 lessons pair the two recorded snippets with a compiler error', () => {
+  const names = ['Working code', 'Broken code', 'Rattle error']
+  const keys = new Set()
+  for (const { slug } of lessons) {
+    const { key, claim, question, reason } = comparisons[slug]
+    keys.add(key)
+    const edit = manifest[key]
+    assert.equal(edit.slug, slug)
+    assert(!exercises[key], key)
+    assert.equal(readResult(key).kind, 'Compiler output', key)
+    const html = page(slug)
+    assert.equal(html.split('id="edit-' + key + '"').length, 2, key)
+    const sections = [...html.matchAll(/<section class="comparison" id="compare".*?<\/section>/gs)]
+    assert.equal(sections.length, 1, slug)
+    const section = sections[0][0]
+    const tabs = [...section.matchAll(/<button role="tab"[^>]+aria-controls="panel-(\d)"[^>]*>(.*?)<\/button>/g)]
+    assert.deepEqual(tabs.map(m => [Number(m[1]), m[2]]), names.map((name, i) => [i, name]), slug)
+    const panels = section.split(/<div class="version" id="panel-\d">/).slice(1)
+    assert.equal(panels.length, 3, slug)
+    for (const [i, note] of [claim, question, reason].entries()) {
+      assert(panels[i].includes('<h2>' + names[i] + '</h2>'), slug)
+      assert(!prose(note).includes('`'), slug + ' unmatched backtick')
+      assert(panels[i].includes('<p>' + prose(note) + '</p>'), key)
+    }
+    assert.notEqual(edit.before, edit.after, slug)
+    for (const [i, text] of [edit.before, edit.after].entries()) {
+      const code = text.split('\n').map(highlight).join('\n')
+      assert(text.trim() && panels[i].includes('<pre class="change"><code>' + code + '</code></pre>'), key)
+      assert(!panels[i].includes('class="diagnostic"'), key)
+    }
+    assert(panels[2].includes('aria-label="Compiler output"><code>error: '), slug)
+    assert(section.includes('href="diagnostics/' + key + '.txt"'), key)
+    assert(section.includes('href="setup.html#diagnostics"'), key)
+    assert.equal(section.includes('class="model-log"'), !!cases[key], slug)
+  }
+  assert.equal(keys.size, 78)
+  assert.match(page('hello-world'), /mark the function `#\[unconfined\]`/)
+  assert.match(page('if-else'), /error: `\(\)` doesn't implement `Display`/)
+  assert.match(page('binary-search'), /id="edit-binary-search"[\s\S]*?Runtime panic/)
+  assert.match(page('setup'), /binary-search\.html#edit-binary-search/)
+})
+
 test('proof comparisons show the lesson edit and the recorded failure for exactly that model', () => {
   const results = JSON.parse(read('content/checks/recordings.json'))
   assert.deepEqual(Object.keys(results).sort(), Object.keys(cases).sort())
@@ -102,12 +144,10 @@ test('proof comparisons show the lesson edit and the recorded failure for exactl
     const shown = html.match(/<pre class="model-log"><code>(.*?)<\/code>/s)[1]
     assert.match(shown, /<mark>.+?<\/mark>/, slug)
     assert.equal(shown.replace(/<\/?mark>/g, ''), escape(log), slug)
-    for (const [i, text] of [demo.working, demo.broken].entries()) {
-      assert(html.includes(text.split('\n').map(highlight).join('\n')), slug)
-      assert(html.includes(`aria-controls="panel-${i}"`), slug)
-    }
-    assert(html.includes('aria-controls="panel-2"'), slug)
-    assert(html.includes('href="setup.html#diagnostics"'), slug)
+    assert.equal(manifest[slug].before, demo.working)
+    assert.equal(manifest[slug].after, demo.broken)
+    for (const version of ['working', 'broken'])
+      assert(html.includes(model(slug, version).split('\n').map(highlight).join('\n')), slug)
   }
   const failure = results['first-failure'].diagnostic
   const low = Number(failure.match(/`low` = `(\d+)`/)[1])
@@ -118,7 +158,7 @@ test('proof comparisons show the lesson edit and the recorded failure for exactl
 
 test('every edit has a successful control and quotes its own Rattle run', () => {
   const keys = Object.keys(manifest)
-  assert.equal(keys.length, Object.keys(edits).length + Object.keys(exercises).length)
+  assert.equal(keys.length, Object.keys(comparisons).length + Object.keys(exercises).length)
   assert.deepEqual(readdirSync('content/diagnostics').filter(f => f.endsWith('.txt')).sort(),
     keys.map(key => key + '.txt').sort())
   const compiler = read('content/rattle/suite.txt').match(/^Compiler SHA256 (\w+)$/m)[1]
@@ -414,7 +454,7 @@ test('each exercise precedes its recorded edit and has a collapsed answer', () =
     const answer = html.match(/<details>\s*<summary>Check your answer<\/summary>\s*<p>(.*?)<\/p>/s)
     assert(answer, l.slug)
     assert(question < answer.index, l.slug)
-    if (cases[l.slug]) assert(answer.index < html.indexOf('id="compare"'), l.slug)
+    assert(answer.index < html.indexOf('id="compare"'), l.slug)
     if (html.includes('id="rattle-run"')) assert(answer.index < html.indexOf('id="rattle-run"'), l.slug)
     assert(!answer[1].includes('`'), l.slug + ' unmatched backtick')
     assert.equal(answer[1], prose(l.answer), l.slug)
@@ -426,7 +466,7 @@ test('the seven-coin exercise asks for a missing promise before revealing the re
   const html = page(coins.slug)
   const clause = 'ensures balanced { result.1 ≤ result.0 + 1 }'
   assert(!coins.files[0].code.includes(clause))
-  assert(edits[coins.slug].prepare[1].includes(clause))
+  assert(manifest[comparisons[coins.slug].key].prepare[1].includes(clause))
   assert(coins.answer.includes(clause))
   const answer = html.indexOf('<summary>Check your answer</summary>')
   assert(answer > 0 && answer < html.indexOf('id="compare"'))

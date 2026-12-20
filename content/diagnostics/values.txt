@@ -1,7 +1,7 @@
 Rattle by Example / values
 Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
 Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
-Example and edit SHA-256 1748112c0158479770e8e1c8620332ff527014f8f993d45960a93b8285db48ed
+Example and edit SHA-256 6e2535994ec32cc80f5c216c1e19b1616344666ee365971bf00311da02eda6e3
 Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
 Reproduce from examples/ with python3 check-edits.py values
 
@@ -22,12 +22,12 @@ Status 0
      println!("{celsius} C, {samples} samples");
 
 Edited file SHA-256 4bbe91a9a96665a31b7b3e08f649d694681c689645c2212eb927d5c47e9549a7
-$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-4hym0lsm:values
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-27fa43n_:values
 Status 1
 
 Compiler output
 error: this number doesn't fit in `u8`
- --> probe-4hym0lsm/src/main.rt:4:23
+ --> probe-27fa43n_/src/main.rt:4:23
   |
 4 |     let samples: u8 = 256;
   |                       ^^^

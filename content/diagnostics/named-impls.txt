@@ -1,0 +1,46 @@
+Rattle by Example / named-impls
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 1a2c49eea1705220e0c2a2652de8e83590b3f7c86bb390d7b67b93a006af0601
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py named-impls
+
+Original file SHA-256 cdcee50b910dbb7ea2605a78c668249ce045cb4b3b369f204f74e3dbdec84431
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //named-impls:named_impls
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -12,7 +12,7 @@
+     fn price(&self) -> u8 { self.regular }
+ }
+ 
+-impl Fare for Route as OffPeak {
++impl Fare for Route {
+     fn price(&self) -> u8 { self.reduced }
+ }
+
+Edited file SHA-256 835611c02568708b9123fc24f300a8c0905b8122fc2101ba046f2422cbb3bcda
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-ccxppunj:named_impls
+Status 1
+
+Compiler output
+error: this impl applies to some of the same types as `named_impls::impl-Fare-for-Route-2`
+  --> probe-ccxppunj/src/main.rt:11:1
+   |
+11 | impl Fare for Route {
+   | ^
+
+error: this impl applies to some of the same types as `named_impls::impl-Fare-for-Route`
+  --> probe-ccxppunj/src/main.rt:15:1
+   |
+15 | impl Fare for Route {
+   | ^
+
+error: nothing named `OffPeak` is in scope
+  --> probe-ccxppunj/src/main.rt:27:28
+   |
+27 |     println!("{}", quote::<OffPeak>(&route));
+   |                            ^^^^^^^
+
+found 3 errors

@@ -1,7 +1,7 @@
 Rattle by Example / arrays
 Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
 Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
-Example and edit SHA-256 afe7245d29ef6c80af669d6b4c180cc43a1a8988fb95c908cd9dfe4a1a43ba8d
+Example and edit SHA-256 022997082e4a936ce4fceb1803778b5c63d6bc20cfbfb5c22a0882bff735d0be
 Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
 Reproduce from examples/ with python3 check-edits.py arrays
 
@@ -22,12 +22,12 @@ Status 0
      println!("Length: {}", samples.len());
 
 Edited file SHA-256 ef89c2f5fc194b43631ba6686698ac2e349210ffafb88b9bab4ea265a2a37b29
-$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-8gcmm17e:arrays
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-d52f4jl3:arrays
 Status 1
 
 Compiler output
 error: `main` has goals that its tactic doesn't prove
- --> probe-8gcmm17e/src/main.rt:2:1
+ --> probe-d52f4jl3/src/main.rt:2:1
   |
 2 | fn main() {
   | ^

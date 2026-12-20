@@ -1,0 +1,44 @@
+Rattle by Example / environment-variables
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 e3075e865049b0671e962ccc3cd557955547128c2555bf8f962e030262cf3e57
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py environment-variables
+
+Original file SHA-256 66a16f9651ddf43701d2967be7590f3df530b9c1fb7c9ef09c9ceca972b50cc6
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/inputs/variable:variable
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -19,5 +19,5 @@
+     if value.len() == 0 {
+         return 0;
+     }
+-    value[0]
++    value[1]
+ }
+
+Edited file SHA-256 806b53c7075ed3d3805d90453b09c00071384ed4320ca49462234ee004549580
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/inputs/variable/probe-kaiohd8x:variable
+Status 1
+
+Compiler output
+error: `omega`: the goal does not follow from what it read. All of that holds, and the goal fails, at `length_in {𝓁} ℕ known.in-Some.field-0.now` = 1, `address_space known.target` = 3, `2 ^ usize_bits` = 3, `length_in {𝓁} ℕ known.as_bytes.result.now` = 0, `known.len.result` = 1. It read 11 hypotheses about numbers, 11 of them from the fields of hypotheses that are records, and split 1 time(s), of which this is one case. 5 of them have no atom in common with the goal, directly or through others, and are not absurd by themselves. It passed over 2 in reach that it does not read. A fact that it needs may stand in no hypothesis: hand it over in the list, `omega h`
+  --> external/rattle+/tests/programs/inputs/variable/probe-kaiohd8x/proofs/Lib.antt:42:30
+   |
+42 |   in_bounds-value = λ known. omega;
+   |                              ^^^^^
+      `grind` with the same list may prove it: it also splits on the premise of a hypothesis, opens more records and compares products by their factors
+      these don't unfold here, and an `unfolding` line may name them: `RattleSpecs.ThisTarget.usize_bits`
+      (to paste this, add: from Prim.Native.Nat use ◌^◌; from RattleGenerated.Prelude use usize_bits; from RattleLanguage.Target use address_space; from RattleTyping.Ranges use length_in)
+
+error: expected type `get_elem? known.in-Some.field-0.now 0 ≡ Some (?0 this_target known)`, but this has type `IsItem {𝓁} ℕ known.in-Some.field-0.now 1 known.element-value.value`
+  --> external/rattle+/tests/programs/inputs/variable/probe-kaiohd8x/proofs/Lib.antt:44:43
+   |
+44 |       at_zero known.in-Some.field-0.now _ known.element-value.is
+   |                                           ^^^^^^^^^^^^^^^^^^^^^^
+      here `?0` is the `_` written at 44:41
+      (to paste this, add: from RattleTyping.Rules.Elements use IsItem)
+
+found 2 errors

@@ -1,7 +1,7 @@
 Rattle by Example / while-loops
 Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
 Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
-Example and edit SHA-256 2c973976db7ef54893fb894c87dfaf0334b3777a1e2196caca7ce02d8ba591b3
+Example and edit SHA-256 b4c78fa7952d1974c99235e4b9a0a97c6230bff7bef3a6b08ee1cf996aa8f3b3
 Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
 Reproduce from examples/ with python3 check-edits.py while-loops
 
@@ -22,12 +22,12 @@ Status 0
  }
 
 Edited file SHA-256 9dc78579dff64a43842cf9dc3838f3b54f01875ad65be1d240270c99dec78925
-$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-c537qfvm:while_loops
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-nm1yv6he:while_loops
 Status 1
 
 Compiler output
 error: `main` has goals that its tactic doesn't prove
- --> probe-c537qfvm/src/main.rt:2:1
+ --> probe-nm1yv6he/src/main.rt:2:1
   |
 2 | fn main() {
   | ^

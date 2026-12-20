@@ -1,0 +1,34 @@
+Rattle by Example / number-parsing
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 8c3f5b4897afdc20afcb35aa9d6cfcf14399c6e7410e6c32210442f8508f4d9f
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py number-parsing
+
+Original file SHA-256 65fa7b21f0303c4cb352ccb3d4e103f24e11bc7e978d16841d4c2062aefbb7c2
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //number-parsing:number_parsing
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -3,7 +3,6 @@
+     for text in ["255", "256", "4x", "42"] {
+         match text.parse::<u8>() {
+             Ok(number) => println!("value {number}"),
+-            Err(error) => println!("{text}: {error}"),
+         }
+     }
+ }
+
+Edited file SHA-256 9c0006d05b97ccd20f5f5380e61716908ccd0e3bd5ab84bd32f53ef698b48024
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-fe8u7cq5:number_parsing
+Status 1
+
+Compiler output
+error: this `match` doesn't cover `Result::Err`
+ --> probe-fe8u7cq5/src/main.rt:4:15
+  |
+4 |         match text.parse::<u8>() {
+  |               ^^^^^^^^^^^^^^^^^^
+
+found 1 error

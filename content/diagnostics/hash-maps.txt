@@ -1,0 +1,35 @@
+Rattle by Example / hash-maps
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 96db27c436b23399660c84a7108ed1af14de8d574798b94d41e0917c7ae39e64
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py hash-maps
+
+Original file SHA-256 e6b3e9fdba244a5964827338b28bce42b508d0339066118100135a4de794fefc
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //hash-maps:hash_maps
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -5,7 +5,7 @@
+     let mut board: HashMap<&str, u8> = HashMap::new();
+     board.insert("York", 4);
+     let previous = board.insert("York", 7);
+-    let current = board.get("York");
++    let current: u8 = board.get("York");
+     println!("{previous:?} to {current:?}");
+     println!("{:?}", board.get("Leeds"));
+ }
+
+Edited file SHA-256 7fd45e840b102fbb5675696b41ca88e003c4d260bde2e7ea31ef2ae3e4b5773f
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-8crxrpqb:hash_maps
+Status 1
+
+Compiler output
+error: expected `u8`, found `Option<&u8>`
+ --> probe-8crxrpqb/src/main.rt:8:23
+  |
+8 |     let current: u8 = board.get("York");
+  |                       ^^^^^^^^^^^^^^^^^
+
+found 1 error

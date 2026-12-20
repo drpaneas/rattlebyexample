@@ -1,0 +1,40 @@
+Rattle by Example / buffered-input
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 537ea2f3c37be78086dc0f1f8341b769d870d392d420e58a42d4227157b27696
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py buffered-input
+
+Original file SHA-256 491b0716772ea94764e74d0c32427bfc601f57f32bd626a3f505805f91a93f6e
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/head:head
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -14,7 +14,7 @@
+     let mut input = BufReader::new(Scanner::new(io::stdin_session()));
+     let mut output = Printer::new(io::stdout_session());
+     let mut line = Vec::new();
+-    input.read_until(b'\n', &mut line)?;
++    input.read_until(b' ', &mut line)?;
+     output.write_all(&line)?;
+     input.into_inner().into_inner().end();
+     output.into_inner().end();
+
+Edited file SHA-256 0d6e8cc20405c81be7afa088ce178323b75a0db50079598d7fc5465813e0c1af
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/head/probe-5j0o9s4z:head
+Status 1
+
+Compiler output
+error: expected type `ReadsUntil (Refills ScansHeld) (Consumes {R = Option Session}) 10 known.new-input.result (?1 this_target known log may) (?2 this_target known log may) known.read_until.result known.borrow-read_until-2.new`
+   --> external/rattle+/tests/programs/head/probe-5j0o9s4z/proofs/Lib.antt:115:70
+    |
+115 |             known.new-input.result [] _ _ _ reader (grind only made) known.read_until.ensures.value
+    |                                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      but this has type `io-buf_reader-impl-BufRead-for-BufReader-R-read_until-ensures-as-written (fs-logged-stream-Stream-Value fs-file-permits-AnyScan-Value) (fs-logged-stream-impl-Read-for-Stream-AnyScan-members (Rattle.head.crate.invariants.head {𝓁}).AnyScan-ghosts) record {} known.this-call record {old = known.new-input.result; new = known.borrow-read_until-2.new} 32 record {old =
+        known.new-line.result; new = known.borrow-read_until.new} known.read_until.result`
+      here `?1` is the `_` written at 115:39, `?2` is the `_` written at 115:41; the `_` at 115:43 was given its value when the text at 115:70–115:100 was checked
+      computed as far as it goes, the found one begins `(x : List ℕ) × GoesThrough (Refills (fs-logged-stream-impl-Read-for-Stream-AnyScan-members (Rattle.head.crate.invariants.head …`
+      (to paste this, add: from Rattle.std.contracts use fs-file-permits-AnyScan-Value, fs-logged-stream-Stream-Value, fs-logged-stream-impl-Read-for-Stream-AnyScan-members, io-buf_reader-impl-BufRead-for-BufReader-R-read_until-ensures-as-written; from Rattle.std.specs.System.Io.Buffers use Consumes, Refills; from Rattle.std.specs.System.Io.Streams use GoesThrough, ReadsUntil)
+
+found 1 error

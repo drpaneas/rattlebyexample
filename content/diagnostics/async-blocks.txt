@@ -1,0 +1,37 @@
+Rattle by Example / async-blocks
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 0171e27f7a1234ad6cd7cf1438de9392ca71c18e97ec55fa29f9f4277e5d5abe
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py async-blocks
+
+Original file SHA-256 f7f2334d925428108b1b2fd65d908643886cc96379fa842d1aa9af486daab8a5
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/blocks:blocks
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -23,7 +23,7 @@
+ fn main() -> u8
+     ensures { result ≡ 42 }
+ {
+-    let half = 21u8;
++    let half = 20u8;
+     run(async move
+         requires { half + half < 2 ^ 8 }
+         ensures { result ≡ half + half }
+
+Edited file SHA-256 aefeca3fe1b81fbf6a5f49ee6445f6fe61ba3995c6ee67ec0b368339ac0b3189
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/blocks/probe-rvxs34ye:blocks
+Status 1
+
+Compiler output
+error: expected type `main-ensures-as-written {𝓁} record {} known.this-call known.run.result`, but this has type `known.run.result ≡ 20 + 20`
+  --> external/rattle+/tests/programs/blocks/probe-rvxs34ye/proofs/Lib.antt:36:8
+   |
+36 |       (known.async-block.ensures.promises.ensures last known.run.result is_ready).lower;
+   |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      computed as far as they go, the two types are `Path ℕ known.run.result 42` (expected) and `Path ℕ known.run.result 40` (found)
+      (to paste this, add: from Rattle.blocks.contracts use main-ensures-as-written; from RattleGenerated.Prelude use ℕ, ◌+◌; from std.Path use ◌≡◌)
+
+found 1 error

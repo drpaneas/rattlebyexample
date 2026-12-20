@@ -1,7 +1,7 @@
 Rattle by Example / mutable-borrows
 Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
 Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
-Example and edit SHA-256 fdb42720b9f7fdb0f3cf1344fb4e2a074eecb762598eae28c55423e95dd3625e
+Example and edit SHA-256 3fc3bd3fcda365af6e5e3ddea3a1c8c3d2f5a1fee042618c13fbd54e5206177a
 Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
 Reproduce from examples/ with python3 check-edits.py mutable-borrows
 
@@ -22,16 +22,16 @@ Status 0
  }
 
 Edited file SHA-256 d01ff5ee46444bb119505550026f8698f42b867c67428aed1744cb0536a3614a
-$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-l15emai3:mutable_borrows
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-p_8p9b7y:mutable_borrows
 Status 1
 
 Compiler output
 error: this is mutably borrowed while it is already borrowed
-  --> probe-l15emai3/src/main.rt:11:26
+  --> probe-p_8p9b7y/src/main.rt:11:26
    |
 11 |     let before = reroute(&mut platform, 7);
    |                          ^^^^^^^^^^^^^
-note: the borrow is at probe-l15emai3/src/main.rt:10:18
+note: the borrow is at probe-p_8p9b7y/src/main.rt:10:18
    |
 10 |     let reader = &platform;
    |                  ^^^^^^^^^

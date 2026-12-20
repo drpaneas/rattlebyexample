@@ -1,0 +1,34 @@
+Rattle by Example / closures
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 422815d3b04d2d4eb15f9b279dc009fa60192e07b3adb9c347b6c0d7f736c807
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py closures
+
+Original file SHA-256 9e8a46c801d540981091e8e93affe1e4f46deccb08a458f365838ae123186aa6
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //closures:closures
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -9,6 +9,6 @@
+ #[unconfined]
+ fn main() {
+     let group = 4u8;
+-    let fits = |seats: u8| seats >= group;
++    let fits = |seats: u8| seats - group;
+     println!("{}", both(5, 3, fits));
+ }
+
+Edited file SHA-256 91b1c4864da712399e71097888089a862ea4075c105ccaf7b440cfd0d4c81fe2
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-3qcyz5re:closures
+Status 1
+
+Compiler output
+error: `{closure}` doesn't implement `Fn<(u8,), Output = bool>`
+  --> probe-3qcyz5re/src/main.rt:13:20
+   |
+13 |     println!("{}", both(5, 3, fits));
+   |                    ^^^^^^^^^^^^^^^^
+
+found 1 error

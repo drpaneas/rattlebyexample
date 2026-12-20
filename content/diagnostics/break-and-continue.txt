@@ -1,0 +1,35 @@
+Rattle by Example / break-and-continue
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 53cae1017bc6d7ac0c6df3bd0d67aee987f2109519105f0369037260ce286336
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py break-and-continue
+
+Original file SHA-256 3c36f28dcb7b522d9c9232df50a68bba109b4fed203bd94e9e281cc4ba326af4
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //break-and-continue:break_and_continue
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -2,7 +2,7 @@
+ fn main() {
+     for n in 1u8..10 {
+         if n == 7 {
+-            break;
++            break n;
+         }
+         if n % 2 == 0 {
+             continue;
+
+Edited file SHA-256 7b76724ac5eb082010be8110bb2fa522fcc226ab297d4444271704b68996db63
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-ojrzgmq7:break_and_continue
+Status 1
+
+Compiler output
+error: a `while` or `for` loop has no value
+ --> probe-ojrzgmq7/src/main.rt:5:13
+  |
+5 |             break n;
+  |             ^^^^^^^
+
+found 1 error

@@ -1,0 +1,31 @@
+Rattle by Example / shared-borrows
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 831fb587c51890c45ff6cf5c4f06a230d4cb30da4b285e5f0608abe4f36fc5b4
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py shared-borrows
+
+Original file SHA-256 304fb10ce3913afb789a8a8a9c2d66b4fb2d9e639cc9121ffe37655776b72378
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //shared-borrows:shared_borrows
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,4 +1,5 @@
+ fn fits(name: &String, limit: usize) -> bool {
++    name.push('!');
+     name.len() <= limit
+ }
+
+Edited file SHA-256 9ac70effce6b40bfed040b2db14cf3492968cef93e40c5c2f0261781304f92af
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-nu91qzhk:shared_borrows
+Status 1
+
+Compiler output
+error: this place can't be borrowed as mutable
+ --> probe-nu91qzhk/src/main.rt:2:5
+  |
+2 |     name.push('!');
+  |     ^^^^
+
+found 1 error

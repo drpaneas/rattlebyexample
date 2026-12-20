@@ -2,7 +2,6 @@
 // The Rattle fragments are displayed as edits, never evaluated by the browser.
 export const cases = {
   'weak-contract': {
-    tabs: ['Range only', 'Exact midpoint'],
     working: 'ensures { (low ≤ result) × (result ≤ high) }',
     broken: 'ensures { result ≡ (low + high) / 2 }',
     goal: '(low high : ℕ) → low ≤ high → high < 4294967296 → let result = low in @',
@@ -59,7 +58,6 @@ export const cases = {
     reason: 'An empty slice has length zero. The access would require 0 < 0. Keep the early return or handle the empty case another way.',
   },
   'binary-search': {
-    tabs: ['Last match', 'First match'],
     working: 'Ok(5)', broken: 'Ok(4)',
     goal: '20 < @', terms: ['24', '20'],
     claim: 'Test one consequence of the contract. If a next crate exists it must weigh more than 20. At index 6 it weighs 24.',

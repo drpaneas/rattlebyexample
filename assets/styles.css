@@ -1341,7 +1341,7 @@ article summary {
   color: var(--accent-deep);
 }
 
-/* Compare one edit with its captured proof diagnostic. */
+/* Compare one edit with its recorded compiler diagnostic. */
 .comparison {
   margin-bottom: 30px;
   scroll-margin-block: 20px;
@@ -1385,6 +1385,7 @@ article summary {
 }
 .version .diagnostic,
 .exercise-run .diagnostic,
+.exercise-run .model-log,
 .version .model-log {
   background: var(--shell);
   color: var(--terminal);

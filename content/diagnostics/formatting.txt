@@ -1,0 +1,34 @@
+Rattle by Example / formatting
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 cd2926c88834e62e67c21f240fcf05fd1903b1c5b4ad78a923241869e90fb964
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py formatting
+
+Original file SHA-256 0498e741ec2773230baa616b57916551a5468aba64f1f6b7c051f6a092b02d2d
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //formatting:formatting
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -4,6 +4,6 @@
+     let dollars = cents / 100;
+     let change = cents % 100;
+ 
+-    let tag = format!("${dollars}.{change:02}");
++    let tag: &str = format!("${dollars}.{change:02}");
+     println!("Price: {tag}");
+ }
+
+Edited file SHA-256 345739b83e9db1707e224cfe7821a78c1a142048c2043731875a64bcf6b34038
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-wi6sg4je:formatting
+Status 1
+
+Compiler output
+error: expected `&str`, found `String`
+ --> probe-wi6sg4je/src/main.rt:7:21
+  |
+7 |     let tag: &str = format!("${dollars}.{change:02}");
+  |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+found 1 error
