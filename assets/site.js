@@ -68,6 +68,13 @@
     }
     clear.onclick = reset
     $('#empty button').onclick = reset
+    const live = $('.find-live')
+    live.hidden = false
+    live.onclick = () => {
+      search.value = 'wasm'
+      search.focus({ preventScroll: true })
+      filter()
+    }
     search.oninput = filter
     search.onkeydown = (event) => {
       if (event.key === 'Escape') {
@@ -120,6 +127,77 @@
     controls.hidden = false
   }
 
+  // Only instantiate modules generated at build time. They have no imports.
+  // Keep the static lesson usable if the browser blocks WebAssembly.
+  function enableRunner(container) {
+    let wasm
+    try {
+      const bytes = Uint8Array.from(atob(container.dataset.wasm), c => c.charCodeAt(0))
+      wasm = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports
+    } catch {
+      return
+    }
+    const form = container.querySelector('form')
+    const inputs = [...form.querySelectorAll('input')]
+    const output = form.querySelector('output')
+    const { fn, requires } = container.dataset
+    function show(text, error = false) {
+      output.classList.toggle('blocked', error)
+      output.textContent = text
+    }
+    function run() {
+      const invalid = inputs.find(input => !input.validity.valid)
+      if (invalid) {
+        invalid.focus()
+        show(`Enter a whole number from 0 to ${invalid.max} for ${invalid.id.slice(4)}.`, true)
+        return
+      }
+      const args = inputs.map(input => input.valueAsNumber)
+      const call = `${fn}(${args.join(', ')})`
+      if (!wasm.allowed(...args)) {
+        show(`${call} skipped. This call requires ${requires}.`, true)
+        return
+      }
+      // WebAssembly returns i32 values as signed JS numbers.
+      const result = wasm.run(...args)
+      const text = Array.isArray(result) ? '(' + result.map(n => n >>> 0).join(', ') + ')' : result >>> 0
+      show(`${call} → ${text}`)
+    }
+    form.onsubmit = event => {
+      event.preventDefault()
+      run()
+    }
+    form.oninput = () => show('Press Run to try these inputs.')
+    form.onreset = event => {
+      event.preventDefault()
+      for (const input of inputs) input.value = input.defaultValue
+      run()
+    }
+    container.querySelector('.unavailable').hidden = true
+    form.hidden = false
+    run()
+  }
+  const live = $('[data-wasm]')
+  if (live) enableRunner(live)
+
+  const splits = $('.splits')
+  if (splits) {
+    function showSplits() {
+      const allowed = []
+      for (let first = 0; first <= 7; first++) {
+        const second = 7 - first
+        if ($('#ordered').checked && first > second) continue
+        if ($('#balanced').checked && second > first + 1) continue
+        allowed.push(`(${first},\u00a0${second})`)
+      }
+      splits.querySelector('output').textContent = allowed.join('  ')
+    }
+    splits.onchange = showSplits
+    addEventListener('pageshow', showSplits)
+    showSplits()
+    splits.hidden = false
+  }
+
   const demo = $('.midpoint')
   if (demo) {
     const input = demo.querySelector('input')
@@ -158,7 +236,11 @@
 
   function showLinkedEdit() {
     const edit = document.getElementById(location.hash.slice(1))
-    if (edit?.matches('details.exercise-run')) edit.open = true
+    if (edit?.matches('details.exercise-run, details.recorded')) edit.open = true
+    if (location.hash === '#rust-comparison' && !edit) {
+      // Preserve direct links to the old per-lesson comparison.
+      if ($('#rattle-run')) location.replace('source-to-silicon.html#rust-comparison')
+    }
   }
   showLinkedEdit()
   addEventListener('hashchange', showLinkedEdit)

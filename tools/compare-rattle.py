@@ -1,4 +1,4 @@
-"""Run Why Rattle? and its edits from the extracted examples directory."""
+"""Run the optional Rust case study’s eight midpoint edits from examples/."""
 from difflib import unified_diff
 from hashlib import sha256
 from pathlib import Path

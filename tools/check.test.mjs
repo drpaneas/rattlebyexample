@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { tmpdir, homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { escape, highlight, prose } from './highlight.mjs'
-import { examples, lessons, projectFiles, revision, upstream } from './catalog.mjs'
+import { caseStudy, examples, lessons, neighbor, projectFiles, revision, upstream } from './catalog.mjs'
 import { cases } from '../content/checks/cases.mjs'
 import { edits, exercises, manifest } from './edits.mjs'
 import { readResult } from './diagnostics.mjs'
@@ -16,37 +16,114 @@ const page = (slug) => read('site/' + slug + '.html')
 const repo = process.env.RATTLE_REPO || join(homedir(), 'github', 'rattle')
 const withRepo = { skip: !existsSync(join(repo, 'rattle/docs/GUIDE.md')) }
 
+// Independent predictions for the browser demos. A null result means the
+// precondition must reject the input before the browser calls run.
+const bytes = Array.from({ length: 256 }, (_, n) => n)
+const u32Edges = [0, 1, 2, 3, 59, 60, 61, 125, 3599, 3600, 3665,
+  2 ** 31 - 5, 2 ** 31 - 1, 2 ** 31, 2 ** 31 + 1, 2 ** 31 + 5,
+  3_000_000_000, 4_000_000_000, 2 ** 32 - 2, 2 ** 32 - 1]
+const live = {
+  'named-clauses': [bytes, n => [Math.floor(n / 2), Math.ceil(n / 2)]],
+  'requires-and-ensures': [bytes, n => n < 255 ? n + 1 : null],
+  'total-functions': [u32Edges, n => Math.max(0, n - 1)],
+  testing: [bytes, n => n % 2 === 0 ? n / 2 : null],
+  specifications: [bytes, n => n < 128 ? n * 2 : null],
+  functions: [bytes, Math.min],
+  tuples: [u32Edges, n => [Math.floor(n / 60), n % 60]],
+  'branch-proof': [bytes, Math.max],
+  'bit-shifts': [bytes, bit => bit < 8 ? 2 ** bit : null],
+  'first-contract': [u32Edges, (low, high) => low <= high ? Math.floor((low + high) / 2) : null],
+}
+
 test('the chapters include every lesson once, in reading order', () => {
   const all = ['why', 'trust', 'intro', 'data', 'proofs', 'systems', 'verified-data', 'processor', 'verified-code'].flatMap((f) =>
     JSON.parse(read('content/' + f + '.json')),
   )
-  const listed = [...page('index').matchAll(/<li data-index="[^"]*"><a href="([a-z0-9-]+)\.html">/g)]
-  assert.deepEqual(
-    listed.map((m) => m[1]),
-    all.map((l) => l.slug),
-  )
-  assert.equal(new Set(listed.map((m) => m[1])).size, all.length)
+  const rows = [...page('index').matchAll(/<li data-index="[^"]*"><a href="([a-z0-9-]+)\.html">(.*?)<\/a><\/li>/gs)]
+  const listed = rows.map(m => m[1])
+  assert.deepEqual(listed.toSorted(), all.map(l => l.slug).sort())
+  assert.equal(new Set(listed).size, all.length)
+  assert.deepEqual(listed, lessons.map(l => l.slug))
+  assert.equal(examples.length, 64)
   for (const [i, l] of lessons.entries()) {
-    const html = page(l.slug)
-    for (const [rel, other] of [
-      ['prev', lessons[i - 1]],
-      ['next', lessons[i + 1]],
-    ]) {
-      const url = other ? other.slug + '.html' : 'index.html#examples'
-      assert(html.includes('rel="' + rel + '" href="' + url + '"'), l.slug + ' ' + rel)
+    assert.equal(rows[i][2].includes('<small>Excerpt</small>'), !!l.excerpt, l.slug)
+    assert.equal(rows[i][2].includes('<small>Live</small>'), Object.hasOwn(live, l.slug), l.slug)
+    assert(rows[i][2].includes(`<span class="num">${l.number}</span>`), l.slug)
+  }
+  const position = (slug) => {
+    assert(listed.includes(slug), slug)
+    return listed.indexOf(slug)
+  }
+  assert(position('functions') < position('arithmetic'))
+  assert(position('linear-types') < position('methods'))
+  assert(position('enums-and-match') < position('result'))
+  assert(position('result') < position('number-parsing'))
+})
+
+test('the ten embedded Wasm demos check their input conditions and compute unsigned results', () => {
+  const found = []
+  for (const { slug } of lessons) {
+    const html = page(slug)
+    const count = html.match(/\sdata-wasm\s*=/g)?.length ?? 0
+    assert.equal(count, Object.hasOwn(live, slug) ? 1 : 0, slug)
+    if (!count) continue
+    found.push(slug)
+    const encoded = html.match(/\sdata-wasm="([A-Za-z0-9+/]+={0,2})"/)?.[1]
+    assert(encoded, slug)
+    const module = new WebAssembly.Module(Buffer.from(encoded, 'base64'))
+    assert.deepEqual(WebAssembly.Module.imports(module), [], slug)
+    const exports = new WebAssembly.Instance(module).exports
+    assert.deepEqual(Object.keys(exports).sort(), ['allowed', 'run'], slug)
+    const [values, predict] = live[slug]
+    assert.equal(exports.allowed.length, predict.length, slug)
+    assert.equal(exports.run.length, predict.length, slug)
+    function check(...args) {
+      const call = slug + '(' + args.join(', ') + ')'
+      const expected = predict(...args)
+      assert.equal(exports.allowed(...args), expected === null ? 0 : 1, call)
+      if (expected === null) return
+      const result = exports.run(...args)
+      const unsigned = n => n >>> 0
+      assert.deepEqual(Array.isArray(result) ? result.map(unsigned) : unsigned(result), expected, call)
+    }
+    for (const a of values) {
+      if (predict.length === 1) check(a)
+      else for (const b of values) check(a, b)
+    }
+  }
+  assert.equal(found.length, 10)
+  assert.deepEqual(found.sort(), Object.keys(live).sort())
+})
+
+test('the main course and the optional case study have independent pagers', () => {
+  const main = lessons.filter(l => !l.optional)
+  assert.equal(main.length, 71)
+  assert.deepEqual(lessons, [...main, ...caseStudy])
+  for (const route of [main, caseStudy]) {
+    for (const [i, l] of route.entries()) {
+      const html = page(l.slug)
+      for (const [rel, delta] of [['prev', -1], ['next', 1]]) {
+        const other = route[i + delta]
+        assert.equal(neighbor(lessons.indexOf(l), delta), other, l.slug + ' ' + rel)
+        const url = other ? other.slug + '.html' : 'index.html#examples'
+        assert(html.includes('rel="' + rel + '" href="' + url + '"'), l.slug + ' ' + rel)
+      }
     }
   }
 })
 
 test('both starting points and the verified systems finale are accessible offline', () => {
-  const intro = lessons.filter((l) => l.chapter === 'Why Rattle?')
+  const intro = lessons.filter((l) => l.chapter === 'Start with a promise')
   const systems = lessons.filter((l) => l.chapter === 'Verified systems')
-  assert.equal(intro.length, 6)
+  assert.deepEqual(lessons.slice(0, 5), intro)
+  assert.deepEqual(intro.map(l => l.slug),
+    ['named-clauses', 'requires-and-ensures', 'total-functions', 'testing', 'specifications'])
   assert.equal(systems.length, 7)
-  assert.equal(lessons.length - intro.length - systems.length, 65)
+  assert.equal(systems[0].slug, 'verified-inx')
+  assert.deepEqual(lessons.filter(l => !l.optional).slice(-7), systems)
   const starts = page('index').match(/<div class="starts">(.*?)<\/div>/s)[1]
-  for (const slug of ['rust-bug', 'hello-world']) assert(starts.includes(`href="${slug}.html"`))
-  assert.equal(lessons.at(-1).slug, 'verified-compiler')
+  for (const slug of ['named-clauses', 'hello-world']) assert(starts.includes(`href="${slug}.html"`))
+  assert.equal(systems.at(-1).slug, 'verified-compiler')
   assert.match(page('source-to-silicon'), /\bMIR\b/)
   assert.match(page('verified-inx'), /cpu\.new\.c/)
   assert.match(page('verified-compiler'), /specs\/Process\.antt/)
@@ -133,11 +210,12 @@ test('every edit has a successful control and quotes its own Rattle run', () => 
   assert.match(page('verified-sort'), /has no field `sort_by_key`/)
 })
 
-test('the opening chapter follows the midpoint from overflow to a shrinking search window', () => {
-  const [bug, tests, weak, contract, failure, program] = lessons
-  assert.deepEqual(lessons.slice(0, 6).map(l => l.slug),
-    ['rust-bug', 'missed-by-tests', 'weak-contract', 'first-contract', 'first-failure', 'source-to-silicon'])
+test('the optional case study follows the midpoint from overflow to a shrinking search window', () => {
+  const [dialect, bug, tests, weak, contract, failure, program] = caseStudy
+  assert.deepEqual(caseStudy.map(l => l.slug),
+    ['rust-dialect', 'rust-bug', 'missed-by-tests', 'weak-contract', 'first-contract', 'first-failure', 'source-to-silicon'])
   const source = l => l.files[0].code
+  for (const l of [dialect, bug, tests]) assert(source(l).startsWith('#![dialect(Rust)]'), l.slug)
   const number = s => Number(s.replaceAll('_', ''))
   const [, a, b] = source(bug).match(/let low = ([\d_]+)u32;\s+let high = ([\d_]+)u32;/)
   const low = number(a), high = number(b)
@@ -156,7 +234,7 @@ test('the opening chapter follows the midpoint from overflow to a shrinking sear
   assert.equal(program.stdout, '')
 })
 
-test('all six Rust comparisons use the downloaded program and both recorded builds', () => {
+test('one Rust comparison replays the Rattle counterexample in both recorded builds', () => {
   const { rustc, host, commands, cases: runs } = JSON.parse(read('site/rust/results.json'))
   const log = read('site/rust/midpoint-results.txt')
   const source = read('site/rust/midpoint.rs')
@@ -188,16 +266,24 @@ test('all six Rust comparisons use the downloaded program and both recorded buil
     assert(failure.includes('`known.args.' + key + '` = `' + replay[key] + '`'))
   for (const lesson of lessons) {
     const html = page(lesson.slug)
-    const show = lesson.chapter === 'Why Rattle?'
-    assert.equal(html.includes('id="rust-comparison"'), show, lesson.slug)
+    const show = lesson.slug === 'source-to-silicon'
+    assert.equal(html.match(/id="rust-comparison"/g)?.length ?? 0, show ? 1 : 0, lesson.slug)
     if (!show) continue
-    for (const href of ['#rust-comparison', 'rust/midpoint.rs', 'rust/midpoint-results.txt', 'setup.html#rust-runs'])
+    for (const href of ['#rust-comparison', 'rust/midpoint.rs', 'rust/midpoint-results.txt', 'setup.html#rust-runs',
+      'first-failure.html#rattle-run', 'rattle-results/first-failure.txt'])
       assert(html.includes('href="' + href + '"'), lesson.slug + ' ' + href)
-    assert.match(html, /Checks on<\/th><th scope="col">Checks off/)
+    const table = html.match(/id="rust-comparison".*?<table>(.*?)<\/table>/s)[1]
+    assert.match(table, /Checks on<\/th><th scope="col">Checks off/)
+    for (const key of ['low', 'high']) assert(table.includes(key + ' = ' + replay[key].toLocaleString('en-US')))
+    const rows = [...table.matchAll(/<tr><th scope="row"><code>(.*?)<\/code><\/th>(.*?)<\/tr>/gs)]
+    assert.deepEqual(rows.map(m => m[1]), ['(low + high) / 2', 'low + (high - low) / 2', 'low.midpoint(high)'])
+    const format = n => n === 'panic' ? 'Panic' : n.toLocaleString('en-US')
+    assert.deepEqual(rows.map(row => [...row[2].matchAll(/<\/span>([^<]+)<\/td>/g)].map(m => m[1].trim())),
+      [[replay.checked, replay.unchecked], [replay.gap, replay.gap], [replay.library, replay.library]].map(pair => pair.map(format)))
   }
 })
 
-test('the opening chapter quotes the recorded Rattle experiments and preserves their outcomes', () => {
+test('each midpoint lesson quotes its own Rattle log in a collapsed recording', () => {
   const outcomes = {
     'rust-bug': [0, 0, 0, -4],
     'missed-by-tests': [0, 3],
@@ -211,14 +297,16 @@ test('the opening chapter quotes the recorded Rattle experiments and preserves t
   assert(suite.includes('Executed 11 out of 11 tests: 11 tests pass.'))
   assert.equal(suite.match(/^PASS /gm).length, 46)
   assert(suite.includes('Passed 64 crates and 14 upstream examples.'))
+  assert.deepEqual(lessons.filter(l => page(l.slug).includes('id="rattle-run"')).map(l => l.slug), Object.keys(outcomes))
   for (const [slug, codes] of Object.entries(outcomes)) {
     const path = 'rattle-results/' + slug + '.txt'
     const log = read('site/' + path)
     assert(log.includes(revision) && !log.includes('Original failed'), slug)
     assert.deepEqual([...log.matchAll(/^exit (-?\d+)$/gm)].map(m => Number(m[1])), codes, slug)
-    const html = page(slug)
-    assert(html.includes('href="' + path + '"'))
-    const excerpt = html.match(/<pre class="rust-evidence"><code>(.*?)<\/code>/s)[1]
+    const recording = page(slug).match(/<details class="recorded" id="rattle-run">(.*?)<\/details>/s)?.[1]
+    assert(recording?.includes('href="' + path + '"'), slug)
+    assert(recording.includes('href="setup.html#rattle-runs"'), slug)
+    const excerpt = recording.match(/<pre class="rust-evidence"><code>(.+?)<\/code>/s)[1]
     assert(escape(log).includes(excerpt), slug)
   }
 })
@@ -256,6 +344,38 @@ test('syntax highlighting preserves every line of Rattle and AnTT', () => {
     }
     assert(html.includes('class="exercise"'))
     assert.equal(html.includes('<small>Excerpt</small>'), !!l.excerpt)
+  }
+})
+
+test('short previews precede the full program and include the corresponding explanation', () => {
+  for (const slug of ['functions', 'slices', 'methods', 'closures'])
+    assert(lessons.find(l => l.slug === slug)?.preview, slug)
+  for (const l of lessons) {
+    const html = page(l.slug)
+    const previews = [...html.matchAll(/<section class="listing preview">(.*?)<\/section>/gs)]
+    assert.equal(!!l.previewNote, !!l.preview, l.slug)
+    assert.equal(previews.length, l.preview ? 1 : 0, l.slug)
+    if (!l.preview) continue
+    const [preview] = previews
+    assert(preview.index < html.indexOf('<pre tabindex="0"'), l.slug)
+    assert.equal(preview[1].match(/<pre><code>(.*?)<\/code><\/pre>/s)[1], l.preview.split('\n').map(highlight).join('\n'), l.slug)
+    assert.equal(preview[1].match(/<p>(.*?)<\/p>/s)[1], prose(l.previewNote), l.slug)
+    assert(!prose(l.previewNote).includes('`'), l.slug + ' unmatched backtick')
+  }
+})
+
+test('AnTT listings start collapsed and the Rattle program remains visible', () => {
+  for (const l of lessons) {
+    const html = page(l.slug)
+    const antt = l.files.filter(f => f.path.endsWith('.antt'))
+    const sections = [...html.matchAll(/<details class="proof-files">(.*?)<\/details>/gs)]
+    assert.equal(sections.length, antt.length ? 1 : 0, l.slug)
+    if (!antt.length) continue
+    const [proofs] = sections
+    assert(html.indexOf('<pre tabindex="0"') < proofs.index, l.slug)
+    assert.match(proofs[1], /<summary>[^<]+<\/summary>/)
+    const paths = [...proofs[1].matchAll(/<pre tabindex="0" aria-label="([^"]+)">/g)].map(m => m[1])
+    assert.deepEqual(paths, antt.map(f => f.path), l.slug)
   }
 })
 
@@ -359,14 +479,35 @@ test('local source links and compiler version match this checkout', withRepo, ()
   assert.equal(version, read(join(repo, 'rattle/tests/outside/.bazelversion')))
 })
 
-test('every exercise has a collapsed answer with matching text and inline code', () => {
+test('each exercise precedes its recorded edit and has a collapsed answer', () => {
   for (const l of lessons) {
     const html = page(l.slug)
+    const question = html.indexOf('<p>' + prose(l.try) + '</p>')
+    assert(question > html.indexOf('<section class="exercise">'), l.slug)
+    assert(!prose(l.try).includes('`'), l.slug + ' unmatched backtick')
     const answer = html.match(/<details>\s*<summary>Check your answer<\/summary>\s*<p>(.*?)<\/p>/s)
     assert(answer, l.slug)
+    assert(question < answer.index, l.slug)
+    if (cases[l.slug]) assert(answer.index < html.indexOf('id="compare"'), l.slug)
+    if (l.slug === 'missed-by-tests') assert(answer.index < html.indexOf('id="move-title"'), l.slug)
     assert(!answer[1].includes('`'), l.slug + ' unmatched backtick')
     assert.equal(answer[1], prose(l.answer), l.slug)
   }
+})
+
+test('the seven-coin exercise asks for a missing promise before revealing the recorded clause', () => {
+  const coins = lessons[0]
+  const html = page(coins.slug)
+  const clause = 'ensures balanced { result.1 ≤ result.0 + 1 }'
+  assert(!coins.files[0].code.includes(clause))
+  assert(edits[coins.slug].prepare[1].includes(clause))
+  assert(coins.answer.includes(clause))
+  const answer = html.indexOf('<summary>Check your answer</summary>')
+  assert(answer > 0 && answer < html.indexOf('id="compare"'))
+  assert(!html.slice(0, answer).includes('balanced'))
+  const rows = coins.outcome.text.split('\n').slice(1).map(row => row.trim().split(/\s+/))
+  assert.deepEqual(rows, [['3', 'and', '4', 'yes', 'yes'], ['4', 'and', '3', 'yes', 'no'], ['2', 'and', '5', 'yes', 'yes']])
+  assert(html.includes(escape(coins.outcome.text)))
 })
 
 test('every lesson pairs captions with accessible images and shows only the first step', () => {

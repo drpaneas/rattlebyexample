@@ -2,7 +2,7 @@
   {
     "slug": "hello-world",
     "title": "Hello World",
-    "intro": "Our first Rattle program writes one line to the terminal. In the example archive, open `hello-world/src/main.rt`. It’s the entry point of a binary crate, a project that builds an executable.",
+    "intro": "This program prints `Hello, world!` and starts a new line. Why does it need a line above `fn main()`?",
     "files": [
       {
         "path": "src/main.rt",
@@ -10,15 +10,15 @@
         "notes": [
           {
             "line": 1,
-            "text": "Printing counts as I/O. The `#[unconfined]` attribute lets this function do I/O freely. Its contract makes no promise about the text it prints."
+            "text": "Writing to a terminal is output. Put `#[unconfined]` above a function to let it do input and output freely. Rattle still checks the code inside."
           },
           {
             "line": 2,
-            "text": "Execution begins in `main`. The empty parentheses mean it takes no arguments."
+            "text": "The program starts in `main`. Its empty parentheses mean it takes no arguments."
           },
           {
             "line": 3,
-            "text": "The `!` marks a macro call. `println!` formats the string and adds a newline."
+            "text": "The `!` after `println` marks a macro call. The `!` inside the quotes is part of the greeting."
           }
         ]
       }
@@ -27,8 +27,8 @@
       "label": "Expected output",
       "text": "Hello, world!"
     },
-    "try": "Add a second `println!` with your name. What happens if you take away `#[unconfined]`?",
-    "answer": "With `#[unconfined]`, a second `println!(\"Ada\");` puts `Ada` on its own line. Without the attribute, this plain Rattle `main` lacks permission to call `println!`, so the build fails.",
+    "try": "Add `println!(\"Ada\");` below the first greeting. Where does Ada’s name appear? Then remove `#[unconfined]`. Will either line print?",
+    "answer": "Each `println!` ends a line, so `Ada` appears on the next one. Without `#[unconfined]`, this `main` lacks permission to print. The build stops before the program runs.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/tests/programs/assembly/src/main.rt"
@@ -45,7 +45,7 @@
         "notes": [
           {
             "line": 3,
-            "text": "`i32` is a signed 32-bit integer. The colon separates the binding from its type."
+            "text": "`let` gives a value a name. The type after the colon, `i32`, is a signed 32-bit integer, so `celsius` can hold a negative number."
           },
           {
             "line": 4,
@@ -76,7 +76,7 @@
   {
     "slug": "variables",
     "title": "Variables",
-    "intro": "A binding made with `let` is immutable by default. Give the parts that change their own mutable bindings.",
+    "intro": "A player starts with 10 points and earns 5 more. How can we print both scores at the end? Use `let` for the starting score and `let mut` for the one that changes.",
     "files": [
       {
         "path": "src/main.rt",
@@ -88,11 +88,11 @@
           },
           {
             "line": 4,
-            "text": "`mut` permits assignment. A byte is copied, so `start` keeps its original value."
+            "text": "A name introduced with `let` is immutable by default. Adding `mut` lets us update `score`. The byte is copied, so `start` keeps its value."
           },
           {
             "line": 5,
-            "text": "Before the program can run, Rattle needs proof that the sum fits in a byte. Here the arithmetic rules in `proofs/Lib.antt` can establish that `10 + 5 ≤ 255`. This check adds no work at runtime."
+            "text": "`score += 5` adds five to the current score. Rattle checks that the result fits in a byte. Here it can prove `10 + 5 ≤ 255` automatically during the build."
           }
         ]
       }
@@ -111,7 +111,7 @@
   {
     "slug": "constants",
     "title": "Constants",
-    "intro": "Use a constant when a value has a name and a type you want to share across functions.",
+    "intro": "How many hours and minutes are in 135 minutes? Name the number of minutes in an hour once and use it in both calculations.",
     "files": [
       {
         "path": "src/main.rt",
@@ -140,7 +140,7 @@
       "label": "Expected output",
       "text": "2h 15m"
     },
-    "try": "Change the input to 59, 60 and 61. Why would a zero divisor be a problem for both operations?",
+    "try": "Predict the display for 59, 60 and 61 minutes. Then set `MINUTES_PER_HOUR` to zero. Which two operations would the compiler flag?",
     "answer": "The three inputs give `0h 59m`, `1h 0m` and `1h 1m`. Both `/` and `%` need a nonzero divisor. Setting the constant to zero makes that impossible to prove.",
     "refs": [
       "rattle/docs/REFERENCE.md",
@@ -150,7 +150,7 @@
   {
     "slug": "arithmetic",
     "title": "Arithmetic and casts",
-    "intro": "Two bytes can add up to more than a byte can hold. Widen each input before performing the addition.",
+    "intro": "The numbers 200 and 80 each fit in a byte, but their sum is 280. When should we switch to a wider type?",
     "files": [
       {
         "path": "src/main.rt",
@@ -158,11 +158,11 @@
         "notes": [
           {
             "line": 1,
-            "text": "Each parameter can be as large as 255. The return type `u16` has room for a sum as large as 510."
+            "text": "Read `sum(200, 80)` as a call with `a = 200` and `b = 80`. Both inputs are bytes. The type after `->` is the result type. A `u16` can hold even `255 + 255`."
           },
           {
             "line": 2,
-            "text": "In plain Rattle, a numeric cast creates a goal that the value fits. Widening a byte to 16 bits always works."
+            "text": "A cast changes the type of a value. In plain Rattle, the compiler needs a proof that the value fits. Every `u8` fits in a `u16`."
           },
           {
             "line": 4,
@@ -189,7 +189,7 @@
   {
     "slug": "overflow",
     "title": "Handling overflow",
-    "intro": "A counter at 255 needs a policy for the next increment. Compare three ways to express that decision explicitly.",
+    "intro": "A counter and a white pixel both read 255. Add one to each. Should they both go back to zero?",
     "files": [
       {
         "path": "src/main.rt",
@@ -205,11 +205,11 @@
           },
           {
             "line": 5,
-            "text": "Saturating addition stops at the largest representable value."
+            "text": "Saturating addition stops at the maximum. Brightening a white pixel this way keeps it white."
           },
           {
             "line": 6,
-            "text": "`checked_add` returns an `Option`. The debug formatter `{:?}` displays `None` on overflow and `Some(value)` otherwise."
+            "text": "Use `checked_add` when you need to detect overflow. It returns an `Option` with either the sum in `Some(value)` or no value, `None`. The `{:?}` format shows which one you got."
           }
         ]
       }
@@ -218,8 +218,8 @@
       "label": "Expected output",
       "text": "0\n255\nNone"
     },
-    "try": "Use 254 as the starting value. Compare all three results before and after the boundary.",
-    "answer": "From 254, the results are `255`, `255` and `Some(255)`. From 255, they are `0`, `255` and `None`. Only the checked result tells you whether the increment fit.",
+    "try": "Start at 254 and predict all three results. At 255, which method would you choose for a cycling counter? Which would you choose for a pixel?",
+    "answer": "From 254 you get `255`, `255` and `Some(255)`. From 255, wrapping takes the counter back to 0 and saturation keeps the pixel at 255. Only the checked result, `None`, reports the overflow explicitly.",
     "refs": [
       "rattle/library/core/src/num/unsigned/arithmetic.rt",
       "rattle/docs/GUIDE.md"
@@ -228,7 +228,7 @@
   {
     "slug": "formatting",
     "title": "String formatting",
-    "intro": "Print a price using integer cents, keeping two digits after the decimal point even when the last part is small.",
+    "intro": "A price tag says `$3.5`. Would you pay 305 cents or 350? Give the cents two places so customers can tell the difference.",
     "files": [
       {
         "path": "src/main.rt",
@@ -263,7 +263,7 @@
   {
     "slug": "if-else",
     "title": "If and else",
-    "intro": "Can the whole party sit together? Use an `if` expression to choose a message, then print it once.",
+    "intro": "Five guests arrive at a table with four seats. Can they sit together? An `if` expression selects one of two messages.",
     "files": [
       {
         "path": "src/main.rt",
@@ -275,7 +275,7 @@
           },
           {
             "line": 8,
-            "text": "The chosen branch supplies the value of `message`. Both branches have the same type, `&str`."
+            "text": "The chosen branch supplies the value of `message`. Both choices are pieces of text of the same type, `&str`."
           },
           {
             "line": 9,
@@ -298,7 +298,7 @@
   {
     "slug": "for-loops",
     "title": "For loops",
-    "intro": "Repeat an action for each value in a range. The endpoints tell you exactly which numbers to expect.",
+    "intro": "The range `1u8..4` starts at 1. How many ticks will the program print before `go`?",
     "files": [
       {
         "path": "src/main.rt",
@@ -333,7 +333,7 @@
   {
     "slug": "while-loops",
     "title": "While loops",
-    "intro": "Start a countdown at 3. Will the rocket launch after you print 1 or after you print 0? Follow the order of the test, the print and the subtraction.",
+    "intro": "A rocket counts down from 3. Does it print 0? Watch when the loop checks the counter and what that tells us about the subtraction.",
     "files": [
       {
         "path": "src/main.rt",
@@ -349,11 +349,11 @@
           },
           {
             "line": 6,
-            "text": "The smallest value that reaches this line is 1. Subtracting 1 gives 0, which fits in a `u8`. The next condition check stops the loop."
+            "text": "The loop condition gives the compiler a fact at this line. Every time we reach it, `remaining > 0`. That is enough to prove that subtracting 1 keeps the result in range."
           },
           {
             "line": 8,
-            "text": "This prints even when the countdown starts at zero. In a `#[total]` helper without printing, `remaining` can prove termination. It falls on every pass and can’t go below zero."
+            "text": "When the test fails, execution continues here. A countdown starting at zero would print only `Lift off!`."
           }
         ]
       }
@@ -362,8 +362,8 @@
       "label": "Expected output",
       "text": "3\n2\n1\nLift off!"
     },
-    "try": "Start at 3 and change the step to `remaining -= 2`. Trace the second pass. What condition would make it safe to subtract 2?",
-    "answer": "After one subtraction, `remaining` is 1. That still passes `> 0`, but subtracting 2 would underflow. Use `while remaining >= 2` to stop with 1 left.",
+    "try": "Change the step to `remaining -= 2`. Start at 3 and trace the loop on paper. What does the compiler need to know before each subtraction?",
+    "answer": "After the first step, 1 still passes the test `remaining > 0`. Subtracting 2 would give −1, outside the range of a `u8`. The build fails. Use `while remaining >= 2` to prove the subtraction safe. That version stops with 1 left.",
     "refs": [
       "rattle/docs/REFERENCE.md",
       "rattle/tests/programs/counter/src/main.rt"
@@ -401,7 +401,7 @@
       "label": "Expected output",
       "text": "1\n3\n5"
     },
-    "try": "Change the cutoff to 6. If you also move the even check before the cutoff, will the loop ever take the break?",
+    "try": "Change the cutoff to 6. Predict the last seat printed. Now put the even check first. Will the loop ever reach `break`?",
     "answer": "With `break` first, the loop stops at 6 after printing `1`, `3`, `5`. With the even check first, `continue` skips the cutoff test at 6, so `7` and `9` also print.",
     "refs": [
       "rattle/docs/REFERENCE.md",
@@ -411,7 +411,9 @@
   {
     "slug": "functions",
     "title": "Functions",
-    "intro": "With 12 guests and 8 seats, how many people can sit down? A helper returns the smaller count and leaves the printing to `main`.",
+    "intro": "Five guests arrive at a table with four chairs. How many can sit down? Write a function that works for any two counts.",
+    "preview": "fn smaller(a: u8, b: u8) -> u8 {\n    if a < b { a } else { b }\n}",
+    "previewNote": "Call `smaller(5, 4)`. Inside the function, `a` is 5 and `b` is 4. The test is false, so the final expression gives back 4. The full program below uses a bigger table and adds a contract to check the rule for every pair of inputs.",
     "files": [
       {
         "path": "src/main.rt",
@@ -419,15 +421,15 @@
         "notes": [
           {
             "line": 1,
-            "text": "`#[total]` asks for a proof that the helper will terminate and avoid panics, subject to Rattle’s execution assumptions."
+            "text": "`#[total]` asks the compiler to check that the function finishes without a panic, under Rattle’s execution assumptions."
           },
           {
             "line": 2,
-            "text": "`a` and `b` name the two inputs. The type after `->` tells the caller to expect a single `u8` back."
+            "text": "The inputs `a` and `b` each have type `u8`. The arrow gives the return type. This function returns one byte."
           },
           {
             "line": 3,
-            "text": "Inside `ensures` we switch to AnTT. Read `min a b` as applying the mathematical minimum function to two numbers. The `≡` sign means equality."
+            "text": "`ensures` says what must be true when the function returns. Inside the braces we use AnTT, Rattle’s proof language. Read `result ≡ min a b` as “the answer equals the smaller of the two inputs.”"
           },
           {
             "line": 5,
@@ -435,7 +437,7 @@
           },
           {
             "line": 8,
-            "text": "Only the caller needs permission to print. The helper’s contract can be used by any caller without inspecting its body."
+            "text": "Only `main` needs permission to print. Callers can use the promise about the result without reading the body of `smaller`."
           }
         ]
       }
@@ -444,8 +446,8 @@
       "label": "Expected output",
       "text": "Limit: 8"
     },
-    "try": "Reverse the comparison while keeping the promise. Find a pair of arguments that exposes the mistake.",
-    "answer": "With `a > b`, the call `smaller(12, 8)` would return 12. The contract requires 8, so the proof fails. A pair of equal inputs would hide the mistake.",
+    "try": "Reverse `<` to `>` and keep the contract. Would a test with four guests and four chairs catch the mistake? Find an input that would.",
+    "answer": "At `(4, 4)` both branches give 4. With `(5, 4)` the edited function would return 5, one more person than we can seat. Rattle checks the promise for every pair of bytes. One counterexample is enough to stop the build.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/compiler/proving/statements/README.md",
@@ -455,7 +457,7 @@
   {
     "slug": "tuples",
     "title": "Tuples and return values",
-    "intro": "Return two related answers in a single value. A tuple keeps them in order without requiring a new type declaration.",
+    "intro": "How would you display 125 seconds on a clock? A function can return both the minutes and the leftover seconds as a pair called a tuple.",
     "files": [
       {
         "path": "src/main.rt",
@@ -475,7 +477,7 @@
           },
           {
             "line": 8,
-            "text": "Destructuring binds names by position. Swapping the names would still type-check because both components are `u32`."
+            "text": "Destructuring gives the first name the first value. If we wrote `let (seconds, minutes) = time;` both types would still match, but the clock would read `5:02`."
           },
           {
             "line": 9,
@@ -499,7 +501,7 @@
   {
     "slug": "rust-dialect",
     "title": "The Rust dialect",
-    "intro": "Rattle can apply its Rust dialect to a whole module. See what changes when a function narrows an integer to a single byte.",
+    "intro": "The Rattle compiler has a mode called the Rust dialect. What happens when we ask it to store 258 in an eight-bit integer?",
     "files": [
       {
         "path": "src/main.rt",
@@ -507,7 +509,7 @@
         "notes": [
           {
             "line": 1,
-            "text": "This attribute affects the module. Rattle still compiles the program and can check memory safety. An ordinary `.rs` file also selects the Rust dialect."
+            "text": "This attribute selects the dialect for the module. Rattle also selects it for a `.rs` file. In both cases the Rattle compiler still checks memory safety."
           },
           {
             "line": 3,
@@ -515,7 +517,7 @@
           },
           {
             "line": 4,
-            "text": "Here the integer cast keeps the low eight bits. That rule is specific to casts. Ordinary overflowing addition in the dialect can still panic."
+            "text": "Here `as u8` keeps the low eight bits. Ordinary addition follows a different rule in this dialect. If the sum overflows, the program can panic."
           },
           {
             "line": 7,
@@ -539,7 +541,7 @@
   {
     "slug": "arrays",
     "title": "Arrays",
-    "intro": "An array keeps a fixed number of values of the same type. Its length is part of its type.",
+    "intro": "An array holds three samples. Which sample does `samples[1] = 7` replace? Which index would step past the end?",
     "files": [
       {
         "path": "src/main.rt",
@@ -565,7 +567,7 @@
       "text": "[3, 7, 8]\nLength: 3"
     },
     "try": "Initialize the array with `[0u8; 3]` and update its last element. Why can’t you update index 3?",
-    "answer": "Use `samples[2] = 7;` to get `[0, 0, 7]`. The three positions are 0, 1 and 2. Index 3 would require a fourth element.",
+    "answer": "Use `samples[2] = 7;` to get `[0, 0, 7]`. The only positions are 0, 1 and 2. At index 3 we would need to prove `3 < 3`, so the build fails.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/library/core/src/slice/arrays.rt",
@@ -575,7 +577,9 @@
   {
     "slug": "slices",
     "title": "Slices",
-    "intro": "Point at the two middle readings in a row of four. Which reading is now first? A slice lets you borrow that stretch of the row and count from zero again.",
+    "intro": "Borrow the two middle readings in a row of four. Which reading is now at index zero?",
+    "preview": "let row = [10u8, 20, 30, 0];\nlet middle = &row[1..3];",
+    "previewNote": "Start at position 1 and stop before position 3. The slice shares the array’s storage, so `middle[0]` and `row[1]` refer to the same 20. What if the start and end are equal?",
     "files": [
       {
         "path": "src/main.rt",
@@ -583,7 +587,7 @@
         "notes": [
           {
             "line": 1,
-            "text": "A `&[u8]` carries a pointer and a length. All three calls borrow bytes from the same array without copying the array."
+            "text": "A slice `&[u8]` points into an existing sequence of bytes and records a length. The helper returns an `Option<u8>` because some slices are empty."
           },
           {
             "line": 2,
@@ -591,7 +595,7 @@
           },
           {
             "line": 3,
-            "text": "`Some` wraps a copy of the first byte. The caller can distinguish `Some(0)` from `None`."
+            "text": "`Some(0)` means the first byte was zero. `None` means there was no first byte to read."
           },
           {
             "line": 9,
@@ -620,7 +624,7 @@
   {
     "slug": "vectors",
     "title": "Vectors",
-    "intro": "You visited page 4, then page 9. Which page should the Back button take you to? Store the pages in a vector and remove the newest entry first. This is how a stack works.",
+    "intro": "You visit page 4 and follow a link to page 9. Press Back. Which page leaves the history, and which page do you see now?",
     "files": [
       {
         "path": "src/main.rt",
@@ -632,15 +636,15 @@
           },
           {
             "line": 4,
-            "text": "Each `push` adds one element to the length. Capacity is how many elements fit in the current buffer. Pushing when the buffer is full can move the elements to a larger one."
+            "text": "`push` adds a page to the end of the vector. This is the top of our stack."
           },
           {
             "line": 7,
-            "text": "`pop` removes the last element and returns it in `Some`. An empty vector produces `None`."
+            "text": "`pop` removes the newest page and returns `Some(9)`. That is the page you just left. On an empty vector, `pop` returns `None`."
           },
           {
             "line": 9,
-            "text": "The value you popped is the page you left. The last entry still in `history` is the page you return to. The length falls to one and the capacity stays the same."
+            "text": "Only `[4]` remains, so you return to page 4. The length falls to one. The capacity, the number of pages that fit in the current buffer, stays the same."
           }
         ]
       }
@@ -660,7 +664,7 @@
   {
     "slug": "strings",
     "title": "Strings",
-    "intro": "Build an owned string out of borrowed text and one character. The punctuation can change without altering the original name.",
+    "intro": "Start with the name `Ada`. Can we build the greeting `Hello, Ada!` and still use the name on its own?",
     "files": [
       {
         "path": "src/main.rt",
@@ -695,7 +699,7 @@
   {
     "slug": "utf-8",
     "title": "UTF-8 and characters",
-    "intro": "Where does the exclamation mark start in `\"café!\"`? Count the Unicode scalar values, then look at their starting byte offsets.",
+    "intro": "Where does `!` begin in `\"café!\"`? Count from zero twice, first in characters and then in bytes.",
     "files": [
       {
         "path": "src/main.rt",
@@ -707,7 +711,7 @@
           },
           {
             "line": 5,
-            "text": "`chars()` decodes one Unicode scalar value at a time. Here the count is five. A single visible character can also consist of several scalar values."
+            "text": "`chars()` yields one Unicode scalar value at a time. Here `count()` gives five. In some text a single visible character spans several scalar values."
           },
           {
             "line": 7,
@@ -736,7 +740,7 @@
   {
     "slug": "number-parsing",
     "title": "Parsing numbers",
-    "intro": "Read a decimal string as a byte. A number can be well formed and still be too large for the type you requested.",
+    "intro": "The strings `\"256\"` and `\"4x\"` both fail to parse as a byte. Which one could we fix by choosing a wider type?",
     "files": [
       {
         "path": "src/main.rt",
@@ -777,7 +781,7 @@
   {
     "slug": "iterators",
     "title": "Iterator chains",
-    "intro": "Collect the words on a line without copying each word into a new owned string.",
+    "intro": "Take the first two words from `\"  red   green blue  \"`. Do the extra spaces count? Will the iterator need to read `blue`?",
     "files": [
       {
         "path": "src/main.rt",
@@ -789,19 +793,19 @@
           },
           {
             "line": 4,
-            "text": "The result type tells `collect` to build a vector of borrowed string slices. Each slice still points into `line`."
+            "text": "`Vec<&str>` tells `collect` what to build. Each entry borrows part of `line`, so the vector needs no separate copy of the word."
           },
           {
             "line": 5,
-            "text": "`split_whitespace()` creates an iterator. It skips runs of whitespace as you ask for words."
+            "text": "`split_whitespace()` prepares an iterator that supplies one word at a time. It skips any run of spaces between words."
           },
           {
             "line": 6,
-            "text": "`take(2)` builds another iterator. It passes along at most two words. Neither step has asked for a word yet."
+            "text": "`take(2)` sets a limit of two words. At this point no one has asked for a word yet."
           },
           {
             "line": 7,
-            "text": "`collect()` requests words until the iterator reports `None`. After `\"red\"` and `\"green\"`, `take` stops without asking for `\"blue\"`."
+            "text": "`collect()` asks for the first word and gets `\"red\"`, then `\"green\"`. On the third request, `take` returns `None` without asking the source for `\"blue\"`."
           }
         ]
       }

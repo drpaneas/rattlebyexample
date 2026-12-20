@@ -1,4 +1,5 @@
 const paths = {
+  play: 'M6 4v16l13-8Z',
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   back: 'M20 12H4m7-7-7 7 7 7',
   external: 'M6 18 18 6M6 6h12v12',
@@ -20,6 +21,9 @@ export function icon(name, size=20) {
 }
 
 // Chapter emblems use the same grid and ink as the illustration.
+const coin = ['#ffd16a','#db7352','#fff7bd',
+  'M5 1h6v1h2v2h2v8h-2v2h-2v1H5v-1H3v-2H1V4h2V2h2Z',
+  'M13 4h2v8h-2v2h-2v1H5v-2h6v-2h2ZM7 5h2v6H7Z','M3 5h2V3h5v2H5v3H3Z']
 const sprites = [
   // Magnifying glass
   ['#ffd16a','#db7352','#fff7bd',
@@ -68,7 +72,7 @@ const sprites = [
    'M5 2H10V3H6V6H5ZM5 12H9V13H5Z']
 ]
 export function emblem(n) {
-  const [base,dark,high,outline,shade,glint] = sprites[n]
+  const [base,dark,high,outline,shade,glint] = n === 0 ? coin : sprites[n === 11 ? 0 : n]
   return `<svg class="emblem" aria-hidden="true" viewBox="-1 -1 18 18" width="32" height="32" shape-rendering="crispEdges">
   <path fill="${base}" fill-rule="evenodd" stroke="#291942" stroke-width="1.6" d="${outline}"/>
   <path fill="${base}" fill-rule="evenodd" d="${outline}"/><path fill="${dark}" d="${shade}"/><path fill="${high}" d="${glint}"/>

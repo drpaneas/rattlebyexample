@@ -84,26 +84,42 @@ local_path_override(
       join(dir, 'README.txt'),
       `Rattle by Example
 
+Start with Seven coins and a promise in named-clauses/src/lib.rt.
+The two promises allow both (3, 4) and (2, 5). Which rule is missing?
+Read the lesson at https://rattlebyexample.com/named-clauses.html
+The main path ends with the verified expression compiler. The optional
+Rust case study starts with rust-dialect.
+
 Unzip beside a checkout of Anthropic's Rattle at this revision.
 ${upstream}/tree/${revision}
 
-The compiler must already be built on x86-64 Linux. Adjust MODULE.bazel if
-the checkout is elsewhere. Run the commands below from this directory.
+Use a trusted, isolated x86-64 Linux environment with AVX2. This
+research preview has known limitations. For compiler setup, see
+https://rattlebyexample.com/setup.html
+
+Adjust MODULE.bazel if the checkout is elsewhere. After building the
+compiler, try these commands from the extracted examples directory.
+
+bazel run //hello-world:hello_world
+bazel build //named-clauses:named_clauses
+python3 check-edits.py named-clauses
+
+The edit adds a promise that the shares differ by at most one, then
+tries giving all the coins to one child. Look for the failed promise.
 Each binary has an expected.txt. Libraries have proofs and no executable.
 Upstream excerpts stay in their original projects. For the latest checks,
 see https://github.com/drpaneas/rattlebyexample/actions/workflows/examples.yml
 
-To check all crates on a supported host, run python3 check.py. Use a
-trusted, isolated environment for the research compiler and programs.
+To check all the crates in this archive, run python3 check.py.
 
 The proof-demos folder contains standalone AnTT models. Each isolates one
 claim from the lesson. The broken versions are deliberately false. With
 the pinned antt checker on PATH, try these from the examples directory.
 
-(cd proof-demos/first-failure/working && antt check --no-cache src)
-(cd proof-demos/first-failure/broken && antt check --no-cache src)
+(cd proof-demos/named-clauses/working && antt check --no-cache src)
+(cd proof-demos/named-clauses/broken && antt check --no-cache src)
 
-The second check should fail because low + high can reach 2^32.
+The second check should fail. With two coins the split (0, 2) is unfair.
 These models are separate from the full Rattle crates checked by Bazel.
 
 Run python3 check-edits.py --list to find a comparison or exercise.
@@ -118,13 +134,13 @@ the recorded logs in diagnostics/ in the published archive.
 Sources include adaptations of Rattle © 2026 Anthropic PBC.
 See licenses/README.txt and the notices and license in that directory.
 
-The rust/ folder contains the midpoint experiment from Why Rattle? and
-its recorded output. Run the two commands in midpoint.rs from rust/
+The rust/ folder contains the optional case study's midpoint experiment
+and its recorded output. Run the two commands in midpoint.rs from rust/
 to compare optimized Rust with overflow checks enabled and disabled.
 
-The rattle-results/ folder contains the full-crate runs for Why Rattle?
-Run python3 compare-rattle.py from examples/ after building the originals.
-It uses temporary copies. Some edits deliberately fail to build or panic.
+The rattle-results/ folder contains the six midpoint logs and a suite run.
+Run python3 compare-rattle.py from examples/ to repeat all eight edits
+in temporary copies. Some edits deliberately fail to build or panic.
 
 ${index.join('\n\n')}`,
     )

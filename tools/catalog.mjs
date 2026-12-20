@@ -1,32 +1,52 @@
 import { readFileSync } from 'node:fs'
 
 const load = (name) => JSON.parse(readFileSync(new URL('../content/' + name + '.json', import.meta.url)))
-const intro = load('intro'),
-  data = load('data'),
-  proofs = load('proofs'),
-  systems = load('systems')
-function part(list, start, end) {
-  const first = list.findIndex((entry) => entry.slug === start)
-  const last = end ? list.findIndex((entry) => entry.slug === end) : list.length
-  if (first < 0 || last <= first) throw new Error('Invalid chapter starting with ' + start)
-  return list.slice(first, last)
+// Keep URLs stable even when the teaching sequence crosses source files.
+const sources = ['intro', 'data', 'proofs', 'systems', 'verified-data', 'processor', 'verified-code', 'why', 'trust']
+const remaining = new Map()
+for (const lesson of sources.flatMap(load)) {
+  if (remaining.has(lesson.slug)) throw Error('Duplicate lesson ' + lesson.slug)
+  remaining.set(lesson.slug, lesson)
 }
+function take(...slugs) {
+  return slugs.map(slug => {
+    const lesson = remaining.get(slug)
+    if (!remaining.delete(slug)) throw Error('Unknown or repeated lesson ' + slug)
+    return lesson
+  })
+}
+
+export const caseStudy = take('rust-dialect', 'rust-bug', 'missed-by-tests', 'weak-contract',
+  'first-contract', 'first-failure', 'source-to-silicon')
+for (const lesson of caseStudy) lesson.optional = true
+
 export const chapters = [
-  ['Why Rattle?', [...load('why'), ...load('trust')]],
-  ['The basics', part(intro, 'hello-world', 'if-else')],
-  ['Control flow & functions', part(intro, 'if-else', 'arrays')],
-  ['Collections & strings', part(intro, 'arrays')],
-  ['Ownership & types', part(data, 'ownership', 'option')],
-  ['Errors & abstractions', part(data, 'option')],
-  ['Contracts', part(proofs, 'requires-and-ensures', 'specifications')],
-  ['Proofs & invariants', part(proofs, 'specifications')],
-  ['I/O & concurrency', part(systems, 'command-line-arguments', 'async-blocks')],
-  ['Async & low-level code', part(systems, 'async-blocks')],
-  ['Verified systems', [...load('verified-data'), ...load('processor'), ...load('verified-code')]],
+  ['Start with a promise', take('named-clauses', 'requires-and-ensures', 'total-functions', 'testing', 'specifications')],
+  ['The basics', take('hello-world', 'values', 'variables', 'constants', 'formatting')],
+  ['Control flow & functions', take('if-else', 'functions', 'tuples', 'for-loops', 'while-loops', 'break-and-continue')],
+  ['Numbers & collections', take('arithmetic', 'overflow', 'arrays', 'slices', 'vectors', 'strings', 'utf-8', 'iterators')],
+  ['Ownership & types', take('ownership', 'shared-borrows', 'mutable-borrows', 'structs', 'linear-types',
+    'drop-and-copy', 'methods', 'enums-and-match')],
+  ['Values & errors', take('option', 'result', 'number-parsing', 'binary-search', 'hash-maps', 'boxes')],
+  ['Working with contracts', take('reference-contracts', 'open-goals', 'local-proofs', 'branch-proof', 'ghost-fields')],
+  ['Proofs & abstractions', take('generics', 'traits', 'named-impls', 'closures', 'loop-invariants',
+    'termination-measures', 'recursive-proofs')],
+  ['Files & concurrency', take('command-line-arguments', 'reading-files', 'environment-variables', 'buffered-input',
+    'partial-writes', 'threads', 'mutexes', 'lock-levels')],
+  ['Async & low-level code', take('async-blocks', 'cancellation', 'bit-shifts', 'simd', 'unsafe-blocks', 'assembly')],
+  ['Verified systems', take('verified-inx', 'verified-stack', 'verified-sort', 'verified-allocator',
+    'verified-assembly', 'verified-decompressor', 'verified-compiler')],
+  ['Optional Rust case study', caseStudy],
 ]
+if (remaining.size) throw Error('Unlisted lessons: ' + [...remaining.keys()].join(', '))
 export const lessons = chapters.flatMap(([chapter, entries], group) =>
   entries.map((item) => Object.assign(item, { chapter, group })),
 )
+export function neighbor(index, delta) {
+  const other = lessons[index + delta]
+  return other?.optional === lessons[index].optional ? other : undefined
+}
+
 export const revision = '3237c1496bb7566637d2bacf51c67d8c984d4e56'
 export const upstream = 'https://github.com/anthropics/rattle'
 export const examples = lessons.filter((l) => !l.excerpt)

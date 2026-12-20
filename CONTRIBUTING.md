@@ -17,35 +17,48 @@ Open `site/index.html` directly, or run `npm start` with Python 3 installed and 
 
 ## Edit a lesson
 
-Start with `hello-world` in [content/intro.json](content/intro.json). For example, to change the greeting, edit `files[0].code` and `outcome.text` together. Check the note on line 3 and the exercise. After rebuilding, inspect both the lesson and the source readers download.
+Start with a question a reader can answer before seeing a proof. In [Seven coins and a promise](https://rattlebyexample.com/named-clauses.html), two rules allow both `(3, 4)` and `(2, 5)`. Readers get to propose the missing rule before the example checks it. Aim for one decision like that per lesson.
+
+For a small edit, find `hello-world` in [content/intro.json](content/intro.json). To change the greeting, edit `files[0].code` and `outcome.text` together. Check the introduction, the note on line 3 and the exercise. After rebuilding, inspect both the lesson and the source readers download.
 
 ```sh
 unzip -p site/rattle-examples.zip examples/hello-world/src/main.rt
 unzip -p site/rattle-examples.zip examples/hello-world/expected.txt
 ```
 
-When adding an example, copy the closest entry in `content/` and place it in reading order.
+When adding an example, copy the closest entry in `content/`. Set its position in [tools/catalog.mjs](tools/catalog.mjs). The main path runs from `named-clauses` to `verified-compiler`. The optional Rust case study runs from `rust-dialect` to `source-to-silicon`. Check navigation at both ends of each path.
 
-- Pick a unique lowercase `slug` with hyphens. Existing slugs are public URLs. Check the section boundaries in [tools/catalog.mjs](tools/catalog.mjs) when adding or moving a chapter.
+- Pick a unique lowercase `slug` with hyphens. Existing slugs are public URLs. List each slug exactly once in the catalog.
 - Introduce one idea. Keep the code complete. Use `src/main.rt` for a program or `src/lib.rt` for a library. Include the relevant `specs/` and `proofs/` files when a lesson needs them.
+- Keep the main explanation readable with proof files collapsed. For longer examples, `preview` can show the key lines of code with a short `previewNote`. Keep both in sync with the listing.
 - Point notes at nonblank lines in their own file, starting at 1. Keep them in increasing order and use backticks for inline code.
 - Record a program’s exact standard output without its final newline. The build supplies that newline. For a proof, name the claim and show which assumptions make it hold.
-- Give readers a small change to try. Include the reasoning behind the result. Check that the exercise still makes sense if the example changes.
+- Give readers a small change to try before showing any recordings. Pair `try` with an `answer` explaining the outcome. State whether the build failed, a running program panicked or the code still met a weak contract.
 - List source paths in `refs` relative to the upstream repository. Keep excerpts verbatim and use their upstream Bazel targets. Add attribution for adapted work and preserve the [license notices](licenses/README.txt).
 
 For design changes, check narrow and wide screens, keyboard navigation, both themes, and offline use. Include screenshots in the pull request if they help explain the change.
 
-## Refresh the Rust measurements
+## Check a live demo
+
+Search the index for `wasm` to find the ten **Live** lessons. At build time, [tools/wasm.mjs](tools/wasm.mjs) reads one named function per demo from the lesson listing and translates its supported unsigned arithmetic and preconditions into WebAssembly embedded in the page. The pinned Rattle compiler has no Wasm backend. Its cached Linux x86-64 executable in CI cannot run in a browser.
+
+After editing a listing, rebuild and open the page offline. Try a typical input, a boundary value and, where applicable, a value that violates a precondition. Check that the lesson remains readable with WebAssembly disabled. Keep the inputs limited to integers and never evaluate user source. A demo tests one call. The [native checks](#check-the-sources-and-proofs) run separately on the original Rattle crates in the download. Their proofs cover the stated contracts under Rattle’s assumptions and do not verify the Wasm translation.
+
+## Refresh the optional Rust case study
+
+The six midpoint lessons each have a collapsed recording at `#rattle-run`. Keep the [combined comparison](https://rattlebyexample.com/source-to-silicon.html#rust-comparison) on the last page. Explain what the Rust runs observed and what the Rattle contract promises for all allowed inputs.
+
+### Rust measurements
 
 Edit [midpoint.rs](content/rust/midpoint.rs) and run `node tools/record-rust.mjs` with Rust installed, then `npm test`. The recorder compiles two optimized versions, runs each one and checks the answers against wider arithmetic. Review the log and JSON together with the source. Keep all three files in `content/rust/` together. The static build checks the source fingerprint and can run without Rust installed.
 
-## Refresh the Rattle comparisons
+### Rattle runs
 
 After the Linux checks below, run `(cd examples && python3 compare-rattle.py) > comparison.log`. The script first checks the original crate for each edit. It records the patch, commands, return codes and output for each temporary copy. Check why each edited build or run failed before updating the matching [Rattle logs](content/rattle/). Preserve the source hash, shorten machine-specific paths, omit repeated artifact lists and record the compiler revision and environment. If the compiler finds different endpoints, replay them in the Rust program and refresh both sets of results.
 
 ## Add a failure comparison
 
-Use [the midpoint examples](content/checks/cases.mjs) as a template. Give the working fragment, one edit, and a short explanation of the counterexample. Isolate the relevant claim in a small AnTT model. The two entries in `terms` take turns replacing `@` in `goal`. Keep the assumptions explicit. Describe any simplification, especially for a concrete input or a single step in a loop.
+Use [the existing cases](content/checks/cases.mjs) as a template. Give the working fragment, one edit, and a short explanation of the result. Isolate the relevant claim in a small AnTT model. The two entries in `terms` take turns replacing `@` in `goal`. Keep the assumptions explicit. Describe any simplification, especially for a concrete input or a single step in a loop.
 
 Build the standalone AnTT checker from the pinned checkout and regenerate the diagnostic excerpts. Run these commands from this repository.
 

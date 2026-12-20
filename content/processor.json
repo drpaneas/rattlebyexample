@@ -2,7 +2,7 @@
   {
     "slug": "verified-inx",
     "title": "A 6502 instruction",
-    "intro": "Emulate INX, opcode `$E8`. It increments the eight-bit X register, sets the zero and negative flags from the new byte, and preserves carry. Two boundaries catch different bugs.",
+    "intro": "On the 6502, the INX instruction adds one to the eight-bit X register. Start at 127. Which flag should turn on at 128? A single missing `=` in the emulator changes the answer.",
     "files": [
       {
         "path": "src/lib.rt",
@@ -10,7 +10,7 @@
         "notes": [
           {
             "line": 1,
-            "text": "We model just X and the Z, N and C flags. Opcode decoding, cycle timing, the program counter and the rest of the CPU are outside this proof."
+            "text": "Our model covers X and three flags. Zero (Z) and negative (N) describe the new byte. Carry (C) keeps its previous value. The proof leaves out decoding the opcode `$E8`, cycle timing and the rest of the CPU."
           },
           {
             "line": 10,
@@ -34,7 +34,7 @@
           },
           {
             "line": 18,
-            "text": "The threshold includes 128. Test the transition from `$7F` to `$80` in the proof example below."
+            "text": "Changing `>=` to `>` would leave N clear when X goes from 127 to 128, written `$7F` to `$80` in hexadecimal. The checker names the broken clause, `negative`, and gives that starting X."
           }
         ]
       }

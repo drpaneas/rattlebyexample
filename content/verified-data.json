@@ -2,7 +2,7 @@
   {
     "slug": "verified-stack",
     "title": "A verified stack",
-    "intro": "If we push a crate and immediately pop it, we should get that crate back and leave the stack exactly as we found it. Can we prove both facts even when the stack has to move to a bigger buffer?",
+    "intro": "Visit page 4, follow a link to page 9, then press Back. Can we prove that the history contains exactly the same pages as before the click, even if it moved to a bigger buffer?",
     "files": [
       {
         "path": "src/lib.rt",
@@ -10,11 +10,11 @@
         "notes": [
           {
             "line": 2,
-            "text": "This example uses the upstream `Vec<T>` as a stack. Its model is a list of values, with the top at the right. The model hides the buffer address and capacity."
+            "text": "The example uses a `Vec<T>` as a stack. Read the contracts for `push` and `pop` first. They describe the history as a list, with the current page on the right. The buffer address and capacity can change."
           },
           {
             "line": 3,
-            "text": "Call the original list `xs`. After a push the list must be `xs ++ [ value ]`. The two plus signs join lists."
+            "text": "The two plus signs join lists. In our history, `[4] ++ [9]` gives `[4, 9]`. The same rule works for any previous history."
           },
           {
             "line": 5,
@@ -34,7 +34,7 @@
           },
           {
             "line": 20,
-            "text": "For `Some(last)`, putting `last` back on the end must reconstruct the old list. The only possible split of `xs ++ [ value ]` gives us `xs` and `value`."
+            "text": "Putting the popped page back must reconstruct the old list. There’s only one way to split `[4, 9]` into a shorter list and its last page. We get `[4]` and `Some(9)`."
           },
           {
             "line": 25,
@@ -86,7 +86,7 @@
   {
     "slug": "verified-sort",
     "title": "A verified sort",
-    "intro": "A sorting routine could replace every number with zero and still produce a sorted slice. Here two clauses make the routine account for every input, including duplicates. A third idea, stability, matters when different numbers share a key.",
+    "intro": "Imagine a sorting routine that replaces every number with zero. Its output is in order. What else must we ask it to prove?",
     "files": [
       {
         "path": "src/main.rt",
@@ -102,7 +102,7 @@
           },
           {
             "line": 3,
-            "text": "`Perm` requires a permutation. If the input contains two copies of 17, the output must contain exactly two. This also fixes the length."
+            "text": "`Perm` requires a permutation. Each value must appear just as many times as it did in the input. This rules out replacing everything with zeros unless every input was already zero."
           },
           {
             "line": 5,
@@ -110,7 +110,7 @@
           },
           {
             "line": 9,
-            "text": "`Sorts` includes stability. With integer division, 17 and 12 both have key 1. If 17 comes first in the input, it must stay ahead of 12 in the output."
+            "text": "Now sort by tens. Integer division gives 17 and 12 the same key, 1. The `Sorts` contract also promises stability. Values with equal keys keep their original order."
           },
           {
             "line": 11,
@@ -142,7 +142,7 @@
       "text": "Input     [31, 17, 12, 30, 5]\nby_tens   [5, 17, 12, 31, 30]\nordered   [5, 12, 17, 30, 31]"
     },
     "try": "Replace the body of `by_tens` with `items.sort();`. Would the result for `[17, 12]` still be a permutation? Would it satisfy `Sorts` for the specified key?",
-    "answer": "The result `[12, 17]` keeps both values and its keys are `[1, 1]`. But the equal keys require 17 to stay before 12. The stability part of `Sorts` fails. Restore the sort by key to preserve the input order on ties.",
+    "answer": "Sorting by value produces `[12, 17]`. It’s a permutation and the keys are still `[1, 1]`, but it reverses a tie. That violates stability. The compiler reports a separate problem first. The handwritten proof still refers to `sort_by_key`, a call the edit removed. The two numbers show why changing the proof alone won’t fix the program.",
     "refs": [
       "rattle/library/std/tests/collections/sorting/src/main.rt",
       "rattle/library/std/tests/collections/sorting/specs/Lib.antt",
@@ -159,7 +159,7 @@
   {
     "slug": "verified-allocator",
     "title": "A verified memory allocator",
-    "intro": "Suppose two variables hold the address of the same four bytes. Can both free them? This allocator wraps Rattle’s heap and gives a successful caller one permission to return the block.",
+    "intro": "Copying the seat number on a boarding pass doesn’t give you a second pass. What happens when you copy the address of a four-byte block? Can you now free it twice?",
     "files": [
       {
         "path": "src/lib.rt",
@@ -167,7 +167,7 @@
         "notes": [
           {
             "line": 1,
-            "text": "The trait gives an allocator and its clients a common contract. The level `l` is a parameter of the proof logic."
+            "text": "Start with the two calls. A successful `allocate` gives the caller a block. A matching `deallocate` takes it back. The trait records those rules for any allocator. The level `l` is a parameter of the proof logic."
           },
           {
             "line": 3,
@@ -175,7 +175,7 @@
           },
           {
             "line": 5,
-            "text": "`may_free` describes the permission an allocator requires along with the bytes. The pointer alone cannot supply it."
+            "text": "`may_free` describes the permission needed to release a block. A pointer tells you where the bytes are. The proof tracks who still has permission to free them."
           },
           {
             "line": 8,
