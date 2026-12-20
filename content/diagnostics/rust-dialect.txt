@@ -1,7 +1,7 @@
 Rattle by Example / rust-dialect
 Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
 Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
-Example and edit SHA-256 4a145c27bdfa0ab1dba95868fe9c508cc384ea063394a008780cd82090075bf3
+Example and edit SHA-256 7cb62041c426b87b6dc6a36fa9091ee688ed9b23d34d823e844be477f2783a22
 Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
 Reproduce from examples/ with python3 check-edits.py rust-dialect
 
@@ -24,12 +24,12 @@ Status 0
  }
 
 Edited file SHA-256 4744d9869213b8005045f704b053dc71052acbf4e703e7883010b572b3fee647
-$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-3n7rf_c_:rust_dialect
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-fpvuq62h:rust_dialect
 Status 1
 
 Compiler output
 error: `low_byte` has goals that its tactic doesn't prove
- --> probe-3n7rf_c_/src/main.rt:1:1
+ --> probe-fpvuq62h/src/main.rt:1:1
   |
 1 | fn low_byte(value: u16) -> u8 {
   | ^

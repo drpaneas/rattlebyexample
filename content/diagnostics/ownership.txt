@@ -1,7 +1,7 @@
 Rattle by Example / ownership
 Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
 Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
-Example and edit SHA-256 a753f253620b4e4d7148ac3053b0f3d407b71f787866e79898786d2cda234624
+Example and edit SHA-256 fbb664413e2d4fe53b03117f214b3f3a0ba38c28ea372e75c3e9b55750da0821
 Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
 Reproduce from examples/ with python3 check-edits.py ownership
 
@@ -20,16 +20,16 @@ Status 0
  }
 
 Edited file SHA-256 b5f6e599e5adfdf110ff74cc4e42571ecf60013b04310141848f48c90a2e5ae3
-$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-v51ddpb8:ownership
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-nb2hmx9m:ownership
 Status 1
 
 Compiler output
 error: this value may have been moved
-  --> probe-v51ddpb8/src/main.rt:10:5
+  --> probe-nb2hmx9m/src/main.rt:10:5
    |
 10 |     println!("{draft}");
    |     ^^^^^^^^^^^^^^^^^^^
-note: the move is at probe-v51ddpb8/src/main.rt:9:18
+note: the move is at probe-nb2hmx9m/src/main.rt:9:18
   |
 9 |     let issued = stamp(draft);
   |                  ^^^^^^^^^^^^

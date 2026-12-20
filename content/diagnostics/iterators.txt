@@ -1,0 +1,35 @@
+Rattle by Example / iterators
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 6180620f94db4e7c17a8ecb9c69ed9a96c19c2c8739ca3466eb53caf6c2104e5
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py iterators
+
+Original file SHA-256 c9e3f5d07db691e5343a2f87a8b10a9695763fb943d96c6ab6ef8a15f671ffc1
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //iterators:iterators
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,7 +1,7 @@
+ #[unconfined]
+ fn main() {
+     let line = "  red   green blue  ";
+-    let words: Vec<&str> = line
++    let words: Vec<String> = line
+         .split_whitespace()
+         .take(2)
+         .collect();
+
+Edited file SHA-256 895ea3cac49a21ffa272821ddc6e8cb9f16e11c8e7914eaf926b3cd44f54f892
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-4_rebjmg:iterators
+Status 1
+
+Compiler output
+error: `Vec<String, Global>` doesn't implement `FromIterator<&str>`
+ --> probe-4_rebjmg/src/main.rt:7:10
+  |
+7 |         .collect();
+  |          ^^^^^^^
+
+found 1 error

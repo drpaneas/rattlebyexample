@@ -1,0 +1,34 @@
+Rattle by Example / rust-bug
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 028d88c9f0519812cb42f714e9be834a5fe4bd8771eaeca8d843a01663016fae
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py rust-bug
+
+Original file SHA-256 20bd2dd6890a23f2899a4e4867e796ddcf2c67bc9bddfac85935dc85f2d9d276
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //rust-bug:rust_bug
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -9,6 +9,6 @@
+ 
+     let low = 3_000_000_000u32;
+     let high = 4_000_000_000u32;
+-    let sum = low.wrapping_add(high);
++    let sum = low.checked_add(high);
+     println!("{}", sum / 2);
+ }
+
+Edited file SHA-256 47814827077024e506b3ff395e26c5ad9ee01d692a025f8b6696d7d75eebe908
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-g3vrb7fl:rust_bug
+Status 1
+
+Compiler output
+error: `Option<u32>` doesn't implement `Div<i32>`
+  --> probe-g3vrb7fl/src/main.rt:13:20
+   |
+13 |     println!("{}", sum / 2);
+   |                    ^^^^^^^
+
+found 1 error

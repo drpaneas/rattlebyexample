@@ -1,7 +1,7 @@
 Rattle by Example / traits
 Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
 Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
-Example and edit SHA-256 8e3c3f27419e99e561a2078a6ce8bad07954591d32122e042994c03bdade1a0e
+Example and edit SHA-256 c7c88d9c32c6782170018c143a5d33d8744e3a6c371e010caa7d0c10eb8b1cc9
 Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
 Reproduce from examples/ with python3 check-edits.py traits
 
@@ -22,12 +22,12 @@ Status 0
  #[unconfined]
 
 Edited file SHA-256 ec22976017ba03fcba6926e5b6ef2902b02d1257d4224d25c4db751cf777f8ba
-$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-e84p_jrm:traits
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-z38ucy__:traits
 Status 1
 
 Compiler output
 error: `&T` has no visible field `0`
-  --> probe-e84p_jrm/src/main.rt:20:12
+  --> probe-z38ucy__/src/main.rt:20:12
    |
 20 |     ticket.0
    |            ^

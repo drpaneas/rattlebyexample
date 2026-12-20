@@ -1,7 +1,7 @@
 Rattle by Example / methods
 Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
 Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
-Example and edit SHA-256 f6aa9b0d2d4114017263f5043f759be345fde8dda306dc7c2d40347c891a17eb
+Example and edit SHA-256 6faee002f9e435ff312403b2e6926e1d52a9fb25f3f85211377d1fb6703e14f5
 Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
 Reproduce from examples/ with python3 check-edits.py methods
 
@@ -22,12 +22,12 @@ Status 0
      println!("{}", train.is_here());
 
 Edited file SHA-256 aaa0719bedf8df594d3caccbad4079414ecd1b92a911b580b3063443cafa981f
-$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-wbju7h70:methods
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-5ooyqku1:methods
 Status 1
 
 Compiler output
 error: this place can't be borrowed as mutable
-  --> probe-wbju7h70/src/main.rt:24:5
+  --> probe-5ooyqku1/src/main.rt:24:5
    |
 24 |     train.depart();
    |     ^^^^^

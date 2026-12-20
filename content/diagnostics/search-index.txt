@@ -1,0 +1,69 @@
+Rattle by Example / search-index
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 c88acaa0deef0cd4a46ce189f8abee142876c5d117199bea4c4df36be1fcce82
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py search-index
+
+Original file SHA-256 37882fda28324c5a0b449262f1548af26a73b70b4c5f19ca2a14e05141679db6
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //binary-search:binary_search
+Status 0
+
+Replace in src/main.rt
+    println!("{:?}", weights.binary_search(&22));
+With
+    if let Ok(index) = weights.binary_search(&32) {
+        println!("{}", weights[index]);
+    }
+
+Control file SHA-256 1b73e017ceb858a3aee54a0daefaa8b7e5284be1c173358958b0088a659ab169
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-ydvaqkx0:binary_search
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -3,7 +3,7 @@
+     let weights: &[u8] = &[3, 5, 8, 12, 20, 20, 24, 31];
+ 
+     println!("{:?}", weights.binary_search(&20));
+-    if let Ok(index) = weights.binary_search(&32) {
++    if let Err(index) = weights.binary_search(&32) {
+         println!("{}", weights[index]);
+     }
+ }
+
+Edited file SHA-256 49e22d98d8cffd592598a2080d158a5912af1daa89de91cb506980da7e42c698
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-ydvaqkx0:binary_search
+Status 1
+
+Compiler output
+error: `main` has goals that its tactic doesn't prove
+ --> probe-ydvaqkx0/src/main.rt:2:1
+  |
+2 | fn main() {
+  | ^
+      this-call : ThisCall
+      lock_limit : main-lock_limit ≤ this-call.lock_limit
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      enter_main : { result : ⊤; }
+      println!binary_search : { result : result-Result-Value ℕ ℕ; ensures : ⟦in_bounds : elim result [ Ok index ↦ index < length self.now | Err index ↦ index ≤ length self.now ]; finds : specs.cmp.IsSorted T-Ord.cmp self.now → specs.search.Finds (λ x. T-Ord.cmp x item.now) self.now result⟧ where self = { now = 3 ∷ (5 ∷ (8 ∷ (12 ∷ (20 ∷ (20 ∷ (24 ∷ (31 ∷ []))))))); }, item = { now = 20; }, result = println!binary_search.result; range-variants : { Ok : (this-field-0 : ℕ) → (println!binary_search.result ≡ result-Result-make-Ok ℕ ℕ this-field-0) → this-field-0 < (address_space target); .. }; }
+      println!borrow-begin : { new : option-Option-Value fmt-printing-Printer-Value; }
+      println!begin : { result : MutValue fmt-printing-Printer-Value; range-invariant : fmt-printing-Printer-invariant-as-written println!begin.result.old; }
+      println!debug : { result : MutValue fmt-printing-Printer-Value; range-invariant; }
+      println!print : { result : ⊤; }
+      drop-value : ⟦dropped self⟧ where self = println!borrow-begin.new
+      binary_search : { result : result-Result-Value ℕ ℕ; ensures : ⟦in_bounds : elim result [ Ok index ↦ index < length self.now | Err index ↦ index ≤ length self.now ]; finds : specs.cmp.IsSorted T-Ord.cmp self.now → specs.search.Finds (λ x. T-Ord.cmp x item.now) self.now result⟧ where self = { now = 3 ∷ (5 ∷ (8 ∷ (12 ∷ (20 ∷ (20 ∷ (24 ∷ (31 ∷ []))))))); }, item = { now = 32; }, result = binary_search.result; range-variants; }
+      in-Err : { field-0 : ℕ; is : binary_search.result ≡ result-Result-make-Err ℕ ℕ in-Err.field-0; }
+      ranges-index : { index : in-Err.field-0 < (address_space target); }
+    goal in_bounds-weights, line 7 : in-Err.field-0 < (length (3 ∷ (5 ∷ (8 ∷ (12 ∷ (20 ∷ (20 ∷ (24 ∷ (31 ∷ [])))))))))
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.binary_search.crate.needs use main-in_bounds-weights-goal
+      pub main-in_bounds-weights {𝓁} : main-in_bounds-weights-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      main-in_bounds-weights known = grind_qf
+
+found 1 error

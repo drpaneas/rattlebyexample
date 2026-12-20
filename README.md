@@ -13,7 +13,9 @@ The [index](https://rattlebyexample.com/) lists 78 Rattle lessons. The main path
 
 In each interactive walkthrough, make a prediction before selecting **Next step**. Try the exercise, then expand **Check your answer**. Open the proof files when you want to see how a claim is established.
 
-In 31 lessons you can compare working code, one edit and the recorded result from a native Rattle build or run. **View edit and log** shows the patch, commands and full diagnostic. A separate AnTT model isolates one claim. In [Tests and contracts](https://rattlebyexample.com/testing.html), compare a [test that panicked](content/diagnostics/wrong-expectation.txt) with a [call rejected before testing](content/diagnostics/odd-input.txt).
+All 78 lessons have three tabs. Read **Working code**, switch to **Broken code** and predict what will fail. Then open **Rattle error** to see what the native compiler reported. **View edit and log** shows the patch, commands and full diagnostic.
+
+The [94 recordings](content/diagnostics/) include 16 extra exercises. In [Tests and contracts](https://rattlebyexample.com/testing.html), compare a [test that panicked](content/diagnostics/wrong-expectation.txt) with a [call rejected before testing](content/diagnostics/odd-input.txt). In [Binary search](https://rattlebyexample.com/binary-search.html), compare an [invalid index](content/diagnostics/search-index.txt) with an [assertion that failed at runtime](content/diagnostics/binary-search.txt). For 31 edits, you can also explore a pair of small AnTT models that isolate one claim.
 
 To read offline, run `npm test` with Node.js 20 or newer, `zip` and `unzip` installed. Open `site/index.html` in a browser. The code listings, search, illustrations, logs and source archive work offline. There are no npm dependencies.
 
@@ -33,6 +35,7 @@ For an optional local HTTP preview, `npm start` builds the site and runs Python 
 
 - `content/*.json` holds the lessons by topic. Annotations use one-based line numbers. Backticks mark inline code. Keep each `try` exercise and its `answer` together.
 - `tools/catalog.mjs` sets the reading order by slug, derives crate names and constructs Bazel files. Each slug belongs to one chapter.
+- [`tools/edits.mjs`](tools/edits.mjs) maps each lesson to its main comparison and collects all 94 edits for the recording tools.
 - `tools/views.mjs` and `tools/highlight.mjs` render the pages. `tools/scene.mjs` and `tools/icons.mjs` generate the pixel artwork.
 - `tools/walkthroughs.mjs` renders the illustrated steps. Each `tools/walk-<topic>.mjs` uses the drawing helpers in `tools/walk-art.mjs` on a 320 × 112 grid. Keep the step captions and image descriptions in sync with the lesson.
 - `assets/` contains styles, keyboard controls, local fonts and their licenses.

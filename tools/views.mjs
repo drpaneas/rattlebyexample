@@ -2,8 +2,9 @@ import { chapters, examples, lessons, neighbor, revision, upstream } from './cat
 import { icon, emblem } from './icons.mjs'
 import { highlight, escape, prose } from './highlight.mjs'
 import { illustrated, walkthrough } from './walkthroughs.mjs'
-import { diagnosticKeywords, exerciseResults } from './diagnostics.mjs'
-import { comparison, hasComparison } from './comparison.mjs'
+import { diagnosticKeywords } from './diagnostics.mjs'
+import { cases } from '../content/checks/cases.mjs'
+import { comparison, exerciseResults } from './comparison.mjs'
 import { recordedRun } from './recorded-run.mjs'
 
 const project = 'https://github.com/drpaneas/rattlebyexample'
@@ -63,7 +64,8 @@ function row(l) {
     l.slug === 'named-clauses' ? 'named clauses balanced split fair' : '',
     illustrated(l.slug) ? 'illustrated walkthrough' : '',
     diagnosticKeywords(l.slug),
-    hasComparison(l.slug) ? 'proof failure broken code AnTT counterexample' : '',
+    'working code broken code',
+    cases[l.slug] ? 'proof failure AnTT counterexample' : '',
   ]
     .join(' ')
     .replace(/\s+/g, ' ')
@@ -231,7 +233,6 @@ function relatedLesson(slug) {
 export function lesson(l, i) {
   const extras = l.files.slice(1)
   const recorded = recordedRun(l)
-  const edit = comparison(l)
   const action = l.excerpt
     ? 'Check the upstream example'
     : l.test
@@ -275,7 +276,7 @@ export function lesson(l, i) {
         ${exerciseResults(l.slug)}
       </section>
     </div>
-    ${edit ? `<div class="experiment"><h2>Explore a recorded edit</h2>${edit}</div>` : ''}
+    ${comparison(l)}
     ${recorded}
     ${furtherReading(l.slug)}
     ${relatedLesson(l.slug)}
@@ -339,14 +340,14 @@ export function setup() {
     <p>A tactic can find a proof automatically, or a programmer can supply it. AnTT checks that proof. If an AI writes a new implementation, review the promises too. Removing the clause that preserves every item can make <a href="verified-sort.html">a broken sort</a> look correct.</p>
     <p>Follow <a href="source-to-silicon.html">From source to silicon</a> before trying the <a href="verified-compiler.html">expression compiler</a>. Rattle trusts its translation into MIR, the compiler’s intermediate representation. AnTT checks proofs about MIR. For programs without foreign code, the ${local('rattle/compiler/backend/refinement/README.md', 'backend theorem')} relates execution on a model of Linux and x86-64 to that verified MIR. Agreement with hardware is tested. Resource exhaustion, signals and the environment can still affect a run.</p>
     <h2 id="diagnostics">Read a Rattle diagnostic</h2>
-    <p>In <a href="first-failure.html#compare">Break the proof</a>, use the tab buttons or arrow keys to switch from the working code to the broken code and then to <strong>Rattle error</strong>. The compiler names the failing addition and gives two inputs. In other lessons it may point to a proof in <code>proofs/</code> or report an open goal without giving any inputs.</p>
-    <p>We built each original first and made each edit in a temporary copy. The panels show excerpts with shorter paths and joined lines. <strong>View edit and log</strong> opens the patch, commands, statuses and compiler output. <a href="testing.html#edit-wrong-expectation">A failed test</a> and <a href="binary-search.html#compare">a runtime panic</a> happen after compilation. The log identifies the step that failed.</p>
+    <p>Every lesson has three tabs. Use the buttons or arrow keys to move from <strong>Working code</strong> to <strong>Broken code</strong>. Predict what will fail, then open <strong>Rattle error</strong>. In <a href="first-failure.html#compare">Break the proof</a>, the compiler names the failing addition and gives two inputs. In other lessons it may point to a proof in <code>proofs/</code> or report an open goal without giving any inputs.</p>
+    <p>We checked each working version first and made each edit in a temporary copy. The code tabs show just the relevant lines. The error tab quotes the diagnostic with shorter paths and joined lines. <strong>View edit and log</strong> opens the patch, commands, statuses and compiler output. <a href="testing.html#edit-wrong-expectation">A failed test</a> and <a href="binary-search.html#edit-binary-search">a runtime panic</a> happen after compilation. The log identifies the step that failed.</p>
     <p>To find another example of a diagnostic, <a href="index.html#search">search the index</a> for a goal name such as <code>overflow_add-result</code> or words from a message such as <code>assigned twice</code>.</p>
     <p>After <a href="#build">building Rattle</a>, run these commands from the extracted <code>examples/</code> directory. Keep the pinned checkout at <code>../rattle</code>. The first command lists the edits and the second checks just the overflowing midpoint.</p>
     ${command('python3 check-edits.py --list\npython3 check-edits.py first-failure')}
     <p>Run <code>python3 check-edits.py</code> without arguments to repeat every edit. Compare your <code>edit-runs/</code> files with the recordings under <code>diagnostics/</code>. Temporary package names and the inputs chosen by a tactic can vary.</p>
     <h3>Compare a standalone proof</h3>
-    <p>The AnTT model in a comparison isolates one claim. It can find a different example. For the overflowing midpoint, Rattle found two copies of 2,147,483,648. The model found 1 and 4,294,967,295. Both sums reach 2³².</p>
+    <p>Some edits also have a standalone AnTT model that isolates one claim. It can find a different example. For the overflowing midpoint, Rattle found two copies of 2,147,483,648. The model found 1 and 4,294,967,295. Both sums reach 2³².</p>
     <p>The <a href="rattle-examples.zip" download>example archive</a> includes both versions under <code>proof-demos/</code>. With Cargo installed and the pinned checkout beside <code>examples/</code>, run these commands from their parent directory. The second model deliberately fails. Look for a <code>low</code> and <code>high</code> whose sum reaches or exceeds 2³².</p>
     ${command('(cd rattle/antt && cargo build --locked -p antt)\nexport PATH="$PWD/rattle/antt/target/debug:$PATH"\n(cd examples/proof-demos/first-failure/working && antt check --no-cache src)\n(cd examples/proof-demos/first-failure/broken && antt check --no-cache src)')}
     <h2 id="rattle-runs">Repeat the binary search experiments</h2>

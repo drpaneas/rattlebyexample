@@ -141,9 +141,9 @@
   function showLinkedEdit() {
     const edit = document.getElementById(location.hash.slice(1))
     if (edit?.matches('details.exercise-run, details.recorded')) edit.open = true
+    // Older exercise links opened a diagnostic before it moved into the tabs.
+    if (edit?.matches('.experiment')) edit.querySelector('#version-2').click()
   }
-  showLinkedEdit()
-  addEventListener('hashchange', showLinkedEdit)
 
   for (const comparison of all('.comparison')) {
     const tabs = comparison.querySelector('.versions')
@@ -182,6 +182,8 @@
     select(0)
     tabs.hidden = false
   }
+  showLinkedEdit()
+  addEventListener('hashchange', showLinkedEdit)
 
   document.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.defaultPrevented)

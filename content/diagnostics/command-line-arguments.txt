@@ -1,0 +1,41 @@
+Rattle by Example / command-line-arguments
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 d01376d274f77785795e55aa27b89d11272619c14ff57473f24082986855c431
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py command-line-arguments
+
+Original file SHA-256 8ad62684944c3fcf28cb02a9d8eaa4919b7e2f1d63f9ae95252864971130fc5e
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //command-line-arguments:command_line_arguments
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -2,7 +2,7 @@
+ 
+ #[unconfined]
+ fn main() {
+-    let mut args = env::args();
++    let args = env::args();
+     let _path = args.next_bytes();
+     match args.next_bytes() {
+         Some(bytes) => println!("{} bytes", bytes.len()),
+
+Edited file SHA-256 2623fadb50efc1d415e7797c151e6185242ed7f0eb44d426ed36050f7ed7670f
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-8pcslenc:command_line_arguments
+Status 1
+
+Compiler output
+error: this place can't be borrowed as mutable
+ --> probe-8pcslenc/src/main.rt:6:17
+  |
+6 |     let _path = args.next_bytes();
+  |                 ^^^^
+
+error: this place can't be borrowed as mutable
+ --> probe-8pcslenc/src/main.rt:7:11
+  |
+7 |     match args.next_bytes() {
+  |           ^^^^
+
+found 2 errors

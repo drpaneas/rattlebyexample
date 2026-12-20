@@ -19,7 +19,7 @@ Open `site/index.html` directly, or run `npm start` with Python 3 installed and 
 
 Start with a question a reader can answer before seeing a proof. In [Seven coins and a promise](https://rattlebyexample.com/named-clauses.html), two rules allow both `(3, 4)` and `(2, 5)`. Readers get to propose the missing rule before the example checks it. Aim for one decision like that per lesson.
 
-For a small edit, find `hello-world` in [content/intro.json](content/intro.json). To change the greeting, edit `files[0].code` and `outcome.text` together. Check the introduction, the note on line 3 and the exercise. After rebuilding, inspect both the lesson and the source readers download.
+For a small edit, find `hello-world` in [content/intro.json](content/intro.json). To change the greeting, edit `files[0].code` and `outcome.text` together. Check the introduction, the note on line 3 and the exercise. Changing the source also changes the recording fingerprint. [Refresh the compiler diagnostic](#record-a-compiler-diagnostic) for `hello-world` before rebuilding. Inspect both the lesson and the source readers download.
 
 ```sh
 unzip -p site/rattle-examples.zip examples/hello-world/src/main.rt
@@ -47,7 +47,15 @@ After the Linux checks below, run `(cd examples && python3 compare-rattle.py) > 
 
 ## Add a failure comparison
 
-Use [the existing cases](content/checks/cases.mjs) as a template. Give the working fragment, one edit, and a short explanation of the result. Isolate the relevant claim in a small AnTT model. The two entries in `terms` take turns replacing `@` in `goal`. Keep the assumptions explicit. Describe any simplification, especially for a concrete input or a single step in a loop.
+Each of the 78 lessons has a **Working code** tab, a **Broken code** tab and a **Rattle error** tab. Choose one edit that the native compiler rejects. Give readers a chance to predict the error before explaining the recorded diagnostic. Keep runtime panics and test failures in the 16 additional exercises.
+
+Use [basics.mjs](content/checks/basics.mjs), [ownership.mjs](content/checks/ownership.mjs), [systems.mjs](content/checks/systems.mjs) or [native.mjs](content/checks/native.mjs) as a template. Supply `working` and `broken` snippets, a `claim` about the working code, a `question` about the change and a `reason` based on the actual compiler log.
+
+In [tools/edits.mjs](tools/edits.mjs), `comparisons` selects the main recording for each lesson slug. The `manifest` includes all 94 recordings. Each key names a file in [content/diagnostics/](content/diagnostics/) and an argument to `check-edits.py`. The main key matches the lesson slug except for `binary-search` (use `search-index`) and `linear-types` (use `linear-reuse`). For example, `python3 check-edits.py search-index binary-search` reproduces the compiler rejection and the separate runtime panic.
+
+### Optional AnTT models
+
+For 31 edits, [cases.mjs](content/checks/cases.mjs) also defines a pair of standalone AnTT models. To add a pair, isolate one claim. The two entries in `terms` take turns replacing `@` in `goal`. Keep the assumptions explicit. Describe any simplification, especially for a concrete input or a single step in a loop.
 
 Build the standalone AnTT checker from the pinned checkout and regenerate the diagnostic excerpts. Run these commands from this repository.
 
@@ -61,7 +69,7 @@ Set `ANTT` to an absolute path if the checker is elsewhere. The recorder require
 
 ## Record a compiler diagnostic
 
-The comparison tabs use the fragments in [cases.mjs](content/checks/cases.mjs). Add exercise edits and any shared setup in [edits.mjs](tools/edits.mjs). Add the short label for a new exercise in [diagnostics.mjs](tools/diagnostics.mjs). Give each edit a unique name and change one thing. If the example needs an extra assertion or contract, put it in `prepare` so both versions get the same check.
+Give each edit a unique key and change one thing. If the example needs an extra assertion or contract, put it in `prepare` so both versions get the same check. Add extra exercise recipes in [edits.mjs](tools/edits.mjs) and their short labels in [comparison.mjs](tools/comparison.mjs).
 
 Use the Linux environment described below with the pinned compiler and a fresh extraction. The sources-only build lets you refresh a recording after the example changes. Replace `verified-inx` in both commands with the edits you changed or omit it in both to check all edits.
 

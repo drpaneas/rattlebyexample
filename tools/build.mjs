@@ -121,7 +121,11 @@ the pinned antt checker on PATH, try these from the examples directory.
 The second check should fail. With two coins the split (0, 2) is unfair.
 These models are separate from the full Rattle crates checked by Bazel.
 
-Run python3 check-edits.py --list to find a comparison or exercise.
+Every lesson has a recorded compiler error. The log names the edit.
+Run python3 check-edits.py --list to find all comparisons and exercises.
+For binary-search, use search-index for the invalid index and binary-search
+for the runtime assertion. For linear-types, use linear-reuse for the
+second use of a pass.
 For example, python3 check-edits.py verified-inx checks the original and
 changes one comparison in a temporary crate. Run without names to check
 every edit. Place the pinned checkout at ../rattle and run on Linux as

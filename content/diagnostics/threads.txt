@@ -1,0 +1,45 @@
+Rattle by Example / threads
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 e441eed3791d3826d9a5e2fe55320a9eddba1b2ecafff4d5692055626220e4f8
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py threads
+
+Original file SHA-256 73c18625ed2d22a308ff1655055fae2f02fefb1f1bd88707ff2acb9804383be2
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //threads:threads
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -4,7 +4,7 @@
+ fn main() {
+     let word = String::from("café");
+     let (bytes, chars) = thread::join(
+-        || word.len(),
++        move || word.len(),
+         || word.as_str().chars().count(),
+     );
+     println!("{word}: {bytes} bytes, {chars} chars");
+
+Edited file SHA-256 d8e3db650d163863a58803a157ae03cf60c31e6aad0c9a40aa259451fb677308
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-tfv8ijq1:threads
+Status 1
+
+Compiler output
+error: this value may have been moved
+ --> probe-tfv8ijq1/src/main.rt:8:9
+  |
+8 |         || word.as_str().chars().count(),
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: the move is at probe-tfv8ijq1/src/main.rt:7:9
+  |
+7 |         move || word.len(),
+  |         ^^^^^^^^^^^^^^^^^^
+
+error: this value may have been moved
+  --> probe-tfv8ijq1/src/main.rt:10:5
+   |
+10 |     println!("{word}: {bytes} bytes, {chars} chars");
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+found 2 errors

@@ -1,7 +1,7 @@
 Rattle by Example / enums-and-match
 Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
 Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
-Example and edit SHA-256 a4a7759189833b8c7803688e7ad6ab7a1bb1bd170728d410e619673494ef9746
+Example and edit SHA-256 e773474a4ed2c66bdb2dc81a59a3ba2909271b4076807dc34213592d39f0ccea
 Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
 Reproduce from examples/ with python3 check-edits.py enums-and-match
 
@@ -20,12 +20,12 @@ Status 0
  }
 
 Edited file SHA-256 d1f234ba74ad34bdcbce86009b3d0b0b4f6e24f9bbe48342737f13c4a515b3b8
-$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-dmcta227:enums_and_match
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-d8az7nve:enums_and_match
 Status 1
 
 Compiler output
 error: this `match` doesn't cover `Arrival::Delayed`
- --> probe-dmcta227/src/main.rt:9:11
+ --> probe-d8az7nve/src/main.rt:9:11
   |
 9 |     match arrival {
   |           ^^^^^^^

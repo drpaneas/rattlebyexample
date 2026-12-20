@@ -1,7 +1,7 @@
 Rattle by Example / structs
 Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
 Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
-Example and edit SHA-256 4288fcd9a9777574ee8839149a606d69c2602a579342ed6bee2e9adee971551b
+Example and edit SHA-256 54cefae52bb905eb9f69713e7a2ee202c5f593b6b86557146c7e246b17a3c677
 Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
 Reproduce from examples/ with python3 check-edits.py structs
 
@@ -21,12 +21,12 @@ Status 0
  #[unconfined]
 
 Edited file SHA-256 77eeb8f8538644fe0568c506834922eca92c2cbccf31051514e46f31715eb5d1
-$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-jaiavdoy:structs
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-e6x0v1rg:structs
 Status 1
 
 Compiler output
 error: some fields are missing: `delayed`
-  --> probe-jaiavdoy/src/main.rt:11:17
+  --> probe-e6x0v1rg/src/main.rt:11:17
    |
 11 |     let train = Departure { destination, platform: 4 };
    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

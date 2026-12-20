@@ -1,0 +1,50 @@
+Rattle by Example / missed-by-tests
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 3891b0cbbba8d2002ae73b88a2095e27fb8e9ffd6b58f4a352360f5e6286f8ec
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py missed-by-tests
+
+Original file SHA-256 62dbb4a02bf31901881466b5defe01b6d8128ca3fd00fa151f9ee77595667562
+$ bazel test --test_output=all --nocache_test_results --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //missed-by-tests:missed_by_tests_test
+Status 0
+ok      missed_by_tests::ten_records
+ok      missed_by_tests::one_record
+2 passed, 0 failed
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -1,5 +1,3 @@
+-#![dialect(Rust)]
+-
+ pub fn midpoint(low: u32, high: u32) -> u32 {
+     (low + high) / 2
+ }
+
+Edited file SHA-256 48f78b297ddc814ed6f2c2205c2fe8f05aa7c7a7a9b3e7cd0c0f8ef33433a17e
+$ bazel test --test_output=all --nocache_test_results --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-hh1fp77d:missed_by_tests_test
+Status 1
+
+Compiler output
+error: `midpoint` has goals that its tactic doesn't prove
+ --> probe-hh1fp77d/src/lib.rt:1:1
+  |
+1 | pub fn midpoint(low: u32, high: u32) -> u32 {
+  | ^
+      this-call : ThisCall
+      args : { low : ℕ; high : ℕ; }
+      ranges : { low : args.low < (2 ^ 32); high : args.high < (2 ^ 32); }
+    goal overflow_add-result, line 2 : (args.low + args.high) < (2 ^ 32)
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Prim.Native.Nat.◌<◌ (Prim.Native.Nat.◌+◌ known.args.low known.args.high) (Prim.Native.Nat.◌^◌ 2 32)`, at `known.args.low`
+      -- = `4294967295`, `known.args.high` = `1`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.missed_by_tests.crate.needs use midpoint-overflow_add-result-goal
+      pub midpoint-overflow_add-result {𝓁} : midpoint-overflow_add-result-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      midpoint-overflow_add-result known = grind_qf
+
+found 1 error
