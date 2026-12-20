@@ -9,7 +9,7 @@ import { landscape, logo, valley } from './scene.mjs'
 import { home, setup, lesson } from './views.mjs'
 import { cases } from '../content/checks/cases.mjs'
 import { model, project } from './models.mjs'
-import { manifest } from './edits.mjs'
+import { comparisons, manifest } from './edits.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const output = join(root, 'site')
@@ -121,11 +121,14 @@ the pinned antt checker on PATH, try these from the examples directory.
 The second check should fail. With two coins the split (0, 2) is unfair.
 These models are separate from the full Rattle crates checked by Bazel.
 
-Every lesson has a recorded compiler error. The log names the edit.
+Every lesson has a recorded edit. The log shows the original check, the
+patch and the outcome. A successful build may still print an unexpected
+answer or panic. Compare the program output for price-padding, for example.
 Run python3 check-edits.py --list to find all comparisons and exercises.
-For binary-search, use search-index for the invalid index and binary-search
-for the runtime assertion. For linear-types, use linear-reuse for the
-second use of a pass.
+Use the lesson slug for its main edit except for these lessons.
+${Object.entries(comparisons).filter(([slug, demo]) => demo.key !== slug)
+  .map(([slug, demo]) => '  ' + slug + ' -> ' + demo.key).join('\n')}
+
 For example, python3 check-edits.py verified-inx checks the original and
 changes one comparison in a temporary crate. Run without names to check
 every edit. Place the pinned checkout at ../rattle and run on Linux as

@@ -53,9 +53,9 @@ function overflow() {
       records(15, '(10 + 20) / 2 = 15')),
     step('Move to a bigger file', 'Imagine four billion numbered records. Each B on the scale stands for one billion. We’ve narrowed the search to the last billion. The next probe should be halfway from 3 billion to 4 billion.',
       'The search covers 3 billion up to 4 billion, with its midpoint at 3,500,000,000.', billionScale(false)),
-    step('Where did the sum go?', 'The endpoints fit in `u32`. Their sum, 7 billion, exceeds the maximum of 4,294,967,295. With overflow checks enabled, `+` panics. Here `wrapping_add` keeps the remainder after division by 2³².',
+    step('Where did the sum go?', 'The endpoints fit in `u32`. Their sum, 7 billion, exceeds the maximum of 4,294,967,295. The program uses `wrapping_add` to keep the remainder after division by 2³².',
       'Seven billion splits into one full turn of 4,294,967,296 and a remainder of 2,705,032,704.', sum),
-    step('Halve the wrong number', 'The code divides 2,705,032,704 by two. It would inspect record 1,352,516,352, far below the lower bound. That record exists. The search has already ruled it out.',
+    step('Locate the probe', 'Divide 2,705,032,704 by two and find the result on the scale. The green band marks the records still under consideration. Where did the probe land?',
       'The probe at 1,352,516,352 falls to the left of the search interval, which starts at 3 billion.', billionScale(true)),
   ]
 }
@@ -96,7 +96,7 @@ function tests() {
     step('Move one record to the right', 'The sum grows by two. We still want the record five places from the start. Can we add the endpoints in a `u32` before dividing by two?',
       'The window runs from 2,147,483,643 up to 2,147,483,653. Offset 5 should give 2,147,483,648.',
       bench(2_147_483_643, 2_147_483_653, 'WANTED    2,147,483,648')),
-    step('Count the bits', 'Adding these endpoints gives 2³². That needs 33 bits. Here ordinary `+` panics before the division. Wrapping the sum would keep 32 zeros and give a midpoint of 0.',
+    step('Count the bits', 'Adding these endpoints gives 2³². That needs 33 bits. A wrapping sum would keep 32 zeros. Look at the operator in the function under test. What will it do with that extra bit?',
       'A leading one sits outside a row of 32 zeros. The sum is one past the largest u32.', bits),
   ]
 }

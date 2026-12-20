@@ -45,13 +45,13 @@ The six midpoint lessons each have a collapsed recording at `#rattle-run`. Expla
 
 After the Linux checks below, run `(cd examples && python3 compare-rattle.py) > comparison.log`. The script checks the original crate before each of eight edits in temporary copies. Review the patches, commands, return codes and output before updating the matching [Rattle logs](content/rattle/). Preserve the source hash, shorten machine-specific paths, omit repeated artifact lists and record the compiler revision and environment. If the checker finds different endpoints, update the lesson’s explanation to match the new recording.
 
-## Add a failure comparison
+## Teach with one change
 
-Each of the 78 lessons has a **Working code** tab, a **Broken code** tab and a **Rattle error** tab. Choose one edit that the native compiler rejects. Give readers a chance to predict the error before explaining the recorded diagnostic. Keep runtime panics and test failures in the 16 additional exercises.
+All 78 lessons use **Original code**, **One change** and **What Rattle says**. Start with a question a reader might actually ask. Pick one edit that helps them answer it. Keep the outcome out of headings and prompts until the reader has a chance to predict it. A program that builds and prints the wrong price can teach more about formatting than a type error.
 
-Use [basics.mjs](content/checks/basics.mjs), [ownership.mjs](content/checks/ownership.mjs), [systems.mjs](content/checks/systems.mjs) or [native.mjs](content/checks/native.mjs) as a template. Supply `working` and `broken` snippets, a `claim` about the working code, a `question` about the change and a `reason` based on the actual compiler log.
+Use [changes.mjs](content/checks/changes.mjs) for examples. The fields `working` and `broken` hold the original and changed snippets, even when both build. Supply a `claim` about the original, a `question` about the edit and a `reason` based on the recorded result. Use `trace` to walk through an input or thread schedule by hand. Keep that reasoning separate from what the tool reported.
 
-In [tools/edits.mjs](tools/edits.mjs), `comparisons` selects the main recording for each lesson slug. The `manifest` includes all 94 recordings. Each key names a file in [content/diagnostics/](content/diagnostics/) and an argument to `check-edits.py`. The main key matches the lesson slug except for `binary-search` (use `search-index`) and `linear-types` (use `linear-reuse`). For example, `python3 check-edits.py search-index binary-search` reproduces the compiler rejection and the separate runtime panic.
+In [tools/edits.mjs](tools/edits.mjs), `comparisons` selects the main recording for each lesson slug. The `manifest` includes those 78 edits and 24 follow-ups. Each key names a file in [content/diagnostics/](content/diagnostics/) and an argument to `check-edits.py`. The archive README lists the main keys that differ from their lesson slugs. For example, `python3 check-edits.py search-index binary-search` reproduces the compiler rejection and the separate runtime panic.
 
 ### Optional AnTT models
 
@@ -69,7 +69,7 @@ Set `ANTT` to an absolute path if the checker is elsewhere. The recorder require
 
 ## Record a compiler diagnostic
 
-Give each edit a unique key and change one thing. If the example needs an extra assertion or contract, put it in `prepare` so both versions get the same check. Add extra exercise recipes in [edits.mjs](tools/edits.mjs) and their short labels in [comparison.mjs](tools/comparison.mjs).
+Give each edit a unique key and change one thing. If the example needs an extra assertion or contract, put it in `prepare` so both versions get the same check. Set `run: true` to capture both program outputs. For an expected runtime panic, also set `panic: true`. For a test target use `test: true`. Add extra exercise recipes in [edits.mjs](tools/edits.mjs) and their short labels in [comparison.mjs](tools/comparison.mjs).
 
 Use the Linux environment described below with the pinned compiler and a fresh extraction. The sources-only build lets you refresh a recording after the example changes. Replace `verified-inx` in both commands with the edits you changed or omit it in both to check all edits.
 
@@ -82,7 +82,7 @@ node tools/record-edits.mjs examples/edit-runs verified-inx
 npm test
 ```
 
-Inspect the raw results before sharing the files under `content/diagnostics/`. The importer checks the compiler against the recorded suite, checks control statuses, replays the patch and compares file hashes. It omits Bazel progress and private paths. Review which step failed. An outdated handwritten proof may refer to a field the edited program no longer generates. Explain that error separately from any example you work through by hand.
+Inspect the raw results before sharing the files under `content/diagnostics/`. The importer checks the compiler against the recorded suite, checks control statuses, replays the patch and compares file hashes. It omits Bazel progress and private paths. Check the build status separately from the program or test status. An outdated handwritten proof may refer to a field the edited program no longer generates. Explain that error separately from any example you work through by hand.
 
 ## Check the sources and proofs
 

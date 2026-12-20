@@ -22,7 +22,7 @@
           },
           {
             "line": 9,
-            "text": "The string moves from `draft` to `ticket` to `issued`. After the first move, `draft` is unusable. A `String` has no implicit copy. Use `clone()` before moving if you need an independent copy."
+            "text": "Follow one string through three names, `draft`, `ticket` and `issued`. Passing a `String` by value transfers ownership. Use `clone()` if you need an independent copy."
           }
         ]
       }
@@ -31,8 +31,8 @@
       "label": "Expected output",
       "text": "B12 paid"
     },
-    "try": "Try printing `draft` after the call. Why does that fail? Change the call to `stamp(draft.clone())` and predict what each ticket says.",
-    "answer": "`stamp(draft)` moves the string, so printing `draft` afterward would use a moved value. With `stamp(draft.clone())`, the original still says `B12` and `issued` says `B12 paid`.",
+    "try": "You want to keep a record of the ticket before payment. Change the call to `stamp(draft.clone())`. What will `draft` and `issued` each say afterward?",
+    "answer": "`draft` still says `B12`. The machine stamps the copy and returns it as `issued`, which says `B12 paid`. Only the copy passed through the machine.",
     "refs": [
       "rattle/library/std/src/string.rt",
       "rattle/compiler/borrowck/README.md"
@@ -109,8 +109,8 @@
       "label": "Expected output",
       "text": "3 to 7"
     },
-    "try": "Add `let reader = &platform;` before the call. Try `println!(\"{}\", *reader);` just after the call, then move that print just before it. Which version builds?",
-    "answer": "Printing afterward keeps the shared borrow live across the call. Rattle rejects the overlap with the exclusive borrow. Print first and the shared borrow ends at its last use. You’ll see `3`, then `3 to 7`.",
+    "try": "Just before calling `reroute`, add `let reader = &platform;` and `println!(\"{}\", *reader);`. When does the shared borrow end? Predict both lines of output.",
+    "answer": "The print reads 3 and is the last use of `reader`. The shared borrow ends there, so `reroute` can borrow the board exclusively. The second line reads `3 to 7`.",
     "refs": [
       "rattle/compiler/borrowck/README.md",
       "rattle/docs/GUIDE.md"
@@ -149,7 +149,7 @@
       "text": "Dover on platform 4"
     },
     "try": "Add a `delayed: bool` field and include its value in the printed line.",
-    "answer": "Add `delayed: bool` to `Departure` and `delayed: true` to the initializer. The expression `train.delayed` can fill a third `{}` in the format string. Leaving the initializer unchanged would omit a required field.",
+    "answer": "Add `delayed: bool` to `Departure` and `delayed: true` to the initializer. The expression `train.delayed` can fill a third `{}` in the format string.",
     "refs": [
       "rattle/tests/language/proved/src/main.rt",
       "rattle/docs/REFERENCE.md"
@@ -189,8 +189,8 @@
       "label": "Expected output",
       "text": "true\nfalse"
     },
-    "try": "Remove `mut` from `let mut train`. Which of the three method calls needs it? Check your prediction against each method’s first parameter.",
-    "answer": "Only `train.depart()` needs `mut`, because it takes `&mut self`. Both calls to `is_here` take `&self`, so they can read an immutable train.",
+    "try": "Call `train.depart()` twice in a row before the final print. What will `is_here()` report? How would you change `depart` so the caller could tell whether the train was there?",
+    "answer": "Both calls write `false`, so the last print still says `false`. To report a real departure, save `self.at_platform` before the assignment and return that saved `bool`. The two calls would return `true` and then `false`.",
     "refs": [
       "rattle/tests/language/items/src/main.rt",
       "rattle/library/std/src/string.rt"
@@ -199,7 +199,7 @@
   {
     "slug": "linear-types",
     "title": "Linear types",
-    "intro": "A conductor gets a pass for seat 12. What happens if we forget to collect it, copy just the seat number, or try to collect the same pass twice?",
+    "intro": "A conductor needs to collect a pass and report the seat number. Is reading the number enough to account for the pass?",
     "files": [
       {
         "path": "src/main.rt",
@@ -215,11 +215,11 @@
           },
           {
             "line": 4,
-            "text": "The pattern takes the wrapper apart, leaving only the seat number. Reading `pass.0` would copy the number and leave a live pass."
+            "text": "The pattern `Pass(seat)` takes the wrapper apart. The name `seat` now holds the byte that was inside."
           },
           {
             "line": 11,
-            "text": "Calling `collect(pass)` again would reuse a moved value. A second `Pass(12)` would be a separate value. To prevent double booking we would also need to track which seats have already been issued."
+            "text": "The conductor can print the returned seat number on any number of receipts. The rule about one use applies to each `Pass`."
           }
         ]
       }
@@ -228,8 +228,8 @@
       "label": "Expected output",
       "text": "Seat 12"
     },
-    "try": "Delete the last two statements in `main`. Will the unused pass disappear when `main` ends? What would adding `#[derive(Drop)]` above the struct change?",
-    "answer": "The compiler rejects this edit because `main` still owns the unused pass when it ends. Deriving `Drop` allows the pass to go out of scope. It still cannot be collected twice.",
+    "try": "A booking clerk creates two separate `Pass(12)` values. The conductor collects each once. Has the conductor followed the rule? Can the passengers both have seat 12?",
+    "answer": "Each pass was consumed exactly once, so the conductor followed the rule. The booking clerk still sold one seat twice. To prevent that, the booking system must track which seats it has issued.",
     "refs": [
       "rattle/tests/programs/linear/src/main.rt",
       "rattle/docs/REFERENCE.md"
@@ -267,8 +267,8 @@
       "label": "Expected output",
       "text": "Mira has seat 12\nSeat 12"
     },
-    "try": "Give `Seat` just `#[derive(Drop)]`. Find the use that now fails because `seat` moved into the receipt.",
-    "answer": "The first use that fails is `let slip = seat;`. The receipt already owns the seat. Deriving `Drop` permits cleanup at the end of a scope but gives no permission to duplicate a value.",
+    "try": "Give `Seat` just `#[derive(Drop)]` and remove `let slip = seat;`. How can you print both lines using the receipt alone?",
+    "answer": "Keep the first print and use `println!(\"Seat {}\", receipt.seat.0);` for the second. Both lines read the byte from the same receipt. There’s no need to duplicate the `Seat` or the passenger’s name.",
     "refs": [
       "rattle/tests/language/derives/proved/src/main.rt",
       "rattle/tests/language/errors/copy_alone.stderr",
@@ -302,7 +302,7 @@
           },
           {
             "line": 11,
-            "text": "The underscore ignores the minute count within `In`. If you add a new variant such as `Delayed`, this arm won’t cover it. The compiler will ask you to handle it too."
+            "text": "The underscore ignores the minute count inside `In`. Here a train due in one minute gets the same message as a train due in five."
           }
         ]
       }
@@ -333,7 +333,7 @@
           },
           {
             "line": 2,
-            "text": "`checked_sub` checks the booking count at runtime. Plain `capacity - booked` needs proof during the build that `booked ≤ capacity`. Rattle finds a counterexample with one booking and no seats."
+            "text": "`checked_sub` checks the booking count at runtime. It returns `Some` with the difference when the bookings fit and `None` if they exceed capacity."
           },
           {
             "line": 7,
@@ -413,7 +413,7 @@
           },
           {
             "line": 5,
-            "text": "The library’s `finds` clause says that for `Ok(i)` the weight at `i` must match and every later weight must be greater. At index 4 the next crate is also 20 kg. Only index 5 fits. An assertion expecting `Ok(4)` still builds. It fails when the program runs."
+            "text": "The library’s `finds` clause says that for `Ok(i)` in this sorted row the weight at `i` must match and every later weight must be greater. At index 4 the next crate is also 20 kg. Only index 5 fits."
           },
           {
             "line": 6,
@@ -426,8 +426,8 @@
       "label": "Expected output",
       "text": "Ok(5)\nErr(6)"
     },
-    "try": "Search for 2 and 32. Which answer equals the length of the slice? Would it be safe to read the element at that index?",
-    "answer": "The results are `Err(0)` and `Err(8)`. The 32 kg crate belongs after the last crate. Index 8 is a valid insertion point, but the eight existing elements have indices 0 through 7.",
+    "try": "Put another 20 kg crate just before the 24 kg crate. What do the searches for 20 and 22 return now? Which crate is at the insertion index for 22?",
+    "answer": "The three matches for 20 occupy indices 4, 5 and 6, so the search returns `Ok(6)`. A 22 kg crate belongs just after them. The search returns `Err(7)`, and index 7 currently holds the 24 kg crate.",
     "refs": [
       "rattle/library/core/src/slice/search.rt",
       "rattle/library/core/src/third_party/bisection/loops.rt",
@@ -488,7 +488,7 @@
           },
           {
             "line": 6,
-            "text": "A rail ticket stores its price. `Ferry` is a unit struct, so a ferry ticket contains no fields."
+            "text": "Compare the declarations of `Rail` and `Ferry`. Where does each ticket get its price?"
           },
           {
             "line": 11,
@@ -500,7 +500,7 @@
           },
           {
             "line": 20,
-            "text": "The bound `T: Fare` guarantees a `price` method. Reading `ticket.0` here would fail because the trait promises no such field. For example, `Ferry` has none."
+            "text": "The bound `T: Fare` lets `quote` call `price` on any ticket that implements the trait."
           }
         ]
       }
@@ -543,7 +543,7 @@
           },
           {
             "line": 27,
-            "text": "`OffPeak` selects the named implementation for this call alone. `T` is still `Route`, and the reduced fare is 6. Which implementation would a third call to `quote(&route)` use?"
+            "text": "Find the two uses of `OffPeak`. The first gives the implementation its name. This one selects it for a single call, so the same route costs 6."
           }
         ]
       }
@@ -565,7 +565,7 @@
     "title": "Closures",
     "intro": "Four passengers need seats on two trains. How can we check each train without passing the group size twice?",
     "preview": "let group = 4u8;\nlet fits = |seats: u8| seats >= group;",
-    "previewNote": "The closure `fits` remembers `group`. You supply just the available seats each time you call it. Predict `fits(5)` and `fits(3)`. The helper below takes the closure as an argument so it can apply the same test to both trains.",
+    "previewNote": "Read `fits(5)` as a question. Can the group fit into five seats? Only one number appears in the call. Where does the other side of the comparison come from?",
     "files": [
       {
         "path": "src/main.rt",
@@ -629,8 +629,8 @@
       "label": "Expected output",
       "text": "4 to 9"
     },
-    "try": "Move the assignment to `*booking` below the move. Which binding now owns the allocation, and which one needs `mut`?",
-    "answer": "Write `let mut confirmed = booking;` and then `*confirmed = 9;`. Ownership has moved to `confirmed`, so `booking` can no longer be used. The original binding can lose its `mut`.",
+    "try": "Move `let original = *booking;` just after `*booking = 9;`. Predict the printed line. How many boxes have we allocated?",
+    "answer": "The line now reads `9 to 9`. This time we copy the byte after the update. There is still just one box, and `confirmed` owns it when we print.",
     "refs": [
       "rattle/library/alloc/src/boxed.rt",
       "rattle/tests/language/proved/src/main.rt"
@@ -663,7 +663,7 @@
           },
           {
             "line": 8,
-            "text": "`get` borrows the stored value. The type of `current` is `Option<&u8>`, while `previous` has type `Option<u8>` and owns its byte."
+            "text": "`previous` owns the old platform number. The map keeps the new one. How could `get` let us read it while the map still owns it?"
           },
           {
             "line": 10,

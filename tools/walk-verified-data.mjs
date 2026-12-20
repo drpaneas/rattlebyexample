@@ -66,7 +66,7 @@ function sort() {
       'An extra 5 replaces 12. The output remains ordered but fails the permutation check.',
       input + belt(74, 'faulty', [5, 5, 17, 30, 31]) + bracket(90, 100, 76)),
     step('Group by tens',
-      'Now call `by_tens` on the original input. The two green crates both have key 1. Stability keeps 17 in front of 12. What happens to 31 and 30?',
+      'Now call `by_tens` on the original input. The colors mark the keys. Compare the order of the crates within each color before and after the sort. What did stability preserve?',
       'The stable sort groups 17 before 12 and 31 before 30, keeping both tied pairs in their input order.',
       input + belt(74, 'by_tens', [5, 17, 12, 31, 30]) +
         bracket(134, 100, 76) + bracket(222, 100, 76)),
@@ -96,10 +96,10 @@ function allocator() {
   }
   return [
     step('Ask for four bytes',
-      'Suppose allocation succeeds at address `p`. Like a pass for one seat, the key lets the caller return one particular block. This key exists only in the proof.',
+      'Suppose allocation succeeds at address `p`. The key represents permission to return this particular block. It exists only in the proof.',
       'The allocator is about to give the caller a four-byte block and its permission.', block(0)),
     step('Match the block',
-      'The caller now holds the four bytes and the key. To give them back together, the caller supplies the same address `p` and size 4.',
+      'Write to offsets 0 and 1. The caller still holds all four bytes and the key. Which size does the proof associate with that key?',
       'The caller holds the key and can return the block at p with size 4.', block(1)),
     step('Return the permission',
       'The deallocation consumes the block. The caller might still have a copy of the pointer, but what would a second call need?',

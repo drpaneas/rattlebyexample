@@ -179,20 +179,21 @@ function padlock(x, y) {
 }
 
 function mutexes() {
-  function log(values, holder, split = false) {
+  function log(values, holder) {
     const workers = [7, 9].map((n, i) => {
       const y = 31 + 44 * i
       return tile(59, y, 72, 'worker ' + n, n === 7 ? 'gold' : 'mint') +
         (n === holder ? padlock(111, y) : '')
     }).join('')
     const entries = values.map((n, i) => {
-      const worker = split ? values[i % 2] : values[i - i % 2]
+      const worker = values[i - i % 2]
       return crate(158 + 37 * i, 54, n, worker === 7 ? '' : 'mint')
     }).join('')
     const pairs = (values.length >= 2 ? bracket(142, 73, 69) : '') +
       (values.length === 4 ? bracket(216, 73, 69) : '')
-    return workers + label(211, 21, 'log') + entries + (split ? '' : pairs) +
-      (values.length === 4 ? label(211, 91, 'intact = ' + !split) : '')
+    const intact = values.join() === '7,0,9,0' || values.join() === '9,0,7,0'
+    return workers + label(211, 21, 'log') + entries + pairs +
+      (values.length === 4 ? label(211, 91, 'intact = ' + intact) : '')
   }
   return [
     step('Pause after the first push',
@@ -207,14 +208,14 @@ function mutexes() {
       'Returning from `append` drops the guard. The second worker can now take the lock and append 9 and its own zero.',
       'The second worker holds the guard. The log reads 7, 0, 9, 0.',
       log([7, 0, 9, 0], 9)),
-    step('Let 9 go first instead',
-      'A second run might put the pairs in the opposite order. Both orders pass the check. What if each worker released its lock between pushes?',
-      'In another run the log reads 9, 0, 7, 0. The pairs are still intact.',
-      log([9, 0, 7, 0])),
-    step('Release the lock too soon',
-      'With a separate lock for each push, both workers could write their first byte before either writes a zero. The length is still 4. Checking the pairs catches the mistake.',
-      'The edited version can produce 7, 9, 0, 0. The pairs are split and intact is false.',
-      log([7, 9, 0, 0], null, true)),
+    step('Read the finished log',
+      'Once both workers finish, `join` returns and we can read all four bytes. The two pairs stayed together on this schedule.',
+      'Both guards have been released. The log reads 7, 0, 9, 0 and the pairs are intact.',
+      log([7, 0, 9, 0])),
+    step('Imagine two separate guards',
+      'Go back to the first push. Suppose worker 7 released the guard here and had to take a fresh one to write its zero. Which worker could get the lock next?',
+      'In the imagined version the log holds just 7. Both workers are waiting for the free lock.',
+      log([7]) + label(211, 91, 'lock free')),
   ]
 }
 
@@ -244,11 +245,11 @@ function lockLevels() {
       'The order from level 3 to level 1 is allowed. The reverse order from level 1 to level 3 is forbidden.',
       orders(true)),
     step('Try one lock at level zero',
-      'The code below uses one lock at level 0. There’s no lower level to take while holding it. Suppose the first worker increments the tally. Can the two counts differ?',
+      'The program uses a level 0 lock for one tally and an atomic counter for the other. The first worker has just incremented the locked tally. When will the atomic count catch up?',
       'One worker holds the level 0 lock. The tally is 1 and the atomic count is still 0.',
       counters(1, 0, true)),
     step('Unlock before the next update',
-      'Yes. The worker releases the guard, then increments the atomic counter. If the other worker has waited so far, both counters now read 1.',
+      'The worker releases the guard, then increments the atomic counter. If the other worker has waited so far, both counters now read 1.',
       'At the end of one turn with no other updates, both counts are 1 and the lock is free.',
       counters(1, 1, false)),
     step('Add up both workers’ turns',
@@ -274,11 +275,11 @@ function asyncBlock() {
   }
   return [
     step('Poll a future that pauses',
-      'Take `Pause` from the ticket example. The first poll returns `Pending`. A block awaiting it must stop here. What happens when we poll again?',
+      'Imagine awaiting `Pause` from the next lesson. Its first poll returns `Pending`, so the block suspends at `.await`. What happens when we poll again?',
       'The first poll of Pause returns Pending. The result of the second poll is hidden.',
       pause(false)),
     step('Poll it again',
-      'The next poll returns `Ready(())`. The empty tuple `()` means the pause is over and there’s no value to collect. The block can continue.',
+      'This time `Pause` returns `Ready(())`. Its output is the empty tuple `()`. The block can run the line after `.await`.',
       'The first poll of Pause returned Pending. The second returns Ready with an empty tuple.',
       pause(true)),
     step('Switch to the block below',
@@ -290,7 +291,7 @@ function asyncBlock() {
       'During poll 1, nothing immediately returns Ready with an empty tuple.',
       route(1, 'poll 1   Ready(())')),
     step('Stay in the same poll',
-      'The block goes straight on to `21 + 21`. It returns `Ready(42)` and `run` gives 42 to `main`. The loop ran just once.',
+      'The block goes straight on to `21 + 21` and returns `Ready(42)`. The runner takes out the 42 for `main`. This path needs only one poll of the block.',
       'Still in poll 1, the addition produces Ready with the value 42.',
       route(2, 'poll 1   Ready(42)')),
   ]
@@ -392,7 +393,7 @@ function simd() {
       '`splat(2)` makes four copies of 2. The last two sums will be 256 and 257. What would those pixels look like if the values wrapped?',
       'One offset of 2 lines up with each of the four original pixels.', strip(pixels, true)),
     step('Wrap around to black',
-      'Each byte wraps on its own. The last two sums become 0 and 1. Trying to brighten those pixels turned them almost black.',
+      'The `+` in `pixels + offset` wraps each lane on its own. The last two sums become 0 and 1. Trying to brighten those pixels turned them almost black.',
       'Wrapping gives 2, 12, 0 and 1. All four pixels are now very dark.',
       strip(pixels.map((n) => (n + 2) % 256), false)),
     step('Stop at white',

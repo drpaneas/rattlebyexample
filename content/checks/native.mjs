@@ -24,8 +24,8 @@ export const native = {
     working: 'Ok(number) => println!("value {number}"),\nErr(error) => println!("{text}: {error}"),',
     broken: 'Ok(number) => println!("value {number}"),',
     claim: 'Parsing a byte can return either a number or an error. The two arms cover both outcomes.',
-    question: 'If we only want to print valid numbers, can we delete the error arm?',
-    reason: 'The match still needs a rule for `Err`. To deliberately skip invalid inputs, keep an empty arm such as `Err(_) => {}`.',
+    question: 'We only want to print valid numbers. Can we remove the error arm? Think about which of `256` and `4x` would still need it even with a wider type.',
+    reason: 'A `match` on a `Result` must cover `Err`. A wider type could store 256, but the letter in `4x` still prevents a decimal conversion. Handle the error or use `Err(_) => {}` to skip that input.',
   },
   'search-index': {
     slug: 'binary-search',
@@ -33,9 +33,10 @@ export const native = {
     broken: 'if let Err(index) = weights.binary_search(&32) {\n    println!("{}", weights[index]);\n}',
     prepare: ['    println!("{:?}", weights.binary_search(&22));',
       '    if let Ok(index) = weights.binary_search(&32) {\n        println!("{}", weights[index]);\n    }'],
-    claim: 'Change the second lookup to a search for 32. Only `Ok` guarantees an index we can read.',
-    question: 'What if we read the position where 32 would be inserted?',
-    reason: 'The eight crates have indices 0 through 7. A new crate weighing 32 belongs at position 8. That is a valid insertion point, but there is no crate to read there.',
+    claim: 'This second lookup asks for 32. It misses, so the `Ok` branch prints nothing. Only a hit guarantees a readable index.',
+    question: 'Suppose we want the next heavier crate after a miss. An insertion point works for 22. Could we also read the position for 32?',
+    reason: 'For `Err` the library promises `index ≤ length`. Reading from the slice needs `index < length`. Check the bound before reading.',
+    trace: 'For 22, index 6 holds 24. For 32, the insertion point is 8, just after the last of the eight crates.',
   },
   'hash-maps': {
     working: 'let current = board.get("York");',
@@ -70,7 +71,7 @@ export const native = {
     broken: 'impl Fare for Route {\n    fn price(&self) -> u8 { self.reduced }\n}',
     claim: 'The name `OffPeak` lets the caller select the reduced price for a single quote.',
     question: 'If both implementations are unnamed, which price should an ordinary call use?',
-    reason: 'The second implementation needs its own name. Otherwise it competes with the existing default for the same trait and type.',
+    reason: 'Two unnamed implementations now compete for the same trait and type. The later call to `quote::<OffPeak>` also loses the name it needs. Giving the reduced fare its own name resolves both issues.',
   },
   closures: {
     working: 'let fits = |seats: u8| seats >= group;',
@@ -84,8 +85,8 @@ export const native = {
     working: '#![dialect(Rust)]\n\nfn low_byte(value: u16) -> u8 {\n    value as u8\n}\n\nfn main() {\n    println!("{}", low_byte(258));\n}',
     broken: 'fn low_byte(value: u16) -> u8 {\n    value as u8\n}\n\n#[unconfined]\nfn main() {\n    println!("{}", low_byte(258));\n}',
     claim: 'In Rattle’s Rust dialect, casting to `u8` keeps the low eight bits. For 258, that gives 2.',
-    question: 'Switch to plain Rattle and keep the cast. Does every possible input fit in a byte?',
-    reason: 'The compiler finds 256, the first value that exceeds the byte range. To keep the low byte, use `(value % 256) as u8`. The remainder always fits.',
+    question: 'Move the cast to plain Rattle. The added `#[unconfined]` lets `main` print. What must `low_byte` prove about the cast itself?',
+    reason: 'The cast needs a value below 256. The checker found 256, the first number that does not fit. Taking the remainder first with `(value % 256) as u8` keeps just the low byte.',
   },
   'rust-bug': {
     working: 'let sum = low.wrapping_add(high);\nprintln!("{}", sum / 2);',
@@ -97,8 +98,8 @@ export const native = {
   'missed-by-tests': {
     working: '#![dialect(Rust)]\n\npub fn midpoint(low: u32, high: u32) -> u32 {\n    (low + high) / 2\n}',
     broken: 'pub fn midpoint(low: u32, high: u32) -> u32 {\n    (low + high) / 2\n}',
-    claim: 'This module permits a panic on overflow. The two small tests pass.',
-    question: 'Keep both tests and remove the dialect attribute. Must the addition now fit for just those tests or for every call?',
+    claim: 'Both small tests passed. The ten-record window in the recorded run above made the addition panic. This version permits that panic.',
+    question: 'Keep the tests and remove the dialect attribute. Must the addition now fit for just those calls or for every input the function allows?',
     reason: 'The compiler checks every allowed call before the tests run. No precondition orders the endpoints, so it can choose 4,294,967,295 and 1. Their sum needs 33 bits.',
   },
 }

@@ -140,8 +140,8 @@
       "label": "Expected output",
       "text": "2h 15m"
     },
-    "try": "Predict the display for 59, 60 and 61 minutes. Then set `MINUTES_PER_HOUR` to zero. Which two operations would the compiler flag?",
-    "answer": "The three inputs give `0h 59m`, `1h 0m` and `1h 1m`. Both `/` and `%` need a nonzero divisor. Setting the constant to zero makes that impossible to prove.",
+    "try": "Keep `MINUTES_PER_HOUR` at 60. Predict the display for 59, 60 and 61 minutes. How can you check each answer against the original input?",
+    "answer": "The displays are `0h 59m`, `1h 0m` and `1h 1m`. Multiply the hours by 60 and add the leftover minutes. For the last input, `1 × 60 + 1 = 61`.",
     "refs": [
       "rattle/docs/REFERENCE.md",
       "rattle/library/core/src/num/unsigned/dividing.rt"
@@ -228,7 +228,7 @@
   {
     "slug": "formatting",
     "title": "String formatting",
-    "intro": "A price tag says `$3.5`. Would you pay 305 cents or 350? Give the cents two places so customers can tell the difference.",
+    "intro": "A shop stores prices in cents. How do you turn 305 cents into a price tag that shows dollars and exactly two digits for cents?",
     "files": [
       {
         "path": "src/main.rt",
@@ -240,7 +240,7 @@
           },
           {
             "line": 7,
-            "text": "`format!` creates an owned `String`. In `{change:02}`, the width is two and the padding character is zero."
+            "text": "`format!` builds the text and stores it in `tag`. In `{change:02}`, the 2 sets the minimum width and the 0 fills any space on the left."
           },
           {
             "line": 8,
@@ -253,8 +253,8 @@
       "label": "Expected output",
       "text": "Price: $3.05"
     },
-    "try": "Try 9 cents and then 100 cents. Remove `:02` and compare the two prices.",
-    "answer": "With padding you get `$0.09` and `$1.00`. Without it you get `$0.9` and `$1.0`. The first unpadded price reads as ninety cents even though the remainder is nine.",
+    "try": "Try 9 cents and then 100 cents. Predict the two tags. Which part of the program supplies the zeros after the decimal point?",
+    "answer": "The tags read `$0.09` and `$1.00`. The remainders are 9 and 0. The format `{change:02}` adds a leading zero to each, giving `09` and `00`.",
     "refs": [
       "rattle/tests/first_programs/bank/src/main.rt",
       "rattle/docs/MACROS.md"
@@ -279,7 +279,7 @@
           },
           {
             "line": 9,
-            "text": "The semicolon ends the whole binding. A semicolon inside either branch would discard its string."
+            "text": "The semicolon after the closing brace ends the whole `let message = …` statement."
           }
         ]
       }
@@ -362,8 +362,8 @@
       "label": "Expected output",
       "text": "3\n2\n1\nLift off!"
     },
-    "try": "Change the step to `remaining -= 2`. Start at 3 and trace the loop on paper. What does the compiler need to know before each subtraction?",
-    "answer": "After the first step, 1 still passes the test `remaining > 0`. Subtracting 2 would give −1, outside the range of a `u8`. The build fails. Use `while remaining >= 2` to prove the subtraction safe. That version stops with 1 left.",
+    "try": "You want to count down in steps of two. What loop condition would make `remaining -= 2` safe? With that condition, which numbers would print from 3 and from 4?",
+    "answer": "Use `while remaining >= 2`. From 3 the loop prints only 3 and stops with 1 left. From 4 it prints 4 and 2, then stops at zero. In both runs the next line is `Lift off!`.",
     "refs": [
       "rattle/docs/REFERENCE.md",
       "rattle/tests/programs/counter/src/main.rt"
@@ -401,8 +401,8 @@
       "label": "Expected output",
       "text": "1\n3\n5"
     },
-    "try": "Change the cutoff to 6. Predict the last seat printed. Now put the even check first. Will the loop ever reach `break`?",
-    "answer": "With `break` first, the loop stops at 6 after printing `1`, `3`, `5`. With the even check first, `continue` skips the cutoff test at 6, so `7` and `9` also print.",
+    "try": "Now print the seats on the other side of the aisle. Keep the barrier at 7. Which test should you change, and which numbers should print?",
+    "answer": "Skip the odd seats with `if n % 2 == 1 { continue; }`. The loop prints 2, 4 and 6. The same `break` at 7 keeps seat 8 off the list.",
     "refs": [
       "rattle/docs/REFERENCE.md",
       "rattle/tests/first_programs/prime_explorer/src/main.rt"
@@ -446,8 +446,8 @@
       "label": "Expected output",
       "text": "Limit: 8"
     },
-    "try": "Reverse `<` to `>` and keep the contract. Would a test with four guests and four chairs catch the mistake? Find an input that would.",
-    "answer": "At `(4, 4)` both branches give 4. With `(5, 4)` the edited function would return 5, one more person than we can seat. Rattle checks the promise for every pair of bytes. One counterexample is enough to stop the build.",
+    "try": "Suppose someone reverses `<` to `>`. Find the smallest pair of counts that would expose the mistake. Can you do it with just one guest?",
+    "answer": "Try one guest and no chairs. The original function returns 0. Since `1 > 0`, the edited function would return 1, promising a seat we don’t have. The contract requires `min 1 0`, so this one example rules out the edit.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/compiler/proving/statements/README.md",
@@ -530,8 +530,8 @@
       "label": "Expected output",
       "text": "2"
     },
-    "try": "Remove the dialect attribute. Add `#[unconfined]` to `main` and replace the cast with `(value % 256) as u8`. What bound makes the new cast safe?",
-    "answer": "For every `u16`, the remainder after division by 256 is between 0 and 255. That bound proves the cast fits. For 258 the remainder is 2.",
+    "try": "Remove the dialect attribute. Add `#[unconfined]` to `main` and use `(value % 256) as u8` in `low_byte`. Which change lets us print? Which supplies the bound for `cast-result`?",
+    "answer": "`#[unconfined]` lets `main` print. The goal `cast-result` asks whether the number being converted is below 256. For every `u16`, the remainder is between 0 and 255, so the cast is safe. For 258 we still get 2.",
     "refs": [
       "rattle/tests/dialect/README.md",
       "rattle/tests/first_programs/bank/src/main.rt",
@@ -715,11 +715,11 @@
           },
           {
             "line": 7,
-            "text": "`char_indices()` pairs each `char` with its starting byte offset. The `é` occupies bytes 3 and 4, so the next character starts at 5."
+            "text": "`char_indices()` pairs each `char` with its starting byte offset. Look at the gap between the last two offsets."
           },
           {
             "line": 8,
-            "text": "A string slice must start and end on character boundaries. The range `3..5` covers all of `é`. Ending at 4 would cut through it."
+            "text": "A string slice must start and end on character boundaries. Which offsets in the output mark the start and end of `é`?"
           }
         ]
       }

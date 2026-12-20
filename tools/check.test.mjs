@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process'
 import { escape, highlight, prose } from './highlight.mjs'
 import { caseStudy, examples, lessons, neighbor, projectFiles, revision, upstream } from './catalog.mjs'
 import { cases } from '../content/checks/cases.mjs'
-import { comparisons, exercises, manifest } from './edits.mjs'
+import { comparisons, exercises, manifest, verifyEdit } from './edits.mjs'
 import { readResult } from './diagnostics.mjs'
 import { fingerprint, model, project } from './models.mjs'
 
@@ -84,8 +84,8 @@ test('both starting points and the verified systems finale are accessible offlin
   for (const l of systems) assert(cases[l.slug], l.slug)
 })
 
-test('all 78 lessons pair the two recorded snippets with a compiler error', () => {
-  const names = ['Working code', 'Broken code', 'Rattle error']
+test('all 78 lessons pair one change with its recorded outcome', () => {
+  const names = ['Original code', 'One change', 'What Rattle says']
   const keys = new Set()
   for (const { slug } of lessons) {
     const { key, claim, question, reason } = comparisons[slug]
@@ -93,7 +93,7 @@ test('all 78 lessons pair the two recorded snippets with a compiler error', () =
     const edit = manifest[key]
     assert.equal(edit.slug, slug)
     assert(!exercises[key], key)
-    assert.equal(readResult(key).kind, 'Compiler output', key)
+    const { kind } = readResult(key)
     const html = page(slug)
     assert.equal(html.split('id="edit-' + key + '"').length, 2, key)
     const sections = [...html.matchAll(/<section class="comparison" id="compare".*?<\/section>/gs)]
@@ -109,12 +109,20 @@ test('all 78 lessons pair the two recorded snippets with a compiler error', () =
       assert(panels[i].includes('<p>' + prose(note) + '</p>'), key)
     }
     assert.notEqual(edit.before, edit.after, slug)
-    for (const [i, text] of [edit.before, edit.after].entries()) {
-      const code = text.split('\n').map(highlight).join('\n')
-      assert(text.trim() && panels[i].includes('<pre class="change"><code>' + code + '</code></pre>'), key)
-      assert(!panels[i].includes('class="diagnostic"'), key)
+    const snippets = panels.slice(0, 2).map(panel => {
+      assert(!panel.includes('class="diagnostic"'), key)
+      return panel.match(/<pre class="change"><code>(.*?)<\/code><\/pre>/s)[1].replace(/<\/?span[^>]*>/g, '')
+    })
+    assert(snippets[0].includes(escape(edit.before)), key)
+    assert.equal(snippets[1], snippets[0].replace(escape(edit.before), () => escape(edit.after)), key)
+    assert(panels[2].includes('aria-label="' + kind + '"'), slug)
+    assert.equal(panels[2].includes('Build failed'), kind === 'Compiler output', key)
+    const trace = comparisons[slug].trace
+    assert.equal(panels[2].includes('class="trace"'), !!trace, key)
+    if (trace) {
+      assert(!prose(trace).includes('`'), key)
+      assert(panels[2].includes('<strong>Trace by hand</strong> ' + prose(trace)), slug)
     }
-    assert(panels[2].includes('aria-label="Compiler output"><code>error: '), slug)
     assert(section.includes('href="diagnostics/' + key + '.txt"'), key)
     assert(section.includes('href="setup.html#diagnostics"'), key)
     assert.equal(section.includes('class="model-log"'), !!cases[key], slug)
@@ -175,17 +183,33 @@ test('every edit has a successful control and quotes its own Rattle run', () => 
     const html = page(edit.slug)
     assert(html.includes('href="' + file + '"'), key)
     const panel = html.split('id="' + (exercises[key] ? 'edit-' + key : 'panel-2') + '"')[1]
-    const { output, kind, patch } = readResult(key)
-    if (exercises[key]) assert(panel.includes('<code>' + escape(patch) + '</code>'), key)
-    const shown = panel.match(/<pre class="diagnostic" aria-label="([^"]+)"><code>(.*?)<\/code>/s)
+    const { output, kind, patch, original } = readResult(key)
+    if (exercises[key]) {
+      assert(panel.includes('<code>' + escape(patch) + '</code>'), key)
+      const title = panel.match(/<summary>(.*?)<\/summary>/s)[1]
+      assert.doesNotMatch(title, /Build failed|Test failure|Rattle error|Runtime panic/i, key)
+      assert(html.indexOf('id="edit-' + key + '"') > html.indexOf('id="panel-2"'), key)
+    }
+    if (edit.run) {
+      assert(original, key)
+      assert(panel.includes('aria-label="Original output"><code>' + escape(original) + '</code>'), key)
+      assert(panel.includes('aria-label="' + kind + '"><code>'), key)
+    }
+    const shown = panel.match(/<pre class="diagnostic" aria-label="(?!Original output)([^"]+)"><code>(.*?)<\/code>/s)
     assert.equal(shown[1], kind)
     const raw = escape(output.replace(/\n\s+-- /g, ' ').replaceAll(/probe-[\w-]+\//g, ''))
     for (const line of shown[2].replace(/<\/?mark>/g, '').split('\n')) {
       const fragment = line.replace(/^--&gt; /, '').replace(/ …$/, '')
       assert(fragment && raw.includes(fragment), key + ' quotes ' + fragment)
     }
-    if (key === 'binary-search') {
-      assert.deepEqual(statuses, [0, 0, 0, 0, 0, -4])
+    if (kind === 'Program output') {
+      assert(edit.run && !edit.panic, key)
+      assert(statuses.every(n => n === 0), key)
+      assert.equal(shown[2], escape(output), key)
+      assert.match(panel, /Build passed · Program finished/)
+    } else if (key === 'binary-search' || key === 'midpoint-panic') {
+      assert.equal(kind, 'Runtime output')
+      assert.deepEqual(statuses, key === 'binary-search' ? [0, 0, 0, 0, 0, -4] : [0, 0, 0, -4])
       assert.match(output, /uncaught target signal 4/)
       assert.match(panel, /Runtime panic/)
     } else if (key === 'wrong-expectation') {
@@ -202,6 +226,41 @@ test('every edit has a successful control and quotes its own Rattle run', () => 
   assert.match(page('verified-inx'), /known\.args\.cpu\.old\.x` = `127`/)
   assert.match(page('first-failure'), /known\.args\.low` = `2147483648`/)
   assert.match(page('verified-sort'), /has no field `sort_by_key`/)
+})
+
+test('a successful build can change the answer or fail at runtime', () => {
+  for (const [slug, before, after] of [
+    ['constants', '2h 15m', '2h 17m'],
+    ['formatting', 'Price: $3.05', 'Price: $3.5'],
+    ['break-and-continue', '1\n3\n5', '1\n3\n5\n7\n9'],
+  ]) {
+    const { kind, original, output } = readResult(comparisons[slug].key)
+    assert.equal(kind, 'Program output', slug)
+    assert.equal(original, before)
+    assert.equal(output, after)
+  }
+  const lock = readResult(comparisons.mutexes.key)
+  assert.equal(lock.original, 'Pairs intact? true')
+  assert.match(lock.output, /^Pairs intact\? (true|false)/)
+  assert.equal(readResult(comparisons['rust-bug'].key).kind, 'Runtime output')
+  assert.equal(readResult(comparisons['rust-bug'].key).original, '15\n1352516352')
+  assert(page('missed-by-tests').indexOf('id="rattle-run"') < page('missed-by-tests').indexOf('id="compare"'))
+})
+
+test('the two snippets retain the shared promise, body or control for the prediction', () => {
+  for (const [slug, shared] of [
+    ['named-clauses', 'ensures balanced { result.1 ≤ result.0 + 1 }'],
+    ['weak-contract', '{\n    low\n}'],
+    ['linear-types', 'fn collect(pass: Pass) -> u8 {'],
+    ['termination-measures', 'loop-index-measure = λ now.'],
+    ['simd', 'let wrapped = pixels + offset;'],
+  ]) {
+    const comparison = page(slug).split('id="compare"')[1].split('id="panel-2"')[0]
+    const snippets = [...comparison.matchAll(/<pre class="change"><code>(.*?)<\/code>/gs)]
+    assert.equal(snippets.length, 2, slug)
+    for (const [, snippet] of snippets)
+      assert(snippet.replace(/<\/?span[^>]*>/g, '').includes(escape(shared)), slug)
+  }
 })
 
 test('the optional case study follows the midpoint from overflow to a shrinking search window', () => {
@@ -382,8 +441,22 @@ test('archive contains complete crates, proof files and expected output', () => 
     assert.equal(read(join(dir, 'compare-rattle.py')), read('tools/compare-rattle.py'))
     assert.equal(read(join(dir, 'check-edits.py')), read('tools/check-edits.py'))
     assert.deepEqual(JSON.parse(read(join(dir, 'edits.json'))), manifest)
-    for (const key of Object.keys(manifest))
-      assert.equal(read(join(dir, 'diagnostics', key + '.txt')), read('site/diagnostics/' + key + '.txt'))
+    for (const [key, edit] of Object.entries(manifest)) {
+      const log = read(join(dir, 'diagnostics', key + '.txt'))
+      assert.equal(log, read('site/diagnostics/' + key + '.txt'))
+      const [external, target] = edit.target.split('//')
+      if (external && withRepo.skip) continue
+      const root = external ? join(repo, 'rattle') : dir
+      const source = read(join(root, target.split(':')[0], edit.file))
+      const hashes = Object.fromEntries([...log.matchAll(/^(Original|Control|Edited) file SHA-256 (\w+)$/gm)]
+        .map(([, kind, hash]) => [kind, hash]))
+      verifyEdit(edit, {
+        source: hashes.Original,
+        control: hashes.Control ?? hashes.Original,
+        edited: hashes.Edited,
+        patch: log.match(/^--- [\s\S]+?(?=\nEdited file SHA-256)/m)[0],
+      }, source)
+    }
     for (const file of readdirSync('content/rattle')) {
       assert.equal(read(join(dir, 'rattle-results', file)), read('content/rattle/' + file))
       assert.equal(read('site/rattle-results/' + file), read('content/rattle/' + file))

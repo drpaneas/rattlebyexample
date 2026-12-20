@@ -64,7 +64,7 @@ function row(l) {
     l.slug === 'named-clauses' ? 'named clauses balanced split fair' : '',
     illustrated(l.slug) ? 'illustrated walkthrough' : '',
     diagnosticKeywords(l.slug),
-    'working code broken code',
+    'original code one change what rattle says',
     cases[l.slug] ? 'proof failure AnTT counterexample' : '',
   ]
     .join(' ')
@@ -166,6 +166,7 @@ function furtherReading(slug) {
       </div>
       <details><summary>Check the swap</summary><p>Yes. The total is seven and 3 ≤ 4 + 1. In fact, even seven and zero pass. We still need the rule that puts the smaller share first.</p></details>
       <p>New to this syntax? Start with <a href="hello-world.html">Hello World</a> and revisit the coins after <a href="tuples.html">tuples</a>. Or follow <a href="setup.html#trust">how far a proof goes</a>.</p>`,
+    strings: `<p>Return to the price tag. Can we store the result of <code>format!</code> in a <code>&amp;str</code>? <a href="formatting.html#edit-formatting">Check the compiler’s answer</a>.</p>`,
     'rust-dialect': `<h2>From one byte to a search index</h2>
       <p>We lost the bit worth 256 when we kept eight bits of 258. Imagine losing the bit worth 2³² while adding two record numbers. How far off would our search land? The <a href="rust-bug.html">next example</a> follows that bit.</p>`,
     'rust-bug': `<h2>Where the bug came from</h2>
@@ -198,10 +199,12 @@ function furtherReading(slug) {
 // A specific question for the next encounter with the same idea.
 function relatedLesson(slug) {
   const links = {
+    'named-clauses': ['weak-contract', 'Can a search return the wrong record and still keep its promise? Try the optional case study.'],
     'requires-and-ensures': ['option', 'If an outside caller can overbook a train, who should check the numbers?'],
     'total-functions': ['recursive-proofs', 'How do we show that a recursive call eventually returns?'],
     testing: ['open-goals', 'How can we tell a false promise from a missing proof?'],
     specifications: ['branch-proof', 'How do you prove a promise when the function takes two different paths?'],
+    formatting: ['strings', 'Who owns the price tag that format! creates?'],
     tuples: ['named-clauses', 'Which promise catches a swap of two numbers with the same type?'],
     arithmetic: ['overflow', 'What if the answer has to stay in a byte?'],
     overflow: ['simd', 'What does a bright pixel look like after it wraps?'],
@@ -222,6 +225,7 @@ function relatedLesson(slug) {
     'verified-allocator': ['linear-types', 'How is permission to free a block like a single-use ticket?'],
     'verified-sort': ['named-clauses', 'Which two promises kept all the coins but still allowed an unfair split?'],
     'verified-compiler': ['rust-dialect', 'Try the optional binary search case study. What happens when a number needs one more bit?'],
+    'weak-contract': ['named-clauses', 'Which extra promise made the split fair for every pile of coins?'],
     'first-contract': ['first-failure', 'Keep this contract. What happens when we put the original formula back?'],
   }
   if (!links[slug]) return ''
@@ -273,11 +277,12 @@ export function lesson(l, i) {
         <h2>Try it</h2>
         <p>${prose(l.try)}</p>
         <details><summary>Check your answer</summary><p>${prose(l.answer)}</p></details>
-        ${exerciseResults(l.slug)}
       </section>
     </div>
+    ${l.slug === 'missed-by-tests' ? recorded : ''}
     ${comparison(l)}
-    ${recorded}
+    ${exerciseResults(l.slug)}
+    ${l.slug === 'missed-by-tests' ? '' : recorded}
     ${furtherReading(l.slug)}
     ${relatedLesson(l.slug)}
     <section class="run"><h2>${action}</h2>
@@ -305,7 +310,7 @@ export function setup() {
     <p class="lead">You can read every example offline. To build and verify the full Rattle crates, you’ll need an x86-64 Linux machine with AVX2.</p>
     <h2>Reading the examples</h2>
     <p>Start with <a href="named-clauses.html">seven coins</a>. Which two promises allow an unfair split? Try adding one more. If you prefer to learn the syntax first, begin with <a href="hello-world.html">Hello World</a>.</p>
-    <p>Try a prediction without installing anything. In <a href="requires-and-ensures.html#compare">Requires and ensures</a>, select <strong>Broken code</strong> to see <code>next(255)</code>. Predict what the compiler will say, then choose <strong>Rattle error</strong>. In <a href="testing.html">Tests and contracts</a>, compare a call that breaks a promise with a test that expects the wrong answer.</p>
+    <p>Try a prediction without installing anything. In <a href="requires-and-ensures.html#compare">Requires and ensures</a>, select <strong>One change</strong> to see <code>next(255)</code>. Predict what the compiler will say, then choose <strong>What Rattle says</strong>. In <a href="testing.html">Tests and contracts</a>, compare a call that breaks a promise with a test that expects the wrong answer.</p>
     <p>Press <kbd>/</kbd> to search. Select a line number in the notes to highlight its code. Use the left and right arrow keys to move between examples.</p>
     <p>Each lesson opens with an illustrated walkthrough. Try <a href="binary-search.html">Binary search</a>. Predict which crate comes next, then select <strong>Next step</strong> to find out. While a walkthrough button has focus, the arrow keys move between steps.</p>
     <p>The lessons use plain Rattle unless they explicitly select a dialect. Arithmetic, casts and indexing can generate proof obligations. The <code>#![dialect(Rust)]</code> mode has different rules. For example, an out-of-bounds index in that dialect can panic at runtime.</p>
@@ -340,8 +345,10 @@ export function setup() {
     <p>A tactic can find a proof automatically, or a programmer can supply it. AnTT checks that proof. If an AI writes a new implementation, review the promises too. Removing the clause that preserves every item can make <a href="verified-sort.html">a broken sort</a> look correct.</p>
     <p>Follow <a href="source-to-silicon.html">From source to silicon</a> before trying the <a href="verified-compiler.html">expression compiler</a>. Rattle trusts its translation into MIR, the compiler’s intermediate representation. AnTT checks proofs about MIR. For programs without foreign code, the ${local('rattle/compiler/backend/refinement/README.md', 'backend theorem')} relates execution on a model of Linux and x86-64 to that verified MIR. Agreement with hardware is tested. Resource exhaustion, signals and the environment can still affect a run.</p>
     <h2 id="diagnostics">Read a Rattle diagnostic</h2>
-    <p>Every lesson has three tabs. Use the buttons or arrow keys to move from <strong>Working code</strong> to <strong>Broken code</strong>. Predict what will fail, then open <strong>Rattle error</strong>. In <a href="first-failure.html#compare">Break the proof</a>, the compiler names the failing addition and gives two inputs. In other lessons it may point to a proof in <code>proofs/</code> or report an open goal without giving any inputs.</p>
-    <p>We checked each working version first and made each edit in a temporary copy. The code tabs show just the relevant lines. The error tab quotes the diagnostic with shorter paths and joined lines. <strong>View edit and log</strong> opens the patch, commands, statuses and compiler output. <a href="testing.html#edit-wrong-expectation">A failed test</a> and <a href="binary-search.html#edit-binary-search">a runtime panic</a> happen after compilation. The log identifies the step that failed.</p>
+    <p>Read <strong>Original code</strong> and select <strong>One change</strong>. Predict what will happen before opening <strong>What Rattle says</strong>. You can use the arrow keys to switch tabs. In <a href="formatting.html#compare">String formatting</a> both versions build. Which one would you trust to print a price?</p>
+    <p>We built each original first and checked each edit in a temporary copy. Some comparisons set up both versions with the same extra line or promise. <strong>View edit and log</strong> opens the exact patch, commands, statuses and results. The tabs quote short excerpts with shortened paths and joined lines.</p>
+    <p>In <a href="first-failure.html#compare">Break the proof</a> the compiler gives inputs that overflow. A proof can also fail because it still refers to old code or a tactic ran out of search steps. <strong>Trace by hand</strong> separates the reasoning about a concrete input from the compiler’s own report.</p>
+    <p>Successful builds can still lead to <a href="testing.html#edit-wrong-expectation">a failed test</a>, <a href="binary-search.html#edit-binary-search">a runtime panic</a> or an unexpected answer. A recorded run shows one execution. The <a href="mutexes.html#compare">mutex example</a> shows why another run might differ.</p>
     <p>To find another example of a diagnostic, <a href="index.html#search">search the index</a> for a goal name such as <code>overflow_add-result</code> or words from a message such as <code>assigned twice</code>.</p>
     <p>After <a href="#build">building Rattle</a>, run these commands from the extracted <code>examples/</code> directory. Keep the pinned checkout at <code>../rattle</code>. The first command lists the edits and the second checks just the overflowing midpoint.</p>
     ${command('python3 check-edits.py --list\npython3 check-edits.py first-failure')}

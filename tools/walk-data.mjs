@@ -43,11 +43,11 @@ function ownership() {
   return [
     step('Start with one ticket', 'The name `draft` owns the string `"B12"`. How many tickets will there be once the machine takes it?',
       'One unstamped ticket belongs to draft.', stamp(0, false)),
-    step('Hand it over', 'Still one. Calling `stamp(draft)` moves the string into the parameter `ticket`. We can’t use `draft` again.',
+    step('Hand it over', 'Still one. Calling `stamp(draft)` moves the string into the parameter `ticket`. Follow the arrow to its new owner.',
       'The B12 ticket has moved from draft to ticket.', stamp(1, false)),
     step('Add the stamp', 'Inside the machine, `mut ticket` lets us append `" paid"`. The space at the front keeps the stamp separate from the seat number.',
       'The machine now owns B12 paid.', stamp(1, true)),
-    step('Take it back', 'The last line of `stamp` hands the string back to `main`. Which name can we print now? Only `issued` owns the ticket.',
+    step('Take it back', 'The last line of `stamp` hands the string back to `main`. We call it `issued` and print the stamped ticket.',
       'The one stamped ticket now belongs to issued.', stamp(2, true)),
   ]
 }
@@ -134,17 +134,17 @@ function methods() {
 function linear() {
   const pass = ticket(86, 54, 'Pass(12)') + label(86, 85, 'one pass')
   return [
-    step('Issue a pass', 'A passenger has one pass for seat 12. Would reading the number off the pass be enough to collect it?',
+    step('Issue a pass', 'The passenger gets a pass for seat 12. The number is a byte. The pass wraps that byte in a value the conductor can collect.',
       'One intact pass for seat 12.', pass + snake(229, 36, 2)),
-    step('Try reading the number', 'Reading `pass.0` copies 12. The pass is still intact. If we returned now, the compiler would flag the unused pass.',
-      'Reading the number leaves a whole pass and a separate byte containing 12.', pass + arrow(137, 54, 206) +
-        crate(230, 54, 12, 'mint') + label(230, 85, 'one byte')),
-    step('Unpack it instead', 'In the program, `collect` takes the pass and `let Pass(seat) = pass` takes it apart. Only the seat number comes back. There’s no pass to collect twice.',
+    step('Hand it to the conductor', 'Calling `collect(pass)` transfers the whole pass to the conductor. The function promises to return a byte. What should happen to the wrapper?',
+      'The pass moves from main into collect.', label(86, 54, 'main', 'large') + arrow(137, 54, 178) +
+        ticket(230, 54, 'Pass(12)') + label(230, 85, 'collect')),
+    step('Unpack the pass', 'The pattern `let Pass(seat) = pass` takes the pass apart. This uses up the pass and gives the byte a name, `seat`.',
       'The wrapper has been consumed. The seat number 12 remains.', snake(86, 36, 2) + label(86, 85, 'no pass left') +
         arrow(137, 54, 206) + crate(230, 54, 12, 'mint') + label(230, 85, 'seat')),
-    step('What if we issue two?', 'Imagine creating `Pass(12)` twice. We could collect each pass once and still have two people claiming the same seat. Which rule would the booking system need to add?',
-      'Two different passes carry the same seat number, 12.',
-      ticket(86, 54, 'Pass(12)') + ticket(234, 54, 'Pass(12)') + label(86, 85, 'first pass') + label(234, 85, 'second pass')),
+    step('Return the number', 'The conductor sends 12 back to `main`. That byte is all the printer needs.',
+      'Main receives the seat number 12 from collect.', crate(86, 54, 12, 'mint') + label(86, 85, 'main') +
+        arrow(182, 54, 110) + label(230, 54, 'collect', 'large')),
   ]
 }
 
@@ -322,8 +322,8 @@ function traits() {
   const quote = (price) => arrow(127, 54, 158) + tile(195, 54, 64, 'price()', 'lilac') + arrow(233, 54, 253) +
     crate(274, 54, price, 'mint')
   return [
-    step('Ask for a price', 'A rail ticket stores a number. A ferry ticket has no fields at all. How can `quote` ask both of them the same question?',
-      'A rail ticket for 9 and a ferry ticket with no number both offer a price method.',
+    step('Ask for a price', 'A passenger brings a rail ticket and a ferry ticket to the desk. How can `quote` ask both of them the same question?',
+      'A rail ticket for 9 and a ferry ticket both offer a price method.',
       rail + ferry(248, 72) + label(248, 21, 'Ferry', 'large') + tile(160, 54, 68, 'price()', 'lilac')),
     step('Read the rail ticket', 'The `Fare` trait promises a `price` method. For `Rail(9)`, the method reads the ticket’s first field and gives us 9.',
       'Rail’s price method reads the stored 9.', rail + quote(9)),
@@ -365,7 +365,7 @@ function closures() {
         label(86, 68, '4 passengers') + label(226, 60, 'seats >= group'))
   }
   return [
-    step('Remember the group', 'The closure `fits` borrows `group` from `main`. That gives us one side of the comparison. Each call will supply the seat count.',
+    step('Remember the group', 'We know the group size before we look up either train. The closure captures that number by borrowing `group`. Each call supplies a seat count.',
       'The closure remembers a group of four passengers and waits for a seat count.', leg(0)),
     step('Five seats on the first leg', 'The first call is `fits(5)`. All four passengers fit. Is that enough to book the trip?',
       'Five seats for four passengers. The first call returns true.', leg(5)),

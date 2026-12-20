@@ -69,8 +69,8 @@
       "label": "Walkthrough",
       "text": "Operation    Stack    Capacity   Result\nstart        [4]         1\npush(9)      [4, 9]      3\npop()        [4]         3       Some(9)"
     },
-    "try": "In `pop`, replace `self.len == 0` with `self.len <= 1`. Which clause fails on a stack containing just 4? Would a test that only pops from two elements catch it?",
-    "answer": "The changed guard returns `None` for `[4]`. The `if_empty` clause would require `[4] ≡ []`. Popping once from two elements still takes the original path, so that test misses the bug.",
+    "try": "Continue from the last row of the walkthrough. Call `pop()` twice more. What does each call return, and how many slots does the buffer have at the end?",
+    "answer": "The first call returns `Some(4)` and leaves an empty list. The second returns `None`. The buffer still has three slots. Only the length changes when we pop an item. A test that stops after popping 9 never checks either of these cases.",
     "refs": [
       "rattle/tests/programs/vec/vec/src/lib.rt",
       "rattle/tests/programs/vec/vec/specs/Lib.antt",
@@ -110,7 +110,7 @@
           },
           {
             "line": 9,
-            "text": "Now sort by tens. Integer division gives 17 and 12 the same key, 1. The `Sorts` contract also promises stability. Values with equal keys keep their original order."
+            "text": "Now sort by tens. Integer division gives 31 and 30 the same key, 3. The `Sorts` contract also promises stability. Values with equal keys keep their original order."
           },
           {
             "line": 11,
@@ -141,8 +141,8 @@
       "label": "Walkthrough",
       "text": "Input     [31, 17, 12, 30, 5]\nby_tens   [5, 17, 12, 31, 30]\nordered   [5, 12, 17, 30, 31]"
     },
-    "try": "Replace the body of `by_tens` with `items.sort();`. Would the result for `[17, 12]` still be a permutation? Would it satisfy `Sorts` for the specified key?",
-    "answer": "Sorting by value produces `[12, 17]`. It’s a permutation and the keys are still `[1, 1]`, but it reverses a tie. That violates stability. The compiler reports a separate problem first. The handwritten proof still refers to `sort_by_key`, a call the edit removed. The two numbers show why changing the proof alone won’t fix the program.",
+    "try": "Find two numbers that `ordered` and `by_tens` would put in different orders. What must be true of their keys and of their starting order?",
+    "answer": "Use two different numbers with the same key and put the larger one first. For example, `[31, 30]` stays in that order under `by_tens`. Sorting by value gives `[30, 31]`. Both outputs are permutations and both have keys `[3, 3]`. Stability is what distinguishes them.",
     "refs": [
       "rattle/library/std/tests/collections/sorting/src/main.rt",
       "rattle/library/std/tests/collections/sorting/specs/Lib.antt",
@@ -159,7 +159,7 @@
   {
     "slug": "verified-allocator",
     "title": "A verified memory allocator",
-    "intro": "Copying the seat number on a boarding pass doesn’t give you a second pass. What happens when you copy the address of a four-byte block? Can you now free it twice?",
+    "intro": "You allocate a four-byte buffer and write two bytes. When you free it, which size should you give the allocator? Follow the size from the allocation request to the call that returns the block.",
     "files": [
       {
         "path": "src/lib.rt",
@@ -222,8 +222,8 @@
       "label": "Proof obligations",
       "text": "allocate(4) → Some(p)    receive block(p, 4)\ndeallocate(p, 4)         return  block(p, 4)\ndeallocate(p, 4) again   missing block(p, 4)"
     },
-    "try": "On paper, change the call on line 28 to `alloc::deallocate(start, 2)`. If the caller returned a four-byte block, could the proof hand back the first two bytes and keep the rest?",
-    "answer": "No. Access to two bytes does not give permission to free a two-byte allocation. The heap’s permission names the original four-byte block. The call needs the same starting pointer and the original size.",
+    "try": "You copy the address `p` into `q` and give `q` to a helper. What else must the helper receive to free the block? After it succeeds, can you still free the block through `p`?",
+    "answer": "The helper needs the four bytes and the permission to free that allocation. Copying the address gives it neither. If you transfer the block to the helper and it frees it, the permission is spent. The original address still names the same location, but you cannot free that allocation again.",
     "refs": [
       "rattle/tests/programs/allocator/allocator/src/lib.rt",
       "rattle/tests/programs/allocator/allocator/specs/Lib.antt",

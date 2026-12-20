@@ -906,11 +906,13 @@ article summary {
   font-weight: 620;
   color: var(--body);
 }
-.exercise summary {
+.exercise summary,
+.exercise-run > summary {
   margin-top: 12px;
   color: var(--accent);
 }
-.exercise details p {
+.exercise details p,
+.exercise-run p {
   margin-top: 8px;
 }
 .refs ul {
@@ -1341,7 +1343,7 @@ article summary {
   color: var(--accent-deep);
 }
 
-/* Compare one edit with its recorded compiler diagnostic. */
+/* Recorded builds, including changes that compile but alter the result. */
 .comparison {
   margin-bottom: 30px;
   scroll-margin-block: 20px;
@@ -1369,6 +1371,23 @@ article summary {
 .version .listing {
   margin-bottom: 10px;
 }
+.outcome-label, .run-pair figcaption, .trace strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--title);
+}
+.trace, .run-pair figure + figure {
+  margin-top: 16px;
+}
+.trace {
+  padding-left: 14px;
+  border-left: 3px solid var(--edge);
+}
+.run-pair figure {
+  margin: 0;
+}
 .version pre,
 .exercise-run pre {
   padding: 14px 18px;
@@ -1378,10 +1397,10 @@ article summary {
   overflow-wrap: anywhere;
 }
 .version .change {
-  border-left: 4px solid var(--string);
+  border-left: 4px solid var(--edge);
 }
 #panel-1 .change {
-  border-color: var(--num);
+  border-color: var(--accent);
 }
 .version .diagnostic,
 .exercise-run .diagnostic,
@@ -1408,7 +1427,16 @@ article summary {
   margin-top: 10px;
 }
 .exercise-run .change {
-  border-left: 4px solid var(--num);
+  border-left: 4px solid var(--accent);
+}
+.follow-ups {
+  margin: 0 0 26px;
+}
+.follow-ups h3 {
+  font-size: 18px;
+}
+.exercise-run .outcome-label {
+  margin-top: 12px;
 }
 .exercise-run {
   scroll-margin-block: 20px;
