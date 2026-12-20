@@ -12,6 +12,14 @@ function verdict(x, y, valid) {
 }
 
 function contract() {
+  function call(x, n) {
+    const allowed = n < 255
+    const result = allowed ? 'returns ' + (n + 1) : 'no call'
+    const valid = allowed && n + 1 === 255
+    const reason = !allowed ? 'requires fails' : valid ? 'last_step ok' : 'last_step fails'
+    return tile(x, 21, 86, 'next(' + n + ')') + label(x, 46, result) +
+      verdict(x, 68, valid) + label(x, 91, reason)
+  }
   function crossing(n, returning = false) {
     const allowed = n < 255
     const path = returning ? arrow(217, 51, 103) : arrow(103, 51, allowed ? 217 : 145)
@@ -30,8 +38,12 @@ function contract() {
       'Now `next` owes the caller a proof. If it returns, its answer equals the input plus one. That gives `last_step` exactly the 255 it promised.',
       'The postcondition gives the caller 254 plus 1, or 255.', crossing(254, true)),
     step('Try calling with 255',
-      'Which proof fails? The caller would have to show `255 < 255`. The build rejects this call before the program runs.',
+      'The caller would have to show `255 < 255`. The build rejects this call before the program runs. What happens if we go down to 253?',
       'The argument 255 fails the precondition. No call takes place.', crossing(255)),
+    step('Check both promises',
+      'With 253, the call is allowed and the answer is 254. Now the caller has a problem. It promised to return 255. Which line would you change to keep that promise?',
+      '254 works. 255 breaks the precondition. 253 is allowed but gives 254, which breaks the caller’s promise.',
+      call(57, 254) + call(160, 255) + call(263, 253)),
   ]
 }
 
@@ -184,6 +196,15 @@ function localProofs() {
 }
 
 function testing() {
+  function check(input, expected) {
+    const allowed = input % 2 === 0
+    const assertion = allowed ? input / 2 + ' == ' + expected : 'no run'
+    const outcome = !allowed ? 'blocked' : input / 2 === expected ? 'passes' : 'panics'
+    return label(82, 17, 'build') + label(238, 17, 'test') +
+      tile(82, 44, 108, 'half(' + input + ')') + tile(238, 44, 108, assertion, allowed ? 'lilac' : 'gray') +
+      (allowed ? arrow(140, 44, 180) : verdict(160, 44, false)) +
+      label(82, 79, allowed ? 'even' : 'odd', 'large') + label(238, 79, outcome, 'large')
+  }
   function board(stage) {
     const lamps = { '#4f4167': '', '#a9ffe0': '', '#ffc268': '' }
     for (let i = 0; i < 128; i++) {
@@ -202,14 +223,23 @@ function testing() {
       snake(241, 15, 1.5) + label(241, 53, heading) + label(241, 76, value, 'large')
   }
   return [
-    step('Light up the test inputs',
-      'Give each even byte a lamp. The first row starts with 0, 2, 4, 6, 8. Our two tests light the first and fifth lamps. Which one represents 2?',
+    step('Start with a passing test',
+      'The build checks that 8 is even. When the test runs, it compares the answer with 4. Which step would catch an odd input?',
+      'The build accepts the even input 8. The test compares 4 with 4 and passes.', check(8, 4)),
+    step('Pass 7',
+      'The caller must prove that 7 is even. The build stops here. Neither test runs.',
+      'The input 7 fails the precondition during the build. Testing cannot start.', check(7, 4)),
+    step('Expect 5',
+      'Restore 8 and change the expected answer to 5. The call meets its precondition. This time the test runs and panics because 4 differs from 5.',
+      'The build accepts 8. The test compares 4 with 5 and panics.', check(8, 5)),
+    step('Look at the test inputs',
+      'Restore the original tests. Each lamp represents one even byte, starting with 0, 2, 4, 6, 8. Our tests use 0 and 8. What protects the other 126 answers?',
       'Of 128 even numbers, just 0 and 8 light up for the tests.', board(0)),
-    step('Try the second lamp',
-      'Suppose `half(2)` gave us 0. Both tests would still pass. Could that answer satisfy the promise that doubling it gives us 2?',
+    step('Try a different calculation',
+      'Suppose we divide by 4 and then multiply by 2. That still gives the right answers for 0 and 8. What happens to 2 when we divide it by 4?',
       'The second lamp represents 2, an input neither test tries.', board(1)),
     step('Cover every even byte',
-      'Only 1 doubles to 2. A proof has to cover all 128 permitted inputs, including this one. The lights show the scope of the promise. There are still just two test runs.',
+      'Integer division rounds down. We get `0 × 2 = 0`, yet only 1 doubles to 2. This breaks the contract, so the build stops before the tests run.',
       'All 128 lamps light up to show the inputs covered by the contract.', board(2)),
   ]
 }
@@ -283,12 +313,12 @@ function ghostFields() {
     step('One byte, two claims',
       'The crate holds just the byte 0. The ghost stands for the proof that 0 is even. The model exposes 0 to callers, exactly what `new` promised.',
       'Zero passes the evenness check and matches the constructor’s promise.', check(0)),
-    step('Try storing 4',
-      'Four is even, so we could make a valid `Even` with it. But the model would be 4. Which promise would the constructor break?',
-      'Four passes the ghost field check but fails the promised result of zero.', check(4)),
-    step('Try storing 5',
-      'Four failed only the promise to return zero. Five also leaves a remainder of 1 when divided by 2. Now even the type’s own rule fails.',
-      'Five fails both requirements. It is odd and different from zero.', check(5)),
+    step('Try storing 2',
+      'Two is even, so the byte satisfies the type’s rule. The constructor promised zero, and this value breaks that promise. What if we store 3?',
+      'Two passes the ghost field check but fails the promised result of zero.', check(2)),
+    step('Try storing 3',
+      'Three leaves a remainder of 1 when divided by 2. Now both the rule for the type and the promise of the constructor fail.',
+      'Three fails both requirements. It is odd and different from zero.', check(3)),
   ]
 }
 
@@ -297,7 +327,7 @@ function readings() {
   const hits = (list) => list.filter((n) => n > 4).length
   const story = [
     ['Before the first reading', 'Two readings beat the limit of 4. The running count starts at zero, so both hits are still ahead.'],
-    ['Read 6', 'This one counts. One hit moves from the unread part of the list into `count`. The two sides of the addition change together.'],
+    ['Read 6', 'One hit moves from the unread list into `count`. Now predict the next row. After we read 4, what will `count` and the number of hits left be?'],
     ['Read 4', 'A reading of 4 only ties the limit. The unread list gets shorter, but it loses no hits. What will happen when the loop reads 8?'],
     ['Read 8', 'The last hit moves into `count`. Nothing remains to read. The equation now tells us that `count` alone is the answer.'],
   ]
@@ -314,49 +344,55 @@ function readings() {
 }
 
 function progress() {
+  const values = [6, 4, 8]
   const checks = [
-    ['Find the countdown', 'In the rocket countdown, `remaining` was a variable. Here we can calculate it. Start at index 0 and subtract it from the length, 3.'],
-    ['Take one step', 'The index goes up by one. The length stays the same, so the distance to the end goes down by one.'],
-    ['Could we stay here?', 'Suppose we skipped the increment. The test `2 < 3` would keep passing, and the distance would stay at 1. The proof needs a strict decrease.'],
-    ['Reach the end', 'The last increment brings the distance to zero. Now `3 < 3` is false. We’ve reached the end without reading a single value.'],
+    ['Find the countdown', 'Start at index 0. Subtract the index from the length to count the unread entries. What happens to that number after the first hit?'],
+    ['Step past 6', 'We found a hit. Two entries remain. The next reading is 4, which ties the limit. Should we advance the index even on a miss?'],
+    ['Step past 4', 'Yes. The hit count stays at 1, but now only 8 remains. Skipping the increment on a miss would leave us at 4 forever.'],
+    ['Reach the end', 'We have two hits and zero entries left. The loop below isolates the part that makes us finish. The index must advance on every pass.'],
   ]
   return checks.map(([title, body], i) => {
     const x = (n) => 43 + n * 36
-    const tiles = [0, 1, 2].map(n => crate(x(n), 65, n, n < i ? 'muted' : 'mint')).join('')
+    const tiles = values.map((value, n) => crate(x(n), 65, value, n < i ? 'muted' : 'mint')).join('')
+    const count = values.slice(0, i).filter(value => value > 4).length
     const end = '<path fill="var(--title)" d="M142 50h3v29h-3z"/><path fill="#6934c9" d="M145 50h20v14h-20z"/>' +
       '<path fill="#ffe49b" d="M145 52h6v5h-6zM157 52h6v5h-6zM151 57h6v5h-6z"/>'
     const picture = tiles + end + pointer(x(i), 49) + label(97, 91, `index = ${i}`) +
       label(232, 33, 'length - index') + label(232, 56, `3 - ${i} = ${3 - i}`, 'large') +
-      label(232, 77, 'steps left')
-    return step(title, body, `Index ${i} of a length-3 slice. ${3 - i} steps to the end.`, picture)
+      label(232, 77, 'steps left') + label(232, 95, 'hits = ' + count)
+    return step(title, body, `At index ${i} in [6, 4, 8], the hit count is ${count}. ${3 - i} steps to the end.`, picture)
   })
 }
 
 function recursion() {
-  // A logical call stack. It doesn't assume a particular compiler stack layout.
+  // Follow the recursive specification from Loop invariants before isolating its size argument.
+  const values = [6, 4, 8]
   const calls = [
-    ['Call down(3)', 'To answer `down(3)`, we need the result of `down(2)`. Keep the first call here while we work that out.'],
-    ['Call down(2)', 'This call has its own `n`. The first call still has 3, but here `n` is 2. What smaller question does this call ask?'],
-    ['Call down(1)', 'Two calls are waiting. Subtracting one more gives us `down(0)`. This is the last recursive step.'],
-    ['Reach the base case', 'At zero we have an answer. `down(0)` returns 0 directly. Every waiting call can now finish, starting at the top.'],
-    ['Return to down(1)', 'The call to `down(0)` gave us 0. There is no addition or other work to do, so `down(1)` returns that same 0.'],
-    ['Return to down(2)', 'The argument here was 2, but the result from `down(1)` is 0. Pass that result back one more time.'],
-    ['Finish down(3)', 'All four calls return 0. Only the arguments had to get smaller. The promised result stayed the same.'],
+    ['Count three readings', 'The first reading is 6. That gives one hit. To finish the count, we need the answer for the shorter list `[4, 8]`.'],
+    ['Count two readings', 'Four ties the limit, so it contributes zero. The next call has just one reading left. Even a miss makes the list shorter.'],
+    ['Count one reading', 'Eight adds one hit. What remains after we take the first reading from a list of length one?'],
+    ['Reach the empty list', 'An empty list contains zero hits. This is the base case. We know the answer without making another call.'],
+    ['Return to [8]', 'Add the one hit from 8 to the zero from the empty list. The answer for `[8]` is 1.'],
+    ['Return to [4, 8]', 'Four contributes zero, so the answer is still 1. Can you finish the original count?'],
+    ['Finish the count', 'Six adds one more hit, bringing the total to 2. The sizes fell from 3 to 2 to 1 to 0. The function `down` below isolates that countdown.'],
   ]
   return calls.map(([title, body], i) => {
-    const top = Math.abs(3 - i)
+    const top = Math.abs(values.length - i)
     let stack = ''
-    for (let n = 3; n >= top; n--) {
-      const color = n !== top ? '#dcc1ff' : i < 3 ? '#ffe49b' : '#a9ffe0'
+    for (let n = values.length; n >= top; n--) {
+      const color = n !== top ? '#dcc1ff' : i < values.length ? '#ffe49b' : '#a9ffe0'
+      const items = values.slice(values.length - n)
       stack += `<g transform="translate(66 ${10 + n * 23})">
         <path fill="#291942" d="M2 0h98v2h2v18h-2v2H2v-2H0V2h2z"/>
         <path fill="${color}" d="M2 2h98v18H2z"/>
         <path fill="#fff9ee" d="M2 2h98v2H2z"/>
         <path fill="#291942" opacity=".22" d="M2 17h98v3H2z"/>
-        ${label(51, 11, 'down(' + n + ')', 'value')}</g>`
+        ${label(51, 11, '[' + items.join(', ') + ']', 'value')}</g>`
     }
-    const result = i < 3 ? 'size = ' + top : 'return 0'
-    return step(title, body, `Current call down(${top}), ${result}. ${3 - top} larger calls waiting.`,
+    const current = values.slice(values.length - top)
+    const hits = current.filter(value => value > 4).length
+    const result = i < values.length ? 'size = ' + top : 'return ' + hits
+    return step(title, body, `Counting [${current.join(', ')}], ${result}. ${values.length - top} larger calls waiting.`,
       stack + snake(40, 13 + top * 23) + label(233, 21 + top * 23, result, 'large'))
   })
 }

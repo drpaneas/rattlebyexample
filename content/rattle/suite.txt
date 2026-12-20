@@ -8,31 +8,20 @@ Compiler SHA256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
 
 $ python3 -u examples/check.py --include-upstream content/systems.json content/verified-data.json content/verified-code.json
 
-Output with Bazel progress messages omitted
+Recheck after rebuilding named-clauses and mutexes. Bazel progress omitted.
 Running x86-64 Linux programs through binfmt_misc.
 Checking 64 crates and 14 upstream examples.
-INFO: Analyzed 69 targets (267 packages loaded, 9759 targets configured).
+INFO: Analyzed 69 targets (91 packages loaded, 1455 targets configured).
 INFO: Found 69 targets...
-INFO: Elapsed time: 4257.468s, Critical Path: 1767.42s
-INFO: 736 processes: 192 internal, 544 processwrapper-sandbox.
-INFO: Build completed successfully, 736 total actions
+INFO: Elapsed time: 2.398s, Critical Path: 0.41s
+INFO: 1 process: 647 action cache hit, 1 internal.
+INFO: Build completed successfully, 1 total action
 INFO: Analyzed 11 targets (12 packages loaded, 110 targets configured).
 INFO: Found 11 test targets...
-INFO: Elapsed time: 366.511s, Critical Path: 77.00s
-INFO: 142 processes: 56 internal, 97 processwrapper-sandbox.
-INFO: Build completed successfully, 142 total actions
-//missed-by-tests:missed_by_tests_test                                   PASSED in 0.1s
-//testing:testing_test                                                   PASSED in 0.1s
-@rattle//library/std/tests/collections/sorting:sorting_test              PASSED in 0.0s
-@rattle//tests/programs/asm_identity:asm_identity_test                   PASSED in 0.0s
-@rattle//tests/programs/assembly:assembly_test                           PASSED in 0.1s
-@rattle//tests/programs/blocks:blocks_test                               PASSED in 0.0s
-@rattle//tests/programs/cancel:cancel_test                               PASSED in 0.0s
-@rattle//tests/programs/cat:cat_test                                     PASSED in 0.0s
-@rattle//tests/programs/counter:counter_test                             PASSED in 0.1s
-@rattle//tests/programs/head:head_test                                   PASSED in 0.0s
-@rattle//tests/programs/inputs/variable:variable_test                    PASSED in 0.0s
-Executed 11 out of 11 tests: 11 tests pass.
+INFO: Elapsed time: 0.547s, Critical Path: 0.07s
+INFO: 1 process: 141 action cache hit, 1 internal.
+INFO: Build completed successfully, 1 total action
+Executed 0 out of 11 tests: 11 tests pass.
 PASS arithmetic
 PASS arrays
 PASS binary-search
@@ -80,3 +69,23 @@ PASS variables
 PASS vectors
 PASS while-loops
 Passed 64 crates and 14 upstream examples. Compared stdout from 46 programs.
+
+Rerun the same 11 test targets without cached test results.
+$ bazel test --nocache_test_results --sandbox_default_allow_network=false --jobs=2 --test_output=errors //missed-by-tests:missed_by_tests_test //testing:testing_test @rattle//library/std/tests/collections/sorting:sorting_test @rattle//tests/programs/asm_identity:asm_identity_test @rattle//tests/programs/assembly:assembly_test @rattle//tests/programs/blocks:blocks_test @rattle//tests/programs/cancel:cancel_test @rattle//tests/programs/cat:cat_test @rattle//tests/programs/counter:counter_test @rattle//tests/programs/head:head_test @rattle//tests/programs/inputs/variable:variable_test
+INFO: Analyzed 11 targets (0 packages loaded, 11 targets configured).
+INFO: Found 11 test targets...
+INFO: Elapsed time: 0.680s, Critical Path: 0.05s
+INFO: 12 processes: 55 action cache hit, 1 internal, 22 processwrapper-sandbox.
+INFO: Build completed successfully, 12 total actions
+//missed-by-tests:missed_by_tests_test                                   PASSED in 0.0s
+//testing:testing_test                                                   PASSED in 0.0s
+@rattle//library/std/tests/collections/sorting:sorting_test              PASSED in 0.0s
+@rattle//tests/programs/asm_identity:asm_identity_test                   PASSED in 0.0s
+@rattle//tests/programs/assembly:assembly_test                           PASSED in 0.0s
+@rattle//tests/programs/blocks:blocks_test                               PASSED in 0.0s
+@rattle//tests/programs/cancel:cancel_test                               PASSED in 0.0s
+@rattle//tests/programs/cat:cat_test                                     PASSED in 0.0s
+@rattle//tests/programs/counter:counter_test                             PASSED in 0.0s
+@rattle//tests/programs/head:head_test                                   PASSED in 0.0s
+@rattle//tests/programs/inputs/variable:variable_test                    PASSED in 0.0s
+Executed 11 out of 11 tests: 11 tests pass.

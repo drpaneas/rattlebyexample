@@ -2,7 +2,7 @@
   {
     "slug": "rust-bug",
     "title": "The binary search bug",
-    "intro": "A binary search rules out the first three billion records. Then it checks record 1,352,516,352. How did it jump backwards? We’ll use Rattle to prove the fix works for every valid pair of endpoints.",
+    "intro": "Two record numbers fit in 32 bits. Their sum might need 33. What goes wrong if we discard that extra bit before dividing by two?",
     "files": [
       {
         "path": "src/main.rt",
@@ -10,7 +10,7 @@
         "notes": [
           {
             "line": 1,
-            "text": "Start in Rattle’s Rust dialect. Here `+` panics on overflow. Remove this first line and the rest is also ordinary Rust, where the build settings matter."
+            "text": "This module selects a Rattle dialect where ordinary `+` panics on overflow. Why does the second calculation ask explicitly for a wrapping sum?"
           },
           {
             "line": 3,
@@ -26,7 +26,7 @@
           },
           {
             "line": 12,
-            "text": "Calling `midpoint` on these large inputs would stop this program. We use `wrapping_add` explicitly so you can see what happens when the machine keeps only the low 32 bits of 7,000,000,000."
+            "text": "For the large window we deliberately skip `midpoint`. Its ordinary addition would panic. The explicit `wrapping_add` shows what happens if we keep only the low 32 bits of 7,000,000,000."
           },
           {
             "line": 13,
@@ -50,7 +50,7 @@
   {
     "slug": "missed-by-tests",
     "title": "Two passing tests",
-    "intro": "The search team tested a window of ten records and the last remaining record. Both tests pass. Keep the width at ten and move the window until the addition breaks.",
+    "intro": "Two tests pass. Now slide a window of ten records one place to the right. When will the addition first fail? Predict the result before you move the window.",
     "files": [
       {
         "path": "src/lib.rt",
@@ -90,8 +90,8 @@
   },
   {
     "slug": "weak-contract",
-    "title": "Nine quintillion pairs",
-    "intro": "What would it cost to test every pair of endpoints? At a billion checks per second, about 292 years. We can write one rule for all pairs instead. See if you can spot what this first rule leaves out.",
+    "title": "A promise that misses the point",
+    "intro": "A proposed midpoint always lies between the endpoints, including the endpoints themselves. Could the function keep that promise and still give the wrong answer? Think back to the seven coins.",
     "files": [
       {
         "path": "src/lib.rt",
@@ -120,7 +120,7 @@
       "label": "What the rule accepts",
       "text": "low    high    returned    midpoint\n 10     11        10          10\n 10     20        10          15\n 20     20        20          20"
     },
-    "try": "Suppose an assistant proposes returning `high` instead. Does the written rule allow it? What would a search of `[10, 11)` try to read?",
+    "try": "Could the function return `high` and still keep both promises? Which record would a search of `[10, 11)` try to read?",
     "answer": "Yes. Both bounds permit 11, which is already outside the window. The one-record test catches a mistake that this proof allows. The next lesson asks for the exact average rounded down.",
     "refs": [
       "rattle/docs/GUIDE.md",

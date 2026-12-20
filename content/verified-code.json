@@ -2,7 +2,7 @@
   {
     "slug": "verified-assembly",
     "title": "Verified AVX2 assembly",
-    "intro": "Eleven numbers need updating. An AVX2 register holds eight of them. How do we prove that the assembly handles the last three as carefully as the first eight?",
+    "intro": "Add 15 to each of eleven numbers. An AVX2 register handles eight at once. How can we check that the assembly also updates the last three?",
     "files": [
       {
         "path": "src/main.rt",
@@ -10,7 +10,7 @@
         "notes": [
           {
             "line": 2,
-            "text": "For each index, add `scale` times the source value to the destination. Only `to` can change."
+            "text": "For each index, add `scale` times the source value to the destination. Here every source value is 5, and the scale is 3, so we add 15. Only `to` can change."
           },
           {
             "line": 3,
@@ -92,7 +92,7 @@
   {
     "slug": "verified-decompressor",
     "title": "A verified zlib decompressor",
-    "intro": "A stream expands to `ABABA`. A three-byte buffer cannot hold it. Can the decoder report corrupt input instead? The contract tells us which errors are legal.",
+    "intro": "A valid stream expands to `ABABA`. You’ve supplied a three-byte buffer. Should you retry with more space or throw the stream away? The decoder’s contract tells you what each error means.",
     "files": [
       {
         "path": "src/lib.rt",
@@ -100,7 +100,7 @@
         "notes": [
           {
             "line": 1,
-            "text": "The caller supplies the output buffer. A small reference decoder defines what the stream means. The contract names its AnTT counterpart, `twin.decode`."
+            "text": "A reference decoder defines what the stream means. The contract uses its AnTT counterpart, `twin.decode`. The full crate sets `#![total]`, so the proof also covers termination and panics. The decoder can still run out of memory."
           },
           {
             "line": 4,
@@ -112,7 +112,7 @@
           },
           {
             "line": 6,
-            "text": "If the reference returns bytes, `TooSmall` requires strictly less space than those bytes need. When the reference rejects a stream, this implication allows `TooSmall` too."
+            "text": "Read the arrow as “if the stream is valid, its output would exceed the buffer.” This only goes one way. `TooSmall` lets you retry, but it doesn’t tell you whether the stream is valid."
           },
           {
             "line": 10,
@@ -150,7 +150,7 @@
   {
     "slug": "verified-compiler",
     "title": "A verified expression compiler",
-    "intro": "Rattle’s `exprc` example turns arithmetic into an x86 Linux executable. Given the same expression, the interpreter returns text and the compiler returns bytes. How do we prove those bytes will print that text?",
+    "intro": "The Rattle compiler builds a second compiler called `exprc`. Give `exprc` an arithmetic expression and it produces an x86 Linux executable. Can we prove the executable prints exactly the interpreter’s answer, down to the last newline?",
     "files": [
       {
         "path": "src/lib.rt",
@@ -162,7 +162,7 @@
           },
           {
             "line": 6,
-            "text": "Starting with a parsed expression, the interpreter must produce the text specified by `twin.interpret`."
+            "text": "The interpreter must produce the text specified by `twin.interpret`. The whole crate uses `#![total]`, so both functions must also terminate and avoid panics. They can still run out of memory."
           },
           {
             "line": 9,
@@ -170,7 +170,7 @@
           },
           {
             "line": 13,
-            "text": "Rattle builds the `exprc` library. Its `compile` function builds a second program from a parsed expression. This theorem starts at `Expr`, so it leaves the command-line parser outside the proof."
+            "text": "The proof starts with an `Expr` that has already been parsed. It covers the file that `compile` makes from that expression. It leaves out the step that turns the user’s input into an `Expr`."
           },
           {
             "line": 14,

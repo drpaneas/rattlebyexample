@@ -2,7 +2,7 @@
   {
     "slug": "first-contract",
     "title": "Prove the midpoint",
-    "intro": "The contract can say exactly what we mean by “middle” using ordinary arithmetic. The program has only 32 bits. Can it always compute that same answer without storing the sum?",
+    "intro": "Keep the promise precise. The midpoint must equal the average rounded down. Can we get that answer without ever storing the sum in a machine integer?",
     "files": [
       {
         "path": "src/lib.rt",
@@ -53,7 +53,7 @@
   {
     "slug": "first-failure",
     "title": "Break the proof",
-    "intro": "A reviewer suggests shortening the code to `(low + high) / 2`. It matches the contract exactly. Keep the contract fixed and see which proof fails before a single test runs.",
+    "intro": "Keep the midpoint promise from the previous step. Replace the gap calculation with `(low + high) / 2`. It matches the formula in the promise. Will the verified build accept it?",
     "files": [
       {
         "path": "src/lib.rt",
@@ -86,8 +86,8 @@
       "label": "A counterexample by hand",
       "text": "low      2,147,483,643\nhigh     2,147,483,653\nsum      4,294,967,296  needs 33 bits\nu32 max  4,294,967,295\naverage  2,147,483,648  fits"
     },
-    "try": "An AI assistant adds `requires { low + high < 4294967296 }` to make the short implementation pass. Would you accept that change for the original search?",
-    "answer": "No. It shifts the problem to every caller and excludes our original window of 3 to 4 billion. Keep the input domain and restore the gap calculation. A failed proof can sometimes mean the tactic needs help. Here an actual counterexample rules out the claim.",
+    "try": "Someone proposes adding `requires { low + high < 4294967296 }` to make the shorter implementation pass. Which windows could we no longer search?",
+    "answer": "Any window whose endpoints add up to 2³² or more would be excluded, including our original range from 3 to 4 billion. Keep the input domain and restore the gap calculation. A failed proof can sometimes mean the tactic needs help. Here an actual counterexample rules out the claim.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/compiler/proving/derivation/README.md",
@@ -98,7 +98,7 @@
   {
     "slug": "source-to-silicon",
     "title": "From source to silicon",
-    "intro": "The record at the midpoint was too small. Binary search can skip it. Can the next lower bound overflow or leave the search stuck? Use the real Rattle library contract to prove one search step and follow the result to Linux.",
+    "intro": "One record remains. Its value is too small. If the next search starts at the same record, the loop gets stuck. What does adding one to the midpoint guarantee?",
     "files": [
       {
         "path": "src/main.rt",

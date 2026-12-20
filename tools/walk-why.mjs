@@ -93,52 +93,14 @@ function tests() {
     step('Slide the same ten slots', 'Keep the width at ten and move the window so it straddles 2³¹. The correct offset is still five. Can we add these endpoints in a 32-bit unsigned integer?',
       'The window runs from 2,147,483,643 up to 2,147,483,653. Offset 5 should give 2,147,483,648.',
       bench(2_147_483_643, 2_147_483_653, 'WANTED    2,147,483,648')),
-    step('Count the bits', 'Adding these endpoints gives 2³². That needs 33 bits. Ordinary `+` in Rattle’s Rust dialect panics before the division. Wrapping the sum would keep 32 zeros and give a midpoint of 0.',
+    step('Count the bits', 'Adding these endpoints gives 2³². That needs 33 bits. Here ordinary `+` panics before the division. Wrapping the sum would keep 32 zeros and give a midpoint of 0.',
       'A leading one sits outside a row of 32 zeros. The sum is one past the largest u32.', bits),
   ]
 }
 
-function pairs(all) {
-  const position = (i) => 53 + i * 19
-  let grid = label(81, 10, 'high', 'index') + label(15, 66, 'low', 'index')
-  for (let low = 0; low < 4; low++) {
-    const y = 40 + low * 19
-    grid += label(34, y, low) + label(position(low), 24, low)
-    for (let high = 0; high < 4; high++) {
-      const fill = high < low ? '#8576a6' : !all && low ? '#ded8ee' : high === low ? '#ffe49b' : '#a9ffe0'
-      grid += `<g transform="translate(${position(high)} ${y})">
-        <path fill="#291942" d="M-8 -8H8V8H-8z"/>
-        <path fill="${fill}" d="M-6 -6H6V6H-6z"/>
-        ${high < low
-          ? '<path fill="#291942" d="M-4 -1H4V1H-4z"/>'
-          : '<path fill="#fff9ee" d="M-6 -6h12v2H-6z"/>'}
-      </g>`
-    }
-  }
-  return grid + label(219, 26, all ? '4 + 3 + 2 + 1' : 'low = 0', 'large') +
-    tile(219, 54, 118, all ? '10 pairs' : '4 pairs', 'mint') +
-    label(219, 85, all ? 'Gold means equal ends' : 'high = 0, 1, 2, 3')
-}
-
-function scale() {
-  const glass = `<path fill="#291942" d="M24 17h60v8h-4v14h-5v7h-8v6h-6v8h6v6h8v7h5v14h4v8H24v-8h4V73h5v-7h8v-6h6v-8h-6v-6h-8v-7h-5V25h-4z"/>
-    <path fill="#a9ffe0" d="M32 25h44v11h-5v6h-8v6h-6v16h6v6h8v6h5v11H32V76h5v-6h8v-6h6V48h-6v-6h-8v-6h-5z"/>
-    <path fill="#ffe49b" d="M36 32h36v4h-5v5h-8v5H49v-5h-8v-5h-5zM52 50h4v5h-4zM52 59h4v4h-4zM52 67h4v4h-4zM49 75h10v4h9v4h8v4H32v-4h8v-4h9z"/>
-    <path fill="#efa453" d="M28 19h52v3H28zM28 90h52v3H28zM32 85h44v2H32z"/>
-    <path fill="#fff9ee" d="M34 26h8v3h-8zM36 77h4v4h-4z"/>`
-  return glass + label(199, 23, '9,223,372,039,002,259,456', 'large') +
-    label(199, 43, 'pairs at 1 billion per second') + tile(199, 75, 120, '≈ 292 years', 'gold')
-}
-
 function weakContract() {
   return [
-    step('Could we test every pair?', 'Start with four possible endpoints, 0 through 3. Each row fixes `low`. Read across the top row. When `low` is 0, all four values of `high` are possible.',
-      'The row for low equal to 0 has four highlighted cells, one for each possible high.', pairs(false)),
-    step('Count the empty ranges too', 'The helper allows `low ≤ high`. Each gold square has equal endpoints. A search would stop there, but the midpoint helper still owes an answer. How many pairs would we get with all 32 bits?',
-      'Four, three, two and one valid pairs in each row make ten. Four pairs have equal endpoints.', pairs(true)),
-    step('Scale up to u32', 'With 2³² possible endpoints, the row counts start at 2³² and decrease to 1. Even at a billion checks per second, testing every pair would take about 292 years.',
-      'An hourglass beside the count of 9,223,372,039,002,259,456 pairs and the estimate of 292 years.', scale()),
-    step('Prove a weaker promise', 'Suppose we ask only for `low ≤ result ≤ high`. Returning `low` satisfies that for every allowed pair. For `10..20` we get 10. Does that look like the middle?',
+    step('Try the first record', 'Suppose we ask only for `low ≤ result ≤ high`. Returning `low` satisfies that for every allowed pair. For `10..20` we get 10. Does that look like the middle?',
       'The pointer lands on 10, the first folder. The loose bound accepts 10.', records(10, '10 ≤ 10 ≤ 20')),
     step('Name the exact answer', 'The contract needs to say what “middle” means. Take the mathematical average of both endpoints and round down. That fixes the answer at 15, however the code computes it.',
       'The exact midpoint of 10 and 20 is 15. The pointer moves from the first folder to record 15.', records(15, 'floor((10 + 20) / 2) = 15')),

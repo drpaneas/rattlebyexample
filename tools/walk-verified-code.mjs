@@ -39,6 +39,10 @@ function assembly() {
 }
 
 function decompressor() {
+  function allowed(y, decoded, slots, result) {
+    return label(57, y, decoded, 'large') + label(129, y, slots, 'large') +
+      tile(230, y, 154, result, decoded === 'invalid' ? 'lilac' : 'mint')
+  }
   function buffer(size) {
     const letters = [...'ABABA']
     const fits = size >= letters.length
@@ -73,10 +77,16 @@ function decompressor() {
       'A seven-byte buffer contains ABABA followed by two unspecified bytes. The result is Ok of five.',
       buffer(7)),
     step('Change one byte',
-      'Keep the same buffer and change only the final checksum byte. The decoder computes the checksum of `ABABA` and detects the mismatch. It returns `Invalid`.',
+      'Keep seven slots and change only the final checksum byte. This decoder detects the mismatch and returns `Invalid`. Would a decoder with less room always reach that check?',
       'The computed checksum ends in hex 48. The changed stream ends in 49 and the comparison fails.',
       label(80, 20, 'computed') + trailer(20, '48') + label(80, 54, 'in stream') +
       trailer(54, '49') + bracket(235, 70, 30) + tile(160, 90, 90, 'Invalid', 'lilac')),
+    step('What can the caller infer?',
+      'The table shows what the contract allows. A decoder might fill its buffer before finding corrupt data. After `TooSmall`, a retry with more space could still reveal an invalid stream.',
+      'For ABABA, three slots require TooSmall and seven require Ok(5). For invalid data, the contract permits Invalid or TooSmall at any buffer size.',
+      label(57, 14, 'reference') + label(129, 14, 'slots') + label(230, 14, 'allowed results') +
+      allowed(36, 'ABABA', 3, 'TooSmall') + allowed(62, 'ABABA', 7, 'Ok(5)') +
+      allowed(88, 'invalid', 'any', 'Invalid or TooSmall')),
   ]
 }
 
@@ -92,6 +102,15 @@ function compiler() {
     </g>`
   }
   return [
+    step('Separate the two compilers',
+      'First Rattle builds the expression compiler. Then `exprc` takes a parsed expression and builds a new executable. The promise we’ll study starts at `Expr` in the second row.',
+      'Rattle compiles source files to build exprc. Then exprc compiles a parsed expression into an x86 executable.',
+      label(160, 12, 'build the compiler') +
+      tile(54, 33, 84, '.rt files') + arrow(100, 33, 114) + tile(160, 33, 84, 'Rattle', 'lilac') +
+      arrow(206, 33, 220) + tile(266, 33, 84, 'exprc', 'mint') +
+      label(160, 63, 'compile an expression') +
+      tile(54, 85, 84, 'Expr') + arrow(100, 85, 114) + tile(160, 85, 84, 'exprc', 'mint') +
+      arrow(206, 85, 220) + tile(266, 85, 84, 'executable', 'lilac')),
     step('Read the expression',
       'Here each operator follows its inputs. Add 1 and 2, multiply the result by 7, then negate it. The interpreter returns the text `"-21\\n"`, including the newline.',
       'The expression reduces from 1 plus 2 to 3, then to 21, then to negative 21.',

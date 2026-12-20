@@ -23,18 +23,18 @@ function stack() {
       label(242, 93, '[' + values.join(', ') + ']', 'large')
   }
   return [
-    step('Start with a full stack',
-      'The one slot holds 4. We want to push 9, but the next slot would be outside the buffer. How much room do we need?',
-      'One occupied slot holds 4. A crate marked 9 is waiting.', pallet([4], 1)),
+    step('Follow the link to page 9',
+      'The history stack has one slot, and page 4 fills it. To record the visit to page 9, we need a bigger buffer. What should happen to page 4?',
+      'The only slot holds page 4. Page 9 is waiting.', pallet([4], 1)),
     step('Move the live elements',
       'The growth rule gives us `2 × 1 + 1` slots. Copy 4 across and release the old buffer. We still have one live element.',
       'The larger buffer has three slots. Only the first holds a value, 4.', pallet([4], 3)),
     step('Push 9',
       'Write 9 at index 1 and increase the length to 2. The last slot is still empty. Which index should a pop read?',
       'The top is now 9 at index 1, with one spare slot to its right.', pallet([4, 9], 3)),
-    step('Pop the top',
-      'The length falls to 1, so we read index 1. We get 9 back. The contract restores the original list even though the capacity grew.',
-      'A pop returns 9 and leaves 4 alone in a buffer of capacity 3.', pallet([4], 3, true)),
+    step('Press Back',
+      'The length falls to 1, so we read index 1. We pop the page we left, 9. The original history is back, with page 4 on top. The buffer still has three slots.',
+      'A pop returns page 9 and leaves page 4 in a buffer of capacity 3.', pallet([4], 3, true)),
   ]
 }
 
@@ -53,8 +53,12 @@ function sort() {
   }
   const input = belt(20, 'input', [31, 17, 12, 30, 5])
   return [
+    step('Check the order',
+      'Read the lower row from left to right. No value is greater than its neighbor on the right, so it passes the order check. Which values went missing?',
+      'The input is 31, 17, 12, 30, 5. Five zeros are in order but lose every input value.',
+      input + belt(74, 'faulty', [0, 0, 0, 0, 0])),
     step('Keep all five crates',
-      'The first row holds the input. The second row is in ascending order. How can we tell that no crate went missing?',
+      'This result is in order and includes every input exactly once. If a number had appeared twice in the input, how many copies should we find below?',
       'Sorting by value moves the five crates into order from 5 through 31.',
       input + belt(74, 'ordered', [5, 12, 17, 30, 31])),
     step('Catch a duplicate',
@@ -92,7 +96,7 @@ function allocator() {
   }
   return [
     step('Ask for four bytes',
-      'Suppose allocation succeeds at address `p`. The key represents the right to free this particular block. It exists only in the proof.',
+      'Suppose allocation succeeds at address `p`. Like a pass for one seat, the key lets the caller return one particular block. This key exists only in the proof.',
       'The allocator is about to give the caller a four-byte block and its permission.', block(0)),
     step('Match the block',
       'The caller now holds the four bytes and the key. To give them back together, the caller supplies the same address `p` and size 4.',

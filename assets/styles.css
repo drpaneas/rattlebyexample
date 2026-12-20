@@ -344,7 +344,7 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 34px;
+  margin-bottom: 12px;
   gap: 19px;
 }
 .controls h2 {
@@ -1309,6 +1309,38 @@ article summary {
   text-underline-offset: 4px;
 }
 
+.splits {
+  margin: 14px 0;
+  padding: 14px 19px;
+  border-radius: 8px;
+  background: var(--hint);
+}
+.splits > div,
+.splits label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.splits label {
+  cursor: pointer;
+  padding: 6px 12px 6px 0;
+}
+.splits input {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+}
+.splits p {
+  margin: 10px 0 4px;
+  font-weight: 650;
+}
+.splits output {
+  font: 15px/1.9 var(--mono);
+  white-space: pre-wrap;
+  color: var(--accent-deep);
+}
+
 .midpoint .bounds,
 .midpoint label {
   display: flex;
@@ -1429,7 +1461,8 @@ article summary {
   margin: 24px 0;
   max-width: 760px;
 }
-.related p + p {
+.related p + p,
+.related details + p {
   margin-top: 12px;
 }
 @media (max-width: 595px) {
@@ -1450,113 +1483,145 @@ article summary {
   }
 }
 
-/* Recorded Rust experiments in the opening chapter. */
-.rust-lab {
-  border-top: 1px solid var(--line);
-  padding-top: 24px;
-  scroll-margin-block: 20px;
+/* Keep the two reading paths within reach of the landscape. */
+.purpose {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
 }
-.rust-heading,
-.rust-heading h2,
-.rust-links,
-.rust-links a {
-  display: flex;
-  align-items: center;
-}
-.rust-heading {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 24px;
-  margin-bottom: 16px;
-}
-.rust-heading h2 {
-  gap: 10px;
-  margin: 0;
-}
-.rust-links {
-  flex-wrap: wrap;
-  gap: 6px 20px;
-}
-.rust-links a {
-  gap: 6px;
-  font-size: 15px;
-  font-weight: 620;
-}
-.rust-run {
-  container-type: inline-size;
-}
-.rust-run table {
-  width: 100%;
-  border-spacing: 0;
-  border: 1px solid var(--edge);
-  border-radius: 10px;
-  overflow: hidden;
-  color: var(--title);
-  font-size: 14px;
-}
-.rust-run caption {
-  padding-bottom: 12px;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.rust-run caption strong {
-  margin-right: 14px;
-  font-size: 16px;
-}
-.rust-run caption code {
-  display: inline-block;
-  max-width: 100%;
-  color: var(--body);
-}
-.rust-run th,
-.rust-run td {
-  padding: 9px 12px;
-  text-align: center;
-  font-weight: 620;
-}
-.rust-run th:first-child {
-  text-align: left;
-}
-.rust-run thead {
-  background: var(--soft);
+.purpose summary, .proof-files summary, .recorded summary, .related summary {
+  cursor: pointer;
+  font-weight: 650;
   color: var(--accent-deep);
 }
-.rust-run tbody tr + tr > * {
-  border-top: 1px solid var(--line);
+.purpose p, .recorded p, .related details {
+  margin-top: 12px;
+  color: var(--body);
 }
-.rust-run td,
-.rust-run tbody code {
-  font: 520 13px/1.45 var(--mono);
-  overflow-wrap: anywhere;
+.purpose a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.rust-run td {
-  font-weight: 650;
+.catalog-key {
+  color: var(--body);
+  font-size: 15px;
+  margin-bottom: 26px;
 }
-.rust-run [role='img'] {
-  display: inline-flex;
-  vertical-align: middle;
-  margin: -2px 4px 0 0;
-}
-.rust-run .matched {
-  color: var(--string);
-}
-.rust-run .missed {
-  color: var(--num);
-}
-.rust-run > p {
-  margin-top: 9px;
-  font-size: 14px;
+.chapter small {
+  margin-left: auto;
+  font-weight: 550;
+  font-size: 12px;
   color: var(--quiet);
 }
-.rust-reading h3 {
-  margin: 14px 0 4px;
-  font-size: 16px;
-  letter-spacing: -0.01em;
+.chapter small + .i-next {
+  margin-left: -6px;
 }
-.rust-reading {
+.find-live,
+.chapter li[data-index*="live wasm"] small {
+  color: var(--string);
+  font-weight: 700;
+}
+.find-live {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.live {
+  border-top: 1px solid var(--edge);
+  background: var(--paper);
+  padding: 16px 19px;
+  font-size: 15px;
+  scroll-margin-block: 24px;
+}
+.live .arguments,
+.live label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.live .arguments {
+  margin: 13px 0 16px;
+}
+.live label {
+  font: 550 14px var(--mono);
+  gap: 8px;
+}
+.live input {
+  background: var(--hint);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 9px;
+  width: 15ch;
+  font-size: 16px;
+}
+.live input[max="255"] {
+  width: 8ch;
+}
+.live .primary {
+  font-size: 15px;
+  padding: 8px 14px;
+  gap: 6px;
+}
+.live button[type="reset"] {
+  color: var(--accent-deep);
+  font-weight: 620;
+}
+.live output {
+  display: block;
+  background: var(--hint);
+  padding: 10px 14px;
+  border-radius: 7px;
+  color: var(--string);
+  font: 600 14px/1.6 var(--mono);
   overflow-wrap: anywhere;
 }
-.rust-evidence {
+.live output.blocked {
+  color: var(--num);
+}
+.live .scope {
+  margin-top: 10px;
+  font-size: 14px;
+}
+.live .scope a {
+  font-weight: 650;
+}
+.proof-files, .recorded {
+  margin: 22px 0;
+  scroll-margin-block: 20px;
+}
+.proof-files > summary {
+  margin-bottom: 18px;
+}
+.preview pre {
+  padding: 16px 20px;
+  border-left: 4px solid var(--accent);
+  background: var(--hint);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.preview h2 {
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+.experiment {
+  margin-top: 30px;
+}
+@media (max-width: 720px) {
+  .purpose {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    font-size: 15px;
+  }
+  .catalog-key {
+    margin-bottom: 22px;
+  }
+}
+
+.rattle-evidence {
+  overflow-wrap: anywhere;
   margin: 10px 0 0;
   padding: 10px 14px;
   border-radius: 9px;
@@ -1564,63 +1629,7 @@ article summary {
   color: var(--terminal);
   white-space: pre-wrap;
 }
-.rust-evidence code {
+.rattle-evidence code {
   font-size: 13px;
   line-height: 1.55;
-}
-.rust-repeat {
-  display: inline-block;
-  margin-top: 8px;
-  font-size: 14px;
-}
-@container (min-width: 566px) {
-  .rust-run thead {
-    clip-path: inset(0 round 9px 9px 0 0);
-  }
-}
-@container (max-width: 565px) {
-  .rust-run table,
-  .rust-run caption,
-  .rust-run thead,
-  .rust-run tbody {
-    display: block;
-  }
-  .rust-run caption {
-    padding: 10px;
-  }
-  .rust-run caption strong {
-    display: block;
-  }
-  .rust-run tr {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .rust-run th,
-  .rust-run td {
-    padding: 7px 5px;
-  }
-  .rust-run tr th:first-child {
-    grid-column: 1 / -1;
-    text-align: center;
-    padding-bottom: 0;
-  }
-  .rust-run tbody tr + tr td {
-    border-top: 0;
-  }
-  .rust-run thead th:first-child {
-    position: absolute;
-    clip-path: inset(50%);
-  }
-}
-@container (max-width: 275px) {
-  .rust-run td,
-  .rust-run tbody code {
-    font-size: 12px;
-  }
-  .rust-run td {
-    padding-inline: 3px;
-  }
-  .rust-run [role='img'] {
-    margin-right: 2px;
-  }
 }

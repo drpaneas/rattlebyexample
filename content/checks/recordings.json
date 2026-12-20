@@ -44,7 +44,7 @@
     "diagnostic": "src/Lib.antt:5:19: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `0 ≡ old + 1`, at `old` = `0`"
   },
   "named-clauses": {
-    "fingerprint": "23e05ef1bec3d063c459e90c6ae3ccf8625ae96bc21d9bb3d33c33bceb492d9a",
+    "fingerprint": "1f68f9ce6fd4578024cf417668f221344b4d035f054c08ccab30cfc3456101cb",
     "diagnostic": "src/Lib.antt:4:17: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `n - 0 ≤ 0 + 1`, at `n - 0` = `2`, `n` = `2`"
   },
   "open-goals": {
@@ -56,8 +56,8 @@
     "diagnostic": "src/Lib.antt:4:19: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `a / 2 + b < 256`, at `a / 2` = `1`, `a` = `2`, `b` = `255`, `a % 2` = `0`\n  (to paste this, add: from Prim.Native.Nat use ◌%◌)"
   },
   "testing": {
-    "fingerprint": "a47af3e814783925e007d6cd1508a79d9ba7127b7b5dd27e5de3e16aa5a7b41f",
-    "diagnostic": "src/Lib.antt:7:27: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `cond (eqb even 2) 0 (even / 2) + cond (eqb even 2) 0 (even / 2) ≡ even`, at `cond (eqb even 2) 0 (even / 2)` = `0`, `even` = `2`\n  `even / 2` = `1`, `compare even 2` = `eq`, `eqb even 2` = `true`, `even % 2` = `0`\n  (to paste this, add: from Prim.Native.Nat use compare, eq; from std.Bool use true)"
+    "fingerprint": "d2be7975093769829d7a714c58f3c838b554a6d3a954ee7a9a15eba112b6c35f",
+    "diagnostic": "src/Lib.antt:5:27: NoProofFound: in `claim`: change the statement, or bring in a hypothesis that rules out the values shown — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `even / 4 * 2 + even / 4 * 2 ≡ even`, at `even / 4` = `0`, `even` = `2`, `even / 2` = `1`, `even % 4` = `2`, `even % 2` = `0`"
   },
   "specifications": {
     "fingerprint": "706239b48bab683e8a31a12fd2ac7e5cc3235b181fdfc0c9b1f78ebd13883df7",

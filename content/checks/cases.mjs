@@ -91,9 +91,9 @@ export const cases = {
   },
   'named-clauses': {
     working: '(n / 2, n - n / 2)', broken: '(0, n)',
-    goal: '(n : ℕ) → n < 100 → let left : ℕ = @ in n - left ≤ left + 1',
+    goal: '(n : ℕ) → n < 256 → let left : ℕ = @ in n - left ≤ left + 1',
     args: 'n bound', terms: ['n / 2', '0'],
-    claim: 'Both builds include the exercise’s extra clause, `ensures balanced { result.1 ≤ result.0 + 1 }`. The second share can exceed the first by at most one.',
+    claim: 'After adding the third promise, this split passes for every byte. Try giving all the coins to one child.',
     question: 'Giving everything to the second person passes sum and ordered. Will the new clause catch it?',
     reason: 'At n = 2 the gap is already two. The original contract alone would allow this split. The new proof depends on asking for balance explicitly.',
   },
@@ -114,12 +114,12 @@ export const cases = {
     reason: 'The proof stops at `omega`. With `a = 2` and `b = 255`, the edited sum is 1 + 255. Halving both operands is what kept it below 256.',
   },
   testing: {
-    working: 'even / 2', broken: 'if even == 2 { 0 } else { even / 2 }',
+    working: 'even / 2', broken: '(even / 4) * 2',
     goal: '(even : ℕ) → even < 256 → even % 2 ≡ 0 → let half = @ in half + half ≡ even',
-    args: 'even byte divides', terms: ['even / 2', 'cond (eqb even 2) 0 (even / 2)'],
+    args: 'even byte divides', terms: ['even / 2', '(even / 4) * 2'],
     claim: 'Every even input must equal the sum of two copies of the answer.',
-    question: 'The edit changes the answer only for 2. The test inputs 0 and 8 still give the expected values. Will the tests get to run?',
-    reason: 'The build stops before the tests run. Rattle found `even = 2`. The function returns 0, so doubling the result gives 0 when the contract requires 2.',
+    question: 'Split into quarters first, then take two quarters. The answers for 0 and 8 still look right. What happens to a pair of coins?',
+    reason: 'The build stops before the tests run. Try 2 by hand. Each quarter rounds down to zero. Two such quarters still give zero, breaking the promise.',
   },
   specifications: {
     working: 'count * 2', broken: 'count + 1',

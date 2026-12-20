@@ -136,12 +136,15 @@ function linear() {
   return [
     step('Issue a pass', 'A passenger has one pass for seat 12. Would reading the number off the pass be enough to collect it?',
       'One intact pass for seat 12.', pass + snake(229, 36, 2)),
-    step('Try reading the number', 'Suppose we just read `pass.0`. That copies 12 and leaves the pass intact. We would still owe the compiler a use of the pass.',
+    step('Try reading the number', 'Reading `pass.0` copies 12. The pass is still intact. If we returned now, the compiler would flag the unused pass.',
       'Reading the number leaves a whole pass and a separate byte containing 12.', pass + arrow(137, 54, 206) +
         crate(230, 54, 12, 'mint') + label(230, 85, 'one byte')),
     step('Unpack it instead', 'In the program, `collect` takes the pass and `let Pass(seat) = pass` takes it apart. Only the seat number comes back. There’s no pass to collect twice.',
       'The wrapper has been consumed. The seat number 12 remains.', snake(86, 36, 2) + label(86, 85, 'no pass left') +
         arrow(137, 54, 206) + crate(230, 54, 12, 'mint') + label(230, 85, 'seat')),
+    step('What if we issue two?', 'Imagine creating `Pass(12)` twice. We could collect each pass once and still have two people claiming the same seat. Which rule would the booking system need to add?',
+      'Two different passes carry the same seat number, 12.',
+      ticket(86, 54, 'Pass(12)') + ticket(234, 54, 'Pass(12)') + label(86, 85, 'first pass') + label(234, 85, 'second pass')),
   ]
 }
 
@@ -268,8 +271,8 @@ function search() {
     step('One crate left',
       'The final comparison gives `Ok(5)`. We narrowed the search from 8 crates to 4, then 2, then 1. With 16 crates we’d need just one more halving. That’s logarithmic growth, written `O(log n)`.',
       'The last matching crate weighs 20 kg and sits at index 5.', row(5, 1, 5)),
-    step('Read the guarantee',
-      'Rust allows either matching index. On a sorted slice, Rattle’s contract says every crate after a match must be heavier. Index 4 fails that test. Which crate proves it?',
+    step('Check the last match',
+      'For this sorted row, the library promises that every crate after the returned index is heavier than 20 kg. Which crate rules out index 4?',
       'Both 20 kg crates are highlighted. The second one rules out index 4 as the last match.',
       row(4, 2, 4) + label(78, 20, '20 < 20 ?', 'large') + label(256, 21, 'also 20', 'index') + arrow(239, 30, 214)),
     step('Where would 22 go?',
@@ -330,7 +333,7 @@ function traits() {
 }
 
 function named() {
-  function booth(which) {
+  function booth(which, again = false) {
     const fares = [[10, 'regular'], [6, 'reduced']]
     const y = (i) => 24 + 40 * i
     const table = fares.map(([price, fare], i) => label(69, y(i), fare) +
@@ -338,15 +341,18 @@ function named() {
     return table + bracket(38, 81, 97) + label(86, 94, 'one route') +
       (which === undefined ? snake(226, 36, 2) :
         arrow(143, y(which), 178) + tile(227, y(which), 86, which ? 'OffPeak' : 'default', 'lilac') +
-        label(226, which ? 31 : 70, 'price = ' + fares[which][0], 'large'))
+        label(226, which ? 31 : 70, 'price = ' + fares[which][0], 'large') +
+        (again ? label(226, 91, 'third call') : ''))
   }
   return [
     step('One route, two fares', 'We’ll pass the same route to `quote` twice. It holds both prices. Which one do we get if we call `quote(&route)`?',
       'A single route stores a regular fare of 10 and a reduced fare of 6.', booth()),
     step('Use the default', 'With no name supplied, Rattle uses the default implementation of `Fare` for `Route`. Its method reads `regular`.',
       'The default implementation selects the regular fare of 10.', booth(0)),
-    step('Ask for OffPeak', 'The name in `quote::<OffPeak>(&route)` selects the method that reads `reduced`. We pay 6. What would one more plain `quote(&route)` give us? Still 10.',
+    step('Ask for OffPeak', 'The name in `quote::<OffPeak>(&route)` selects the method that reads `reduced`. We pay 6. What would one more plain `quote(&route)` give us?',
       'OffPeak selects the reduced fare of 6. Both original prices remain on the route.', booth(1)),
+    step('Try a third call', 'If we added `quote(&route)` again, we’d get 10. The name `OffPeak` affects only the call where we supply it. Both prices are still on the route.',
+      'An additional call without a name would use the default and return 10 again.', booth(0, true)),
   ]
 }
 
@@ -361,9 +367,9 @@ function closures() {
   return [
     step('Remember the group', 'The closure `fits` borrows `group` from `main`. That gives us one side of the comparison. Each call will supply the seat count.',
       'The closure remembers a group of four passengers and waits for a seat count.', leg(0)),
-    step('Five seats on the first leg', 'All four passengers fit. Is that enough to book the trip? The `&&` still needs the answer for the next leg.',
+    step('Five seats on the first leg', 'The first call is `fits(5)`. All four passengers fit. Is that enough to book the trip?',
       'Five seats for four passengers. The first call returns true.', leg(5)),
-    step('Three seats on the second leg', 'The number of seats changed, but the group is still four. One passenger has nowhere to sit. The second test fails, so `both` returns `false`.',
+    step('Three seats on the second leg', 'The second call is `fits(3)`. The group is still four, so one passenger has nowhere to sit. The test fails and `both` returns `false`.',
       'Three seats for the same four passengers. The second call returns false and the whole trip fails.', leg(3)),
   ]
 }
