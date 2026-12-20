@@ -159,7 +159,7 @@ function inx() {
   // Two sequences use opposite incoming carry bits. A fresh setup separates them.
   const states = [
     [0x7f, 0, 'Start at 127', 'Each square holds one bit. The leftmost bit, bit 7, is clear. Carry starts clear too. Which bits flip when we increment X?'],
-    [0x80, 0, 'Cross the sign boundary', 'All seven low bits flip to zero and bit 7 turns on. The result is 128, so N must be 1. The test `next > 128` would miss this exact byte.'],
+    [0x80, 0, 'Cross the sign boundary', 'All seven low bits flip to zero and bit 7 turns on. The result is 128, or `$80` in hexadecimal. Read bit 7 to find the new value of N.'],
     [0xfe, 1, 'Set up a second run', 'Start again with X at 254 and carry set. Bit 7 is already on. What happens to the low bit on the first increment?'],
     [0xff, 1, 'Fill the register', 'One more makes 255. Every bit is now set. An ordinary byte addition would need room for the next result, 256.'],
     [0x00, 1, 'Wrap back to zero', 'The low eight bits of 256 are all zero. Z turns on and N turns off. Carry is still 1 because it started at 1. What if it had been clear?'],

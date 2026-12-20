@@ -1,0 +1,60 @@
+Rattle by Example / seat-cutoff
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 d22b387ddb021e1a09b1de3be7ea207f8fba1dd7651194ad17e055fd440af777
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py seat-cutoff
+
+Original file SHA-256 3c36f28dcb7b522d9c9232df50a68bba109b4fed203bd94e9e281cc4ba326af4
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //break-and-continue:break_and_continue
+Status 0
+$ bazel-bin/break-and-continue/break_and_continue
+Status 0
+1
+3
+5
+
+Replace in src/main.rt
+if n == 7 {
+With
+if n == 6 {
+
+Control file SHA-256 385d3610aba1794014cf7de77cd400ebff4e212ce55981d9877986e78981d791
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-p1hvv0s4:break_and_continue
+Status 0
+$ bazel-bin/probe-p1hvv0s4/break_and_continue
+Status 0
+1
+3
+5
+
+--- src/main.rt
++++ src/main.rt
+@@ -1,11 +1,11 @@
+ #[unconfined]
+ fn main() {
+     for n in 1u8..10 {
++        if n % 2 == 0 {
++            continue;
++        }
+         if n == 6 {
+             break;
+-        }
+-        if n % 2 == 0 {
+-            continue;
+         }
+         println!("{n}");
+     }
+
+Edited file SHA-256 ee23641c40520cc64b8df091fc23164cda290ea306e27b6b43e3bceb39329488
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-p1hvv0s4:break_and_continue
+Status 0
+$ bazel-bin/probe-p1hvv0s4/break_and_continue
+Status 0
+
+Program output
+1
+3
+5
+7
+9

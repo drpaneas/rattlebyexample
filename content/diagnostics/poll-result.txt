@@ -1,0 +1,39 @@
+Rattle by Example / poll-result
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 e58dd7b8230062e03eff1c50e88f3d0ac2d797147c41cab07e01ac8c4aafae11
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py poll-result
+
+Original file SHA-256 f7f2334d925428108b1b2fd65d908643886cc96379fa842d1aa9af486daab8a5
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/blocks:blocks
+Status 0
+
+--- src/main.rt
++++ src/main.rt
+@@ -11,11 +11,7 @@
+     ensures { (last : F) × F-Future.reaches future last (Poll.Ready result) }
+ {
+     let mut context = Context::from_waker(Waker::noop());
+-    loop {
+-        if let Poll::Ready(output) = F::poll(&pin mut future, &mut context) {
+-            return output;
+-        }
+-    }
++    return F::poll(&pin mut future, &mut context);
+ }
+ 
+ async fn nothing() {}
+
+Edited file SHA-256 c0155d20df4426159fb25d688de58454c98f20f29f5eb5a65084200aec1e2ab6
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 @rattle//tests/programs/blocks/probe-rhun4s9z:blocks
+Status 1
+
+Compiler output
+error: expected `F::Output`, found `Poll<F::Output>`
+  --> external/rattle+/tests/programs/blocks/probe-rhun4s9z/src/main.rt:14:12
+   |
+14 |     return F::poll(&pin mut future, &mut context);
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+found 1 error

@@ -2,7 +2,7 @@
   {
     "slug": "rust-bug",
     "title": "The binary search bug",
-    "intro": "Two record numbers fit in 32 bits. Their sum might need 33. What goes wrong if we discard that extra bit before dividing by two?",
+    "intro": "A binary search has narrowed a file of four billion records to its last billion. The program builds and prints an index. Would you trust that index for the next lookup?",
     "files": [
       {
         "path": "src/main.rt",
@@ -10,7 +10,7 @@
         "notes": [
           {
             "line": 1,
-            "text": "This module selects a Rattle dialect where ordinary `+` panics on overflow. Why does the second calculation ask explicitly for a wrapping sum?"
+            "text": "This module selects a Rattle dialect that checks ordinary addition for overflow at runtime. Compare the addition in `midpoint` with the one in `main`."
           },
           {
             "line": 3,
@@ -26,11 +26,11 @@
           },
           {
             "line": 12,
-            "text": "For the large window we deliberately skip `midpoint`. Its ordinary addition would panic. The explicit `wrapping_add` shows what happens if we keep only the low 32 bits of 7,000,000,000."
+            "text": "For the large window, `main` uses `wrapping_add` directly. This operation keeps the low 32 bits of the sum, even when the mathematical sum needs 33 bits."
           },
           {
             "line": 13,
-            "text": "The wrapped sum is 2,705,032,704. Halving it sends the search back to records it already ruled out. The correct probe is 3,500,000,000."
+            "text": "The second line prints half the wrapped sum. Compare that index with both ends of the current search window."
           }
         ]
       }
@@ -39,8 +39,8 @@
       "label": "Expected output",
       "text": "15\n1352516352"
     },
-    "try": "Replace the last two lines inside `main` with `println!(\"{}\", midpoint(low, high));`. Does the program still print the wrong index?",
-    "answer": "In this dialect the first line still prints 15. Then `low + high` panics before the division runs. The explicit wrap in the original code let us inspect a different failure mode of the same formula.",
+    "try": "A colleague adds a check that the printed index is below 4,000,000,000, the size of the file. Would it catch this bug? Which bounds should you check before reading the record?",
+    "answer": "The printed index, 1,352,516,352, is inside the file. The search has already ruled out every index below 3,000,000,000. Check both `low ≤ index` and `index < high` to keep the lookup inside the current window.",
     "refs": [
       "rattle/tests/dialect/README.md",
       "rattle/library/core/src/num/unsigned/arithmetic.rt",
@@ -79,8 +79,8 @@
       "label": "Test results",
       "text": "Window    Expected   Actual\n[10, 20)     15        15  pass\n[10, 11)     10        10  pass"
     },
-    "try": "Add `assert_eq!(midpoint(2_147_483_643, 2_147_483_653), 2_147_483_648);` to the first test. What fails first?",
-    "answer": "The addition panics at 4,294,967,296, exactly one past the largest `u32`. The assertion never gets to compare its arguments. Keep this case as a regression test for the repair. A test chosen at the boundary can be much more useful than another thousand small examples.",
+    "try": "Add `assert_eq!(midpoint(2_147_483_643, 2_147_483_653), 2_147_483_648);` to the first test. Does the assertion get to compare two numbers? What changes if you shift the whole window one place left?",
+    "answer": "The sum reaches 4,294,967,296, one past the largest `u32`. Addition panics before the assertion can compare anything. Moving both endpoints left by one lowers the sum by two, so the addition fits and the midpoint is 2,147,483,647. Keep both windows as regression tests.",
     "refs": [
       "rattle/tests/runner/README.md",
       "rattle/compiler/base/tests/src/lib.rt",
@@ -91,7 +91,7 @@
   {
     "slug": "weak-contract",
     "title": "A promise that misses the point",
-    "intro": "A proposed midpoint always lies between the endpoints, including the endpoints themselves. Could the function keep that promise and still give the wrong answer? Think back to the seven coins.",
+    "intro": "Remember the seven coins? Keeping every coin and putting the smaller share first still allowed an unfair split. What does a promise to stay between two endpoints tell us about finding the middle?",
     "files": [
       {
         "path": "src/lib.rt",
@@ -120,8 +120,8 @@
       "label": "What the rule accepts",
       "text": "low    high    returned    midpoint\n 10     11        10          10\n 10     20        10          15\n 20     20        20          20"
     },
-    "try": "Could the function return `high` and still keep both promises? Which record would a search of `[10, 11)` try to read?",
-    "answer": "Yes. Both bounds permit 11, which is already outside the window. The one-record test catches a mistake that this proof allows. The next lesson asks for the exact average rounded down.",
+    "try": "Under the range promise alone, could a different implementation always return `high`? Which record would a search of `[10, 11)` try to read?",
+    "answer": "Yes. Both inequalities permit 11, but the only record in this window is 10. The one-record test catches a mistake that the range promise allows. To pin down the midpoint, ask for the average rounded down.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/docs/REFERENCE.md",

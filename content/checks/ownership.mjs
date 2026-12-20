@@ -10,8 +10,9 @@ export const ownership = {
     working: 'fn fits(name: &String, limit: usize) -> bool {\n    name.len() <= limit\n}',
     broken: 'fn fits(name: &String, limit: usize) -> bool {\n    name.push(\'!\');\n    name.len() <= limit\n}',
     claim: 'The sign and the printer can both read the station name through shared references.',
-    question: 'Can `fits` add punctuation to the station name before measuring it?',
-    reason: '`push` needs exclusive access to the string. The parameter `name: &String` gives the helper only a shared borrow.',
+    question: 'Can `fits` add `!` before measuring the name? If the sign could make that change, which name would the printer receive next?',
+    reason: 'The call to `push` needs exclusive access. The parameter `name: &String` provides a shared borrow.',
+    trace: 'Both readers refer to the same string. If the sign added punctuation, the printer would receive `Oxford!` even though it never requested a change.',
   },
   'mutable-borrows': {
     working: 'let mut platform = 3u8;\nlet before = reroute(&mut platform, 7);',
@@ -39,7 +40,7 @@ export const ownership = {
     working: '#[derive(Clone, Copy)]\nstruct Seat(u8);',
     broken: '#[derive(Drop)]\nstruct Seat(u8);',
     claim: '`Copy` lets the receipt take a copy of the seat while the original stays available for the slip.',
-    question: 'With only `Drop`, who owns the seat after we create the receipt?',
+    question: 'With only `Drop`, who owns the seat after we create the receipt? Which later line needs that seat again?',
     reason: 'The receipt now owns the seat. `Drop` permits discarding a value. Copying it needs separate permission, so the later assignment to `slip` tries to reuse a moved value.',
   },
   methods: {

@@ -12,38 +12,33 @@ function verdict(x, y, valid) {
 }
 
 function contract() {
-  function call(x, n) {
-    const allowed = n < 255
-    const result = allowed ? 'returns ' + (n + 1) : 'no call'
-    const valid = allowed && n + 1 === 255
-    const reason = !allowed ? 'requires fails' : valid ? 'last_step ok' : 'last_step fails'
-    return tile(x, 21, 86, 'next(' + n + ')') + label(x, 46, result) +
-      verdict(x, 68, valid) + label(x, 91, reason)
-  }
-  function crossing(n, returning = false) {
-    const allowed = n < 255
-    const path = returning ? arrow(217, 51, 103) : arrow(103, 51, allowed ? 217 : 145)
+  function crossing(returning) {
     return label(63, 24, 'last_step') + label(257, 24, 'next') +
-      tile(63, 51, 68, returning ? n + 1 : n, returning ? 'mint' : 'gold') +
-      tile(257, 51, 68, allowed ? `${n} + 1` : '—', allowed ? 'lilac' : 'gray') +
-      path + (allowed ? snake(160, 21, 1.5) : verdict(160, 51, false)) +
+      tile(63, 51, 68, returning ? 255 : 254, returning ? 'mint' : 'gold') +
+      tile(257, 51, 68, '254 + 1', 'lilac') +
+      (returning ? arrow(217, 51, 103) : arrow(103, 51, 217)) + snake(160, 21, 1.5) +
       label(106, 84, returning ? 'ensures' : 'requires', 'index') +
-      label(207, 84, returning ? '255 = 254 + 1' : `${n} < 255`, 'large')
+      label(207, 84, returning ? '255 = 254 + 1' : '254 < 255', 'large')
   }
   return [
     step('Who checks the input?',
       'The caller wants to pass 254 to `next`. Its first job is to prove `254 < 255`. That leaves room for one more. What can the caller expect back?',
-      'The caller supplies 254, which meets the requirement.', crossing(254)),
+      'The caller supplies 254, which meets the requirement.', crossing(false)),
     step('Send the promise back',
       'Now `next` owes the caller a proof. If it returns, its answer equals the input plus one. That gives `last_step` exactly the 255 it promised.',
-      'The postcondition gives the caller 254 plus 1, or 255.', crossing(254, true)),
-    step('Try calling with 255',
-      'The caller would have to show `255 < 255`. The build rejects this call before the program runs. What happens if we go down to 253?',
-      'The argument 255 fails the precondition. No call takes place.', crossing(255)),
-    step('Check both promises',
-      'With 253, the call is allowed and the answer is 254. Now the caller has a problem. It promised to return 255. Which line would you change to keep that promise?',
-      '254 works. 255 breaks the precondition. 253 is allowed but gives 254, which breaks the caller’s promise.',
-      call(57, 254) + call(160, 255) + call(263, 253)),
+      'The postcondition gives the caller 254 plus 1, or 255.', crossing(true)),
+    step('Work backwards from 255',
+      'Suppose we only know that `next` adds one and that `last_step` must return 255. Which input can make both promises hold?',
+      'The missing input plus one must equal 255.',
+      label(80, 20, 'input') + label(240, 20, 'result') +
+      tile(80, 51, 84, '?') + arrow(128, 51, 192) + tile(240, 51, 84, 255, 'mint') +
+      label(160, 83, '? + 1 = 255', 'large')),
+    step('Try the neighbours',
+      'We need 254. Now move one step in each direction. For each new input, ask first whether the call is allowed and then whether it delivers what the caller needs.',
+      'Compare 253 and 255 with 254. Check the input condition before the result.',
+      label(160, 17, 'argument to next') +
+      tile(64, 46, 72, 253) + tile(160, 46, 72, 254, 'mint') + tile(256, 46, 72, 255) +
+      label(80, 84, 'n < 255 ?', 'large') + label(230, 84, 'n + 1 = 255 ?', 'large')),
   ]
 }
 
@@ -196,51 +191,50 @@ function localProofs() {
 }
 
 function testing() {
-  function check(input, expected) {
-    const allowed = input % 2 === 0
-    const assertion = allowed ? input / 2 + ' == ' + expected : 'no run'
-    const outcome = !allowed ? 'blocked' : input / 2 === expected ? 'passes' : 'panics'
-    return label(82, 17, 'build') + label(238, 17, 'test') +
-      tile(82, 44, 108, 'half(' + input + ')') + tile(238, 44, 108, assertion, allowed ? 'lilac' : 'gray') +
-      (allowed ? arrow(140, 44, 180) : verdict(160, 44, false)) +
-      label(82, 79, allowed ? 'even' : 'odd', 'large') + label(238, 79, outcome, 'large')
-  }
-  function board(stage) {
-    const lamps = { '#4f4167': '', '#a9ffe0': '', '#ffc268': '' }
+  function board(contract) {
+    const lamps = { '#4f4167': '', '#a9ffe0': '' }
     for (let i = 0; i < 128; i++) {
       const n = 2 * i
-      const on = stage === 2 || n === 0 || n === 8
-      const color = on ? '#a9ffe0' : stage === 1 && n === 2 ? '#ffc268' : '#4f4167'
+      const color = contract || n === 0 || n === 8 ? '#a9ffe0' : '#4f4167'
       lamps[color] += `M${38 + (i % 16) * 9} ${24 + Math.floor(i / 16) * 9}h6v6h-6z`
     }
     const panel = `<path fill="#291942" d="M32 17h153v3h3v77h-3v3H32v-3h-3V20h3z"/>
       <path fill="#8576a6" d="M32 20h153v76H32z"/>
       <path fill="#171b34" d="M34 22h149v73H34z"/>` +
       Object.entries(lamps).map(([color, d]) => d && `<path fill="${color}" d="${d}"/>`).join('')
-    const heading = ['tests', 'untested', 'contract'][stage]
-    const value = ['0 and 8', '2', '128 inputs'][stage]
-    return panel + (stage === 1 ? '<path class="pointer" d="M45 6h10v3h-2v3h-2v3h-2v-3h-2V9h-2z"/>' : '') +
-      snake(241, 15, 1.5) + label(241, 53, heading) + label(241, 76, value, 'large')
+    return panel + snake(241, 15, 1.5) + label(241, 53, contract ? 'contract' : 'tests') +
+      label(241, 76, contract ? '128 inputs' : '0 and 8', 'large')
   }
   return [
-    step('Start with a passing test',
-      'The build checks that 8 is even. When the test runs, it compares the answer with 4. Which step would catch an odd input?',
-      'The build accepts the even input 8. The test compares 4 with 4 and passes.', check(8, 4)),
-    step('Pass 7',
-      'The caller must prove that 7 is even. The build stops here. Neither test runs.',
-      'The input 7 fails the precondition during the build. Testing cannot start.', check(7, 4)),
-    step('Expect 5',
-      'Restore 8 and change the expected answer to 5. The call meets its precondition. This time the test runs and panics because 4 differs from 5.',
-      'The build accepts 8. The test compares 4 with 5 and panics.', check(8, 5)),
+    step('Check the input first',
+      'Look at `halves_eight`. Before the test can run, the caller must show that 8 is even. Is that enough to know the assertion will pass?',
+      'The build checks 8 modulo 2. The test still has an answer to compare.',
+      label(82, 17, 'build') + label(238, 17, 'test') +
+      tile(82, 44, 108, '8 % 2 = 0') + arrow(140, 44, 180) + tile(238, 44, 108, '? == 4', 'gray') +
+      label(82, 79, 'even', 'large') + label(238, 79, 'compare', 'large')),
+    step('Follow the call to half(8)',
+      'The build checks that 8 is even. When the test runs, it compares the answer with 4. Which other input do the tests cover?',
+      'The build accepts 8 as an even input. The test compares 4 with 4 and passes.',
+      label(82, 17, 'build') + label(238, 17, 'test') +
+      tile(82, 44, 108, 'half(8)') + arrow(140, 44, 180) + tile(238, 44, 108, '4 == 4', 'lilac') +
+      label(82, 79, 'even', 'large') + label(238, 79, 'passes', 'large')),
+    step('Find the check for zero',
+      'The other test, `keeps_zero`, has no `assert_eq!`. Its own `ensures` clause asks the compiler to prove the result is 0. What does doubling the answer have to give?',
+      'The contract of half gives r plus r equals zero, so the result must be zero.',
+      label(160, 19, 'keeps_zero') + tile(65, 53, 98, 'half(0)') + arrow(120, 53, 169) +
+      tile(225, 53, 98, 'r + r = 0', 'lilac') + label(225, 84, 'r = 0', 'large')),
     step('Look at the test inputs',
-      'Restore the original tests. Each lamp represents one even byte, starting with 0, 2, 4, 6, 8. Our tests use 0 and 8. What protects the other 126 answers?',
-      'Of 128 even numbers, just 0 and 8 light up for the tests.', board(0)),
-    step('Try a different calculation',
-      'Suppose we divide by 4 and then multiply by 2. That still gives the right answers for 0 and 8. What happens to 2 when we divide it by 4?',
-      'The second lamp represents 2, an input neither test tries.', board(1)),
-    step('Cover every even byte',
-      'Integer division rounds down. We get `0 × 2 = 0`, yet only 1 doubles to 2. This breaks the contract, so the build stops before the tests run.',
-      'All 128 lamps light up to show the inputs covered by the contract.', board(2)),
+      'Each lamp represents an even byte. The two tests light up 0 and 8. What can we say about the other 126 inputs?',
+      'Only the lamps for 0 and 8 light up for the tests.', board(false)),
+    step('Read the promise',
+      'For every even byte, doubling the answer must recover the input. Pick an even number the tests missed. How could you use that rule to check its answer?',
+      'All 128 lamps light up to show the inputs covered by the contract.', board(true)),
+    step('Compare two recipes on paper',
+      'Try taking two quarters instead of one half. At 8 both calculations give 4. What would be a more revealing test input?',
+      'Eight divided by two is four. Eight divided by four and then doubled also gives four.',
+      label(83, 22, 'one half') + label(237, 22, 'two quarters') +
+      tile(83, 51, 122, '8 / 2') + tile(237, 51, 122, '(8 / 4) * 2', 'lilac') +
+      label(83, 85, '4', 'large') + label(237, 85, '4', 'large')),
   ]
 }
 
@@ -287,14 +281,14 @@ function cases() {
       '<path class="pointer" d="M113 54h28v2h-28z"/>'
   }
   return [
-    step('Follow the upper path',
-      'With `x = 2` and `y = 5`, the test succeeds. The code returns `y`. The first proof arm knows `x < y`, so the specification picks `y` too.',
+    step('Find the branch called inl',
+      'The error points to `inl way`. In this proof that means the comparison succeeded. Follow the upper path in the working version for `max(2, 5)`. Which input does it return?',
       'Two is less than five. The true branch returns y, or 5.', fork(2, 5)),
-    step('Reverse the inputs',
-      'Now `5 < 2` is false. The second arm knows `x` is at least as large as `y`. Returning `x` gives us 5 again.',
+    step('Follow the other branch',
+      'For `max(5, 2)` the test `5 < 2` is false. The proof takes the `inr` arm. Now `x` is at least as large as `y`, so the code returns `x`.',
       'Five is greater than two. The false branch returns x, or 5.', fork(5, 2)),
     step('Which way does a tie go?',
-      'Five isn’t less than five. The tie takes the lower path. The second proof arm already covers equality, so two arms are enough.',
+      'Five isn’t less than five. The tie takes the lower path. The `inr` arm already covers equality, so two arms are enough.',
       'Five equals five. The false branch returns x.', fork(5, 5)),
   ]
 }
@@ -306,19 +300,21 @@ function ghostFields() {
     <path fill="#fff9ee" d="M-4 -8H4v2h-8zM-6 -6h2v2h-2z"/>
     <path fill="#291942" d="M-3 -3h2v3h-2zM3 -3h2v3H3z"/>
     <path fill="#ff93a3" d="M-6 0h3v1h-3zM5 0h2v1H5z"/></g>`
-  const check = (n) => ghost + crate(73, 78, n) +
-    label(191, 21, 'ghost field', 'index') + label(191, 40, `${n} % 2 = 0`, 'large') + verdict(254, 40, n % 2 === 0) +
-    label(191, 66, 'new promises', 'index') + label(191, 85, `${n} = 0`, 'large') + verdict(254, 85, n === 0)
+  const byte = crate(73, 78, 0)
+  const even = byte + ghost + label(191, 21, 'ghost field', 'index') +
+    label(191, 40, '0 % 2 = 0', 'large') + verdict(254, 40, true)
+  const promise = label(191, 66, 'new promises', 'index') +
+    label(191, 85, '0 = 0', 'large') + verdict(254, 85, true)
   return [
-    step('One byte, two claims',
-      'The crate holds just the byte 0. The ghost stands for the proof that 0 is even. The model exposes 0 to callers, exactly what `new` promised.',
-      'Zero passes the evenness check and matches the constructor’s promise.', check(0)),
-    step('Try storing 2',
-      'Two is even, so the byte satisfies the type’s rule. The constructor promised zero, and this value breaks that promise. What if we store 3?',
-      'Two passes the ghost field check but fails the promised result of zero.', check(2)),
-    step('Try storing 3',
-      'Three leaves a remainder of 1 when divided by 2. Now both the rule for the type and the promise of the constructor fail.',
-      'Three fails both requirements. It is odd and different from zero.', check(3)),
+    step('Read the stored byte',
+      'Start at the last line of `new`. The constructor puts 0 in the field `n`. What other field does the definition of `Even` mention?',
+      'The crate stores the byte 0 in the field n.', byte + label(191, 78, 'n = 0', 'large')),
+    step('Check the type’s rule',
+      'The ghost field holds a proof that dividing the byte by two leaves no remainder. Zero passes. This proof takes up no space in the crate.',
+      'The ghost represents a proof that zero is even.', even),
+    step('Check the constructor’s promise',
+      'The model lets us read `result` as the number in the crate. The constructor promises that number is zero. Which line makes this promise?',
+      'Zero passes the evenness check and matches the constructor’s promise.', even + promise),
   ]
 }
 

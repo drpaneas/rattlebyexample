@@ -152,8 +152,8 @@ function price() {
   return [
     step('Split 305 cents', 'Each group of 100 makes one dollar. We have three groups and five cents left. How should those two numbers look on the tag?',
       'Three dollars and five cents. The price tag shows a question mark.', split + tag('?')),
-    step('Try it without padding', 'Printing 3, a decimal point and 5 gives `$3.5`. A customer would read that as three dollars and fifty cents. Which digit is missing?',
-      'A tag reading $3.5 puts the 5 in the tenths place.', split + tag('$3.5')),
+    step('Place the cents', 'The rightmost digit counts single cents. The digit to its left counts groups of ten cents. How many groups of ten do we have?',
+      'There are two spaces for cents. The 5 belongs on the right.', split + tag('$3._5')),
     step('Give the cents two places', 'In `{change:02}` the 2 asks for two places. The 0 fills the empty place on the left. The number is still 5, and the text is now `05`.',
       'The price tag now reads $3.05.', split + tag('$3.05')),
   ]
@@ -419,7 +419,7 @@ function utf8() {
   return [
     step('One byte for c', 'Each crate holds one byte, written in hexadecimal. The first three letters each fit in one crate. Their positions and byte offsets agree.',
       'The bytes 63, 61 and 66 encode c, a and f at offsets 0, 1 and 2.', tape(0, 3)),
-    step('Two bytes for é', 'The pair `C3 A9` encodes a single `é`. The start is at offset 3. A cut at 4 would separate the two bytes.',
+    step('Two bytes for é', 'The pair `C3 A9` encodes a single `é`. It starts at offset 3. Where does the next character start?',
       'The fourth character spans byte offsets 3 and 4.', tape(3, 2)),
     step('Where does ! begin?', 'The exclamation mark is character number 4 when you count from zero, but it starts at byte 5. That’s the number `char_indices()` reports.',
       'The fifth character begins at offset 5, after the two bytes for é.', tape(5, 1)),

@@ -41,7 +41,7 @@
       "label": "Why the two formulas agree",
       "text": "gap = high − low\nhigh = low + gap\n\n  (low + high) / 2\n= (low + low + gap) / 2\n= low + gap / 2"
     },
-    "try": "For 3,000,000,000 and 4,000,000,000, what is the largest value the body has to compute? How large is the sum in the contract?",
+    "try": "For 3,000,000,000 and 4,000,000,000, write down the result of each operation in the body. Which result is largest? How large is the sum in the contract?",
     "answer": "The gap is 1,000,000,000. Half is 500,000,000. The largest new value is the answer, 3,500,000,000. The mathematical sum is 7,000,000,000. It appears only in the proof, so the machine never needs to store it.",
     "refs": [
       "rattle/library/std/src/collections/vec_deque/search.rt",
@@ -77,7 +77,7 @@
           },
           {
             "line": 8,
-            "text": "Replace lines 6 through 8 with `(low + high) / 2`. Plain Rattle asks you to prove `low + high < 4294967296` before division can even start."
+            "text": "Compare the operands of this `+` with those in the contract. Which sum does the machine actually have to store?"
           }
         ]
       }
@@ -86,8 +86,8 @@
       "label": "A counterexample by hand",
       "text": "low      2,147,483,643\nhigh     2,147,483,653\nsum      4,294,967,296  needs 33 bits\nu32 max  4,294,967,295\naverage  2,147,483,648  fits"
     },
-    "try": "Someone proposes adding `requires { low + high < 4294967296 }` to make the shorter implementation pass. Which windows could we no longer search?",
-    "answer": "Any window whose endpoints add up to 2³² or more would be excluded, including our original range from 3 to 4 billion. Keep the input domain and restore the gap calculation. A failed proof can sometimes mean the tactic needs help. Here an actual counterexample rules out the claim.",
+    "try": "A developer proposes adding `requires { low + high < 4294967296 }` to make the shorter implementation pass. Would that still let us search a single record at index 2,147,483,648?",
+    "answer": "No. That window ends at 2,147,483,649, so the sum is 4,294,967,297. The new rule excludes every window whose endpoints add up to 2³² or more, including the original range from 3 to 4 billion. Halving the gap first keeps all those calls legal.",
     "refs": [
       "rattle/docs/GUIDE.md",
       "rattle/compiler/proving/derivation/README.md",
@@ -98,7 +98,7 @@
   {
     "slug": "source-to-silicon",
     "title": "From source to silicon",
-    "intro": "One record remains. Its value is too small. If the next search starts at the same record, the loop gets stuck. What does adding one to the midpoint guarantee?",
+    "intro": "The record at the midpoint is too small. Where should the next search start? Follow one update of the lower bound from its Rattle contract to the exit status of an x86-64 program.",
     "files": [
       {
         "path": "src/main.rt",

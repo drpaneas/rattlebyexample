@@ -9,20 +9,26 @@ export function readResult(key) {
   assert(log.includes('Revision ' + revision + '\n'), key)
   assert(log.includes('Example and edit SHA-256 ' + manifest[key].fingerprint + '\n'),
     'Rebuild and record the changed example ' + key)
-  const [, kind, output] = log.match(/\n(Compiler output|Runtime output|Test excerpt)\n([\s\S]+)\n$/) || []
+  const [, kind, output] = log.match(/\n(Compiler output|Runtime output|Program output|Test excerpt)\n([\s\S]+)\n$/) || []
   assert(output, 'Missing Rattle result for ' + key)
+  // Use the last successful control. Some comparisons first prepare both
+  // versions in the same way, e.g. change the seat cutoff to an even number.
+  const control = log.split('\n--- ')[0]
+  const original = control.trimEnd().split('\n\n').at(-1).match(/\$ bazel-bin\/[^\n]+\nStatus 0\n([\s\S]+)$/)?.[1]
+  if (manifest[key].run) assert(original, 'Missing original run for ' + key)
   // Keep the call between two added lines in a borrowing example, and the
   // write between the old and new positions of a move.
   const hunk = log.split('\nEdited file SHA-256')[0].split('\n')
   const changed = l => /^[-+](?![-+])/.test(l)
   const patch = hunk.slice(hunk.findIndex(changed), hunk.findLastIndex(changed) + 1).join('\n')
   assert(patch, 'Missing patch for ' + key)
-  return { key, kind, output, patch }
+  return { key, kind, output, patch, original }
 }
 
 // In the larger examples, the most useful part of a handwritten proof
 // failure often comes several lines after the tactic's generic advice.
 const focus = {
+  'forgot-write': ['`known.args.count.old` = `0`', '`known.next.result` = `1`', '`known.args.count.new` = `0`'],
   'hello-world': ['mark the function `#[unconfined]`'],
   'environment-variables': ['`known.len.result` = 1'],
   'buffered-input': ['new = known.borrow-read_until-2.new} 32 record {old ='],
@@ -57,7 +63,6 @@ function excerpt(key, output) {
   if (key === 'wrong-expectation')
     return output.split('\n').filter(line => /^(ok |FAILED |\d+ passed)/.test(line))
       .map(line => line.startsWith('FAILED ') ? '<mark>' + escape(line) + '</mark>' : escape(line)).join('\n')
-  if (key === 'binary-search') return escape(output).replace('signal 4', '<mark>signal 4</mark>')
   const [first, ...others] = output.split(/\n(?=error: )/)
   const [message, location, ...body] = first.split('\n')
   // The byte after the session is the delimiter. Omit the generated arguments.
@@ -95,8 +100,16 @@ function excerpt(key, output) {
   return html.join('\n')
 }
 
-export function terminal({ key, kind, output }) {
-  return `<pre class="diagnostic" aria-label="${kind}"><code>${excerpt(key, output)}</code></pre>`
+export function terminal({ key, kind, output, original }) {
+  const block = (label, text) => `<pre class="diagnostic" aria-label="${label}"><code>${text}</code></pre>`
+  if (original) {
+    const changed = escape(output).replace('signal 4', '<mark>signal 4</mark>')
+    return `<div class="run-pair">
+      <figure><figcaption>Original run</figcaption>${block('Original output', escape(original))}</figure>
+      <figure><figcaption>After the change</figcaption>${block(kind, changed)}</figure>
+    </div>`
+  }
+  return block(kind, excerpt(key, output))
 }
 
 export function links(key) {
@@ -106,8 +119,9 @@ export function links(key) {
 export function diagnosticKeywords(slug) {
   return Object.entries(manifest).filter(([, edit]) => edit.slug === slug).map(([key]) => {
     const { output, kind } = readResult(key)
+    if (kind === 'Program output') return 'build passed program output ' + output
     if (kind !== 'Compiler output') return kind + ' panic ' + output
     const names = [...output.matchAll(/^    goal ([^,\n]+)/gm)].map(m => m[1])
-    return ['Rattle error compiler diagnostic', output.split('\n')[0], ...names].join(' ')
+    return ['compiler error diagnostic', output.split('\n')[0], ...names].join(' ')
   }).join(' ')
 }

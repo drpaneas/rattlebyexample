@@ -230,7 +230,7 @@
           },
           {
             "line": 14,
-            "text": "After writing two bytes, `split_at(2)` gives the pair `(ab, cde)`. Field `.1` keeps the unwritten suffix. The contract bounds `written` by the slice length but permits zero, so the loop has no guarantee of progress."
+            "text": "After writing two bytes, `split_at(2)` gives the pair `(ab, cde)`. Field `.1` keeps the unwritten suffix. The contract bounds `written` by the slice length but permits zero."
           }
         ]
       }
@@ -239,8 +239,8 @@
       "label": "Walkthrough",
       "text": "Waiting   Written   Remaining\nabcde        2      cde\ncde          3      empty → Ok(())"
     },
-    "try": "The first write sends `ab`. Change `.1` to `.0`. What will the program offer next? Would a second write that accepts all those bytes end the loop?",
-    "answer": "The split gives `(ab, cde)`. Keeping `.0` offers `ab` a second time and loses `cde`. If both bytes go through, the new split gives `(ab, empty)`, so `.0` keeps `ab` yet again. The proof needs the unwritten suffix after every successful write.",
+    "try": "Keep `.1`. The first write sends `ab` and the next succeeds with a count of zero. What does the third call receive? Does the contract guarantee the loop will finish?",
+    "answer": "Splitting `cde` at zero leaves all three bytes in the suffix, so the third call gets `cde` again. The contract allows any number of zero-byte writes. The loop can keep the right bytes waiting without ever making progress.",
     "refs": [
       "rattle/tests/programs/cat/src/main.rt",
       "rattle/tests/programs/cat/specs/Lib.antt",
@@ -318,7 +318,7 @@
           },
           {
             "line": 15,
-            "text": "Compare the bytes with both legal orders. Checking only the length would also accept `[7, 9, 0, 0]`."
+            "text": "The two comparisons check the contents of the log. Either worker can finish first. In both allowed orders a zero follows each worker’s byte."
           },
           {
             "line": 17,
@@ -331,8 +331,8 @@
       "label": "Expected output",
       "text": "Pairs intact? true"
     },
-    "try": "Replace the body of `append` with `log.lock().push(byte);` and `log.lock().push(0);`. Each statement releases its guard. Trace an order that prints `false`. What would a run that prints `true` tell you?",
-    "answer": "Worker 7 writes its byte and releases the lock. Worker 9 does the same. Then each appends its zero. The log reads `[7, 9, 0, 0]`, so the program prints `Pairs intact? false` and the four bytes. A run that prints `true` only tells you the pairs stayed together on that run. One guard across both pushes rules out this interleaving.",
+    "try": "Keep one guard for both pushes. Suppose the test checks only `[7, 0, 9, 0]`. Find a run where both pairs stay together but the test says `false`.",
+    "answer": "Worker 9 can take the lock first. It writes both bytes before worker 7 begins, so the log is `[9, 0, 7, 0]`. The shorter test accidentally requires worker 7 to win the lock. The second comparison accepts either order.",
     "refs": [
       "rattle/library/std/src/sync/mutex.rt",
       "rattle/tests/programs/cells/src/main.rt",
@@ -366,7 +366,7 @@
           },
           {
             "line": 14,
-            "text": "The worker must release the lock and can call only total operations while holding it. A second call to `locked.lock()` here would require `0 < 0`."
+            "text": "Follow the guard from `lock()` to `unlock()`. The worker must release the lock and can call only total operations while holding it."
           },
           {
             "line": 18,
@@ -393,8 +393,8 @@
       "label": "Walkthrough",
       "text": "Locked tally    50 + 50 → 100\nAtomic count    50 + 50 → 100\nExit status    100 + 100 → 200"
     },
-    "try": "A worker holds level 3, then takes level 1. Could it take the same level 1 lock again? In the code above, what would happen if the worker tried to take the level 0 lock twice before releasing it?",
-    "answer": "The first step works because `1 < 3`. Repeating a level would require `1 < 1` or `0 < 0`. The recorded build first asks for missing proof fields for the extra calls. The level rule explains why the second acquisition cannot be justified.",
+    "try": "A worker takes a level 3 lock, then a level 1 lock. It now needs a level 2 lock. Which guard could it release to make that possible?",
+    "answer": "While holding level 1, the worker would need `2 < 1`. Releasing the level 1 guard leaves just level 3, and `2 < 3` holds. If the worker needs all three locks together, it can take them in the order 3, 2, 1.",
     "refs": [
       "rattle/tests/programs/counter/src/main.rt",
       "rattle/tests/programs/counter/proofs/Invariants.antt",
@@ -406,12 +406,12 @@
     "target": "//tests/programs/counter:counter",
     "command": "bazel test //tests/programs/counter:counter_test",
     "preview": "let mut guard = locked.lock();\nof_locked = guard.add_one(of_locked);\nguard.unlock();",
-    "previewNote": "The example below uses just one numbered lock. Its level is 0, so there is no lower level to acquire while holding it. Watch where the worker releases the guard. The separate atomic counter lets the example compare two ways to count updates."
+    "previewNote": "The program uses one numbered lock at level 0. Each worker locks the tally, adds one and unlocks it. Then it updates a separate atomic counter. Watch where the guard ends before the next turn begins."
   },
   {
     "slug": "async-blocks",
     "title": "Async blocks",
-    "intro": "An `async` block describes work for later. Each call to `poll` asks the resulting future to make progress. When does an `await` make the caller wait?",
+    "intro": "An `async` block creates a future. Each call to `poll` asks it to make progress. When can the block run the line after `.await`?",
     "files": [
       {
         "path": "src/main.rt",
@@ -435,7 +435,7 @@
           },
           {
             "line": 10,
-            "text": "`&pin mut` lets the poll update the future in place. As soon as the pattern matches `Ready(output)`, the runner returns `output` and stops polling."
+            "text": "`&pin mut` lets the poll update the future in place. Follow the `if let` pattern. Which part of `Ready(output)` does the runner pass back to its caller?"
           },
           {
             "line": 22,
@@ -452,8 +452,8 @@
       "label": "Walkthrough",
       "text": "half = 21\n21 + 21 → Ready(42) → exit status 42"
     },
-    "try": "How many times does `run` poll the block to get 42? Suppose the awaited operation returned `Pending` once before finishing. How many polls would the block need then?",
-    "answer": "Here one poll is enough. `nothing()` returns `Ready(())` immediately, so that poll continues through the addition and returns `Ready(42)`. With one pause, the first poll would return `Pending` and the second would finish the addition.",
+    "try": "On paper, put two `nothing().await;` lines before the addition. Which poll of the block adds the halves? What if the second operation returned `Pending` once before becoming ready?",
+    "answer": "Both empty functions are ready immediately, so the first poll can reach the addition and return `Ready(42)`. With one pause, the block returns `Pending` at the second await. The next poll resumes there, finishes that operation and adds the halves.",
     "refs": [
       "rattle/tests/programs/blocks/src/main.rt",
       "rattle/tests/programs/blocks/proofs/Invariants.antt",
@@ -493,6 +493,10 @@
             "text": "For a starting ticket `n`, the answers are `n` and `n + 1`. The bound below 100 keeps their sum and the updated counter within one byte."
           },
           {
+            "line": 16,
+            "text": "For `take_two`, `canceled { next.new ≡ next.old }` covers the whole request. The caller must get back the starting counter even if the first ticket was ready."
+          },
+          {
             "line": 18,
             "text": "Each call updates a private copy. If the second call pauses, the first increment is still private. Canceling now leaves the caller’s counter at its original value."
           },
@@ -511,8 +515,8 @@
       "label": "Walkthrough",
       "text": "Start with next = 10\nPoll 1   first waits      copy = 10\nPoll 2   second waits     copy = 11\n  Drop now                next = 10\n  Poll 3 → Ready(10 + 11) next = 12"
     },
-    "try": "Suppose both calls updated `next` directly. After poll 2 the customer cancels. Would the next ticket be 10 or 11? Which function broke its promise?",
-    "answer": "The next ticket would be 11. The second `take_ticket` preserved the 11 it received. The outer `take_two` promised to leave the original 10 on cancellation. Updating a private copy and committing only after both calls finish keeps that promise.",
+    "try": "On paper, add one more `Pause { is_over: false }.await;` just after `*next = copy;`. Starting at 10, what would the caller get back if it canceled during that pause? Where could you move the pause?",
+    "answer": "The two tickets have already advanced the copy to 12, and the assignment has written 12 back to the caller’s counter. Canceling there would break the promise to preserve 10. Move the pause before the assignment so the final write still happens after every possible wait.",
     "refs": [
       "rattle/tests/programs/cancel/src/main.rt",
       "rattle/tests/programs/cancel/proofs/Lib.antt",
@@ -592,7 +596,7 @@
           },
           {
             "line": 7,
-            "text": "SIMD addition wraps each byte independently. The sums 256 and 257 become 0 and 1. A carry never spills into the next pixel. Ordinary scalar `u8` addition in plain Rattle needs proof that the sum fits."
+            "text": "Here both operands of `+` are `u8x4` vectors. Each lane wraps independently. The sums 256 and 257 become 0 and 1, with no carry into another pixel."
           },
           {
             "line": 8,
@@ -728,8 +732,8 @@
       "label": "Proof goal",
       "text": "For every byte x, same(x) ≡ x\nsame(42)   rdi → rax → 42\nmain       same(0) → exit status 0"
     },
-    "try": "On paper, change the Rattle body from `x` to `0` and leave the instructions alone. Why would `main` still get its expected result? Give one call that would reveal the mistake.",
-    "answer": "`main` calls `same(0)`, so both versions give 0. For `same(42)` the edited Rattle body gives 0 and the instructions still copy 42. A verified build must check the contract for all 256 possible bytes.",
+    "try": "Keep the Rattle body `x`. On paper, remove `mov` from the instructions and leave only `ret`. Suppose the low byte of `rax` starts at 0. What would each version give for `same(42)`? Would running the interpreter reveal the mistake?",
+    "answer": "The Rattle body returns 42. With only `ret`, the machine would return the byte already in `rax`, here 0. The interpreter runs the Rattle body, so this mistake would go unseen. The assembly proof needs to show how the input reaches the result register for every byte.",
     "refs": [
       "rattle/tests/programs/asm_identity/src/main.rt",
       "rattle/tests/programs/asm_identity/specs/Lib.antt",

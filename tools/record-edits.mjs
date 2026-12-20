@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { lessons, projectFiles, revision } from './catalog.mjs'
-import { manifest } from './edits.mjs'
+import { manifest, verifyEdit } from './edits.mjs'
 
 // Import only complete runs. Preserve the compiler's messages, including
 // secondary errors and proof hints. Bazel's own progress output is incidental.
@@ -15,29 +14,6 @@ const records = new Map()
 const suite = readFileSync(new URL('../content/rattle/suite.txt', import.meta.url), 'utf8')
 const compiler = suite.match(/^Compiler SHA256 ([a-f0-9]{64})$/m)[1]
 const repo = process.env.RATTLE_REPO || join(homedir(), 'github/rattle')
-const sha = text => createHash('sha256').update(text).digest('hex')
-
-// Check the copied file against the original and replay the recorded diff.
-function checkPatch(edit, run) {
-  const lesson = lessons.find(l => l.slug === edit.slug)
-  const source = lesson.excerpt
-    ? readFileSync(join(repo, 'rattle', lesson.target.slice(2).split(':')[0], edit.file), 'utf8')
-    : projectFiles(lesson)[edit.file] + '\n'
-  assert.equal(sha(source), run.source, 'Different original for ' + edit.slug)
-  const control = edit.prepare ? source.replace(...edit.prepare) : source
-  assert.equal(sha(control), run.control)
-  const lines = control.split('\n')
-  const hunks = run.patch.trimEnd().split(/^@@ -/m).slice(1)
-  assert(hunks.length)
-  for (const hunk of hunks.reverse()) {
-    const [range, ...changes] = hunk.split('\n')
-    const index = parseInt(range, 10) - 1
-    const old = changes.filter(l => l && !l.startsWith('+')).map(l => l.slice(1))
-    const updated = changes.filter(l => l && !l.startsWith('-')).map(l => l.slice(1))
-    assert.deepEqual(lines.splice(index, old.length, ...updated), old)
-  }
-  assert.equal(sha(lines.join('\n')), run.edited)
-}
 
 function testOutput(stdout) {
   const result = stdout.match(/^=+ Test output for .*:\n([\s\S]+?)\n=+$/m)
@@ -45,31 +21,37 @@ function testOutput(stdout) {
   return result[1]
 }
 
-function commands(runs) {
+function commands(runs, includeOutput = true) {
   return runs.map(({ command, status, stdout, stderr }) => {
     const lines = ['$ ' + command.join(' '), 'Status ' + status]
-    if (status === 0 && command[0] !== 'bazel') lines.push((stdout + stderr).trimEnd())
+    if (includeOutput && status === 0 && command[0] !== 'bazel') lines.push((stdout + stderr).trimEnd())
     if (status === 0 && command[1] === 'test') lines.push(testOutput(stdout))
     return lines.join('\n').trimEnd()
   }).join('\n')
 }
 
-function diagnostic({ status, stderr, stdout }, key) {
-  if (key === 'binary-search') {
-    assert.equal(status, -4)
-    assert.match(stderr, /qemu: uncaught target signal 4/)
-    return stderr.trimEnd()
+function outcome({ status, stderr, stdout }, key, edit) {
+  if (edit.run) {
+    if (key === 'binary-search' || edit.panic) {
+      assert.equal(status, -4, key)
+      assert.match(stderr, /qemu: uncaught target signal 4/)
+      return ['Runtime output', (stdout + stderr).trimEnd()]
+    }
+    assert.equal(status, 0, key)
+    assert.equal(stderr, '', key)
+    assert(stdout.trim(), key + ' produced no program output')
+    return ['Program output', stdout.trimEnd()]
   }
   if (key === 'wrong-expectation') {
     assert.equal(status, 3)
     const failure = testOutput(stdout)
     assert.match(failure, /^FAILED +testing::halves_eight: panicked$/m)
-    return failure
+    return ['Test excerpt', failure]
   }
   assert.equal(status, 1, key)
   const report = stderr.match(/^error: [\s\S]*?^found \d+ errors?$/m)
   assert(report, key + ' did not report a Rattle error')
-  return report[0]
+  return ['Compiler output', report[0]]
 }
 
 for (const key of selected.length ? selected : Object.keys(manifest)) {
@@ -89,14 +71,22 @@ for (const key of selected.length ? selected : Object.keys(manifest)) {
   else assert.equal(run.source, run.control)
   assert.notEqual(run.edited, run.control)
   assert(run.patch.startsWith('--- ' + edit.file + '\n+++ ' + edit.file + '\n'))
-  checkPatch(edit, run)
+  const lesson = lessons.find(l => l.slug === edit.slug)
+  const source = lesson.excerpt
+    ? readFileSync(join(repo, 'rattle', lesson.target.slice(2).split(':')[0], edit.file), 'utf8')
+    : projectFiles(lesson)[edit.file] + '\n'
+  verifyEdit(edit, run, source)
   for (const stage of [run.baseline, run.prepared, run.probe].filter(Boolean)) {
     assert.equal(stage.length, edit.run ? 2 : 1)
     assert.equal(stage[0].command[1], edit.test ? 'test' : 'build')
+    if (edit.run) {
+      const binary = stage[0].command.at(-1).slice(2).replace(':', '/')
+      assert.deepEqual(stage[1].command, ['bazel-bin/' + binary])
+    }
     for (const step of stage === run.probe ? stage.slice(0, -1) : stage)
       assert.equal(step.status, 0, 'Failed control or build for ' + key)
   }
-  const output = diagnostic(run.probe.at(-1), key)
+  const [kind, output] = outcome(run.probe.at(-1), key, edit)
   const parts = [
     'Rattle by Example / ' + key,
     'Revision ' + revision,
@@ -112,9 +102,7 @@ for (const key of selected.length ? selected : Object.keys(manifest)) {
     parts.push('', 'Control file SHA-256 ' + run.control, commands(run.prepared))
   }
   parts.push('', run.patch.trimEnd(), '', 'Edited file SHA-256 ' + run.edited,
-    commands(run.probe), '',
-    (edit.run ? 'Runtime output' : edit.test && run.probe[0].status === 3 ? 'Test excerpt' : 'Compiler output'),
-    output, '')
+    commands(run.probe, false), '', kind, output, '')
   const text = parts.join('\n')
   assert.doesNotMatch(text, /\/(?:home|Users|private|var|tmp)\/|_bazel_|\x1b/, key)
   records.set(key, text)

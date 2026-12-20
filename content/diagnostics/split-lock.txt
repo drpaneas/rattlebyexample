@@ -1,0 +1,37 @@
+Rattle by Example / split-lock
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 fc9ef615460265852e7598b00815a4a073da7ca1e203f5100f1adefb975b8c35
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py split-lock
+
+Original file SHA-256 f43381fdb1a4569e9c20d237a92ab1eec44ddb8093299460d094c16400933a42
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //mutexes:mutexes
+Status 0
+$ bazel-bin/mutexes/mutexes
+Status 0
+Pairs intact? true
+
+--- src/main.rt
++++ src/main.rt
+@@ -2,9 +2,8 @@
+ use std::thread;
+ 
+ fn append(log: &Mutex<Vec<u8>>, byte: u8) {
+-    let mut guard = log.lock();
+-    guard.push(byte);
+-    guard.push(0);
++    log.lock().push(byte);
++    log.lock().push(0);
+ }
+ 
+ #[unconfined]
+
+Edited file SHA-256 8f87ad5ad5ae2a0d3e5b50c124d39eebc6810cc8503dddb12f539a992e0148fb
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-7c_uk297:mutexes
+Status 0
+$ bazel-bin/probe-7c_uk297/mutexes
+Status 0
+
+Program output
+Pairs intact? true

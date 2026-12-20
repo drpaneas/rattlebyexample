@@ -1,0 +1,51 @@
+Rattle by Example / forgot-write
+Revision 3237c1496bb7566637d2bacf51c67d8c984d4e56
+Compiler SHA-256 23e6913c2e428dbf0972dba09fabd78a4fa6da16f51076cfa222488fc8d781de
+Example and edit SHA-256 806dcc933b388784b0aaa1a3422b7cb8323e2b4f089c8c7b90393119b1d58ecc
+Ubuntu ARM64, x86-64 programs under QEMU. Bazel progress omitted.
+Reproduce from examples/ with python3 check-edits.py forgot-write
+
+Original file SHA-256 a1173f7fc7a70d7351664961245c52aa926d8fbda6570f218ed12d30e796f6a2
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //reference-contracts:reference_contracts
+Status 0
+
+--- src/lib.rt
++++ src/lib.rt
+@@ -8,5 +8,5 @@
+     requires { count.old < 255 }
+     ensures { count.new ≡ count.old + 1 }
+ {
+-    *count += 1;
++    let next = *count + 1;
+ }
+
+Edited file SHA-256 6d18e04aebb0c38f92902045c8d4b95d23e261af8d9d261011d9fc899d303425
+$ bazel build --jobs=2 --sandbox_default_allow_network=false --color=no --curses=no --noshow_progress --show_result=0 //probe-h4rwn12x:reference_contracts
+Status 1
+
+Compiler output
+error: `bump` has goals that its tactic doesn't prove
+ --> probe-h4rwn12x/src/lib.rt:7:1
+  |
+7 | pub fn bump(count: &mut u8)
+  | ^
+      this-call : ThisCall
+      args : { count : MutValue ℕ; }
+      requires : ⟦count.old < 255⟧ where count = args.count
+      ranges : { count : args.count.old < (2 ^ 8); }
+      next : { result : ℕ; is : next.result ≡ args.count.old + 1; range : next.result < (2 ^ 8); }
+      end-count : args.count.new ≡ args.count.old
+    goal returns, line 11 : ⟦count.new ≡ count.old + 1⟧ where count = args.count
+      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.reference_contracts.contracts.bump-ensures-as-written {𝓁} record {} known.this-call known.args.count record {}`
+      -- at `known.args.count.new` = `0`, `known.args.count.old` = `0`, `known.next.result` = `1`
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.reference_contracts.crate.needs use bump-returns-goal
+      pub bump-returns {𝓁} : bump-returns-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      bump-returns known = grind_qf
+
+found 1 error
