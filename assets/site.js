@@ -237,10 +237,6 @@
   function showLinkedEdit() {
     const edit = document.getElementById(location.hash.slice(1))
     if (edit?.matches('details.exercise-run, details.recorded')) edit.open = true
-    if (location.hash === '#rust-comparison' && !edit) {
-      // Preserve direct links to the old per-lesson comparison.
-      if ($('#rattle-run')) location.replace('source-to-silicon.html#rust-comparison')
-    }
   }
   showLinkedEdit()
   addEventListener('hashchange', showLinkedEdit)

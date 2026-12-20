@@ -36,7 +36,7 @@ export const chapters = [
   ['Async & low-level code', take('async-blocks', 'cancellation', 'bit-shifts', 'simd', 'unsafe-blocks', 'assembly')],
   ['Verified systems', take('verified-inx', 'verified-stack', 'verified-sort', 'verified-allocator',
     'verified-assembly', 'verified-decompressor', 'verified-compiler')],
-  ['Optional Rust case study', caseStudy],
+  ['Binary search in Rattle', caseStudy],
 ]
 if (remaining.size) throw Error('Unlisted lessons: ' + [...remaining.keys()].join(', '))
 export const lessons = chapters.flatMap(([chapter, entries], group) =>

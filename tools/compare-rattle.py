@@ -1,4 +1,4 @@
-"""Run the optional Rust case study’s eight midpoint edits from examples/."""
+"""Run the eight midpoint edits for Binary search in Rattle from examples/."""
 from difflib import unified_diff
 from hashlib import sha256
 from pathlib import Path

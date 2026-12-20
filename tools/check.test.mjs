@@ -212,6 +212,9 @@ test('every edit has a successful control and quotes its own Rattle run', () => 
 
 test('the optional case study follows the midpoint from overflow to a shrinking search window', () => {
   const [dialect, bug, tests, weak, contract, failure, program] = caseStudy
+  assert(caseStudy.every(l => l.optional && l.chapter === 'Binary search in Rattle'))
+  assert.equal(dialect.title, 'Narrowing a number')
+  assert(page(dialect.slug).includes('<h1>Narrowing a number</h1>'))
   assert.deepEqual(caseStudy.map(l => l.slug),
     ['rust-dialect', 'rust-bug', 'missed-by-tests', 'weak-contract', 'first-contract', 'first-failure', 'source-to-silicon'])
   const source = l => l.files[0].code
@@ -234,52 +237,16 @@ test('the optional case study follows the midpoint from overflow to a shrinking 
   assert.equal(program.stdout, '')
 })
 
-test('one Rust comparison replays the Rattle counterexample in both recorded builds', () => {
-  const { rustc, host, commands, cases: runs } = JSON.parse(read('site/rust/results.json'))
-  const log = read('site/rust/midpoint-results.txt')
-  const source = read('site/rust/midpoint.rs')
-  assert(log.startsWith(rustc + '\n'))
-  assert(log.includes('host: ' + host))
-  assert.equal(Object.keys(runs).length, 13)
-  const outputs = log.split('Both small assertions passed.\n')
-  assert.equal(outputs.length, 3)
-  for (const [i, mode] of ['checked', 'unchecked'].entries()) {
-    const command = commands[mode]
-    assert(source.includes(command))
-    assert(outputs[i].includes(command))
-    assert(page('setup').includes(escape(command)))
-    for (const [name, result] of Object.entries(runs)) {
-      const block = outputs[i + 1].split('\n\n').find(s => s.trimStart().startsWith(name + ' '))
-      assert(block?.includes(`low=${result.low} high=${result.high}\n`), name)
-      assert(block.includes(`ordinary=${result[mode]}\n`), name)
-      assert(block.includes(`expected=${result.expected} gap=${result.gap} library=${result.library}\n`), name)
-    }
-  }
-  assert.equal(runs.four_billion_records.checked, 'panic')
-  assert.equal(runs.four_billion_records.unchecked, 1352516352)
-  assert.equal(runs.four_billion_records.library, 3500000000)
-  const replay = runs.rattle_counterexample
-  assert.deepEqual([replay.low, replay.high, replay.checked, replay.unchecked, replay.gap, replay.library],
-    [2 ** 31, 2 ** 31, 'panic', 0, 2 ** 31, 2 ** 31])
-  const failure = read('site/rattle-results/first-failure.txt').replace(/\s+--\s+/g, ' ')
-  for (const key of ['low', 'high'])
-    assert(failure.includes('`known.args.' + key + '` = `' + replay[key] + '`'))
-  for (const lesson of lessons) {
-    const html = page(lesson.slug)
-    const show = lesson.slug === 'source-to-silicon'
-    assert.equal(html.match(/id="rust-comparison"/g)?.length ?? 0, show ? 1 : 0, lesson.slug)
-    if (!show) continue
-    for (const href of ['#rust-comparison', 'rust/midpoint.rs', 'rust/midpoint-results.txt', 'setup.html#rust-runs',
-      'first-failure.html#rattle-run', 'rattle-results/first-failure.txt'])
-      assert(html.includes('href="' + href + '"'), lesson.slug + ' ' + href)
-    const table = html.match(/id="rust-comparison".*?<table>(.*?)<\/table>/s)[1]
-    assert.match(table, /Checks on<\/th><th scope="col">Checks off/)
-    for (const key of ['low', 'high']) assert(table.includes(key + ' = ' + replay[key].toLocaleString('en-US')))
-    const rows = [...table.matchAll(/<tr><th scope="row"><code>(.*?)<\/code><\/th>(.*?)<\/tr>/gs)]
-    assert.deepEqual(rows.map(m => m[1]), ['(low + high) / 2', 'low + (high - low) / 2', 'low.midpoint(high)'])
-    const format = n => n === 'panic' ? 'Panic' : n.toLocaleString('en-US')
-    assert.deepEqual(rows.map(row => [...row[2].matchAll(/<\/span>([^<]+)<\/td>/g)].map(m => m[1].trim())),
-      [[replay.checked, replay.unchecked], [replay.gap, replay.gap], [replay.library, replay.library]].map(pair => pair.map(format)))
+test('the guide teaches Rattle without the separate language comparison', () => {
+  // Existing lesson URLs and search data still contain the original slugs.
+  const text = html => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+  assert.doesNotMatch(text(page('index')), /\brust\b/i)
+  assert(!existsSync('site/rust'))
+  for (const slug of ['index', 'setup', ...lessons.map(l => l.slug)]) {
+    const html = page(slug)
+    assert.doesNotMatch(html, /rust-comparison|rust-runs|rust-lab|midpoint\.rs|midpoint-results\.txt|href="rust\//i, slug)
+    const prose = text(html)
+    assert.doesNotMatch(prose, /\bRust (?:vs\.?|versus|comparison|case study|results|builds)\b|\b(?:compare|compared) (?:with |to )?Rust\b/i, slug)
   }
 })
 
@@ -297,6 +264,9 @@ test('each midpoint lesson quotes its own Rattle log in a collapsed recording', 
   assert(suite.includes('Executed 11 out of 11 tests: 11 tests pass.'))
   assert.equal(suite.match(/^PASS /gm).length, 46)
   assert(suite.includes('Passed 64 crates and 14 upstream examples.'))
+  const failure = read('site/rattle-results/first-failure.txt').replace(/\s+--\s+/g, ' ')
+  for (const key of ['low', 'high'])
+    assert(failure.includes('`known.args.' + key + '` = `2147483648`'))
   assert.deepEqual(lessons.filter(l => page(l.slug).includes('id="rattle-run"')).map(l => l.slug), Object.keys(outcomes))
   for (const [slug, codes] of Object.entries(outcomes)) {
     const path = 'rattle-results/' + slug + '.txt'
@@ -306,7 +276,7 @@ test('each midpoint lesson quotes its own Rattle log in a collapsed recording', 
     const recording = page(slug).match(/<details class="recorded" id="rattle-run">(.*?)<\/details>/s)?.[1]
     assert(recording?.includes('href="' + path + '"'), slug)
     assert(recording.includes('href="setup.html#rattle-runs"'), slug)
-    const excerpt = recording.match(/<pre class="rust-evidence"><code>(.+?)<\/code>/s)[1]
+    const excerpt = recording.match(/<pre class="rattle-evidence"><code>(.+?)<\/code>/s)[1]
     assert(escape(log).includes(excerpt), slug)
   }
 })
@@ -419,10 +389,7 @@ test('archive contains complete crates, proof files and expected output', () => 
       assert.equal(read(join(dir, 'rattle-results', file)), read('content/rattle/' + file))
       assert.equal(read('site/rattle-results/' + file), read('content/rattle/' + file))
     }
-    for (const file of ['midpoint.rs', 'midpoint-results.txt', 'results.json']) {
-      assert.equal(read(join(dir, 'rust', file)), read('content/rust/' + file))
-      assert.equal(read('site/rust/' + file), read('content/rust/' + file))
-    }
+    assert(!existsSync(join(dir, 'rust')))
     assert(read(join(dir, 'README.txt')).includes(`${upstream}/tree/${revision}`))
     assert.equal(read(join(dir, 'note.txt')), 'hello\n')
     assert(read(join(dir, 'MODULE.bazel')).includes('path = "../rattle/rattle"'))

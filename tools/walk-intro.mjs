@@ -309,7 +309,7 @@ function dialect() {
   return [
     step('Read two bytes', 'The two lit bits stand for 256 and 2. Add them to get 258. Each group of eight bits makes one byte.',
       'The high byte is 00000001. The low byte is 00000010. Together they represent 258.', high + low + label(160, 21, 'u16 = 258', 'large')),
-    step('Keep the low byte', 'In Rattle’s Rust dialect, `value as u8` keeps the eight bits on the right. The bit worth 256 disappears. What number is left?',
+    step('Keep the low byte', 'With this dialect selected, `value as u8` keeps the eight bits on the right. The bit worth 256 disappears. What number is left?',
       'Only the low eight bits remain. They represent 2.', low + label(240, 23, 'u8') + snake(80, 35, 2)),
     step('Make the cut explicit', 'Plain Rattle asks us to prove the value fits. We can first take the remainder after dividing by 256. That leaves exactly the low byte.',
       '258 divided by 256 leaves 2. This remainder fits in one byte.', low + label(240, 23, 'u8') + tile(74, 52, 102, '258 % 256') + arrow(131, 52, 165)),

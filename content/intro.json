@@ -500,8 +500,8 @@
   },
   {
     "slug": "rust-dialect",
-    "title": "The Rust dialect",
-    "intro": "The Rattle compiler has a mode called the Rust dialect. What happens when we ask it to store 258 in an eight-bit integer?",
+    "title": "Narrowing a number",
+    "intro": "A byte can hold at most 255. What happens to 258 when we keep just its lowest eight bits?",
     "files": [
       {
         "path": "src/main.rt",
@@ -509,7 +509,7 @@
         "notes": [
           {
             "line": 1,
-            "text": "This attribute selects the dialect for the module. Rattle also selects it for a `.rs` file. In both cases the Rattle compiler still checks memory safety."
+            "text": "This attribute selects a dialect of Rattle for this module. It changes the rules for casts and arithmetic. The compiler still checks memory safety."
           },
           {
             "line": 3,
@@ -521,7 +521,7 @@
           },
           {
             "line": 7,
-            "text": "A clause-free `main` in a Rust-dialect root can print. The number 258 is 256 plus 2, so the low byte is 2."
+            "text": "In this dialect, `main` can print without an extra attribute. The number 258 is 256 plus 2, so the low byte is 2."
           }
         ]
       }

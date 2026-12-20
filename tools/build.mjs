@@ -52,7 +52,6 @@ function archive(sourcesOnly = false) {
   try {
     const dir = join(temp, 'examples')
     cpSync(join(root, 'licenses'), join(dir, 'licenses'), { recursive: true })
-    cpSync(join(root, 'content/rust'), join(dir, 'rust'), { recursive: true })
     cpSync(join(root, 'content/rattle'), join(dir, 'rattle-results'), { recursive: true })
     cpSync(join(root, 'tools/compare-rattle.py'), join(dir, 'compare-rattle.py'))
     cpSync(join(root, 'tools/check-edits.py'), join(dir, 'check-edits.py'))
@@ -88,7 +87,7 @@ Start with Seven coins and a promise in named-clauses/src/lib.rt.
 The two promises allow both (3, 4) and (2, 5). Which rule is missing?
 Read the lesson at https://rattlebyexample.com/named-clauses.html
 The main path ends with the verified expression compiler. The optional
-Rust case study starts with rust-dialect.
+binary search case study starts with rust-dialect.
 
 Unzip beside a checkout of Anthropic's Rattle at this revision.
 ${upstream}/tree/${revision}
@@ -134,10 +133,6 @@ the recorded logs in diagnostics/ in the published archive.
 Sources include adaptations of Rattle © 2026 Anthropic PBC.
 See licenses/README.txt and the notices and license in that directory.
 
-The rust/ folder contains the optional case study's midpoint experiment
-and its recorded output. Run the two commands in midpoint.rs from rust/
-to compare optimized Rust with overflow checks enabled and disabled.
-
 The rattle-results/ folder contains the six midpoint logs and a suite run.
 Run python3 compare-rattle.py from examples/ to repeat all eight edits
 in temporary copies. Some edits deliberately fail to build or panic.
@@ -159,9 +154,10 @@ if (process.argv.includes('--sources-only')) {
   process.exit(0)
 }
 
+// Clear the retired comparison downloads on incremental site builds too.
+rmSync(join(output, 'rust'), { recursive: true, force: true })
 cpSync(join(root, 'assets'), join(output, 'assets'), { recursive: true })
 cpSync(join(root, 'content/diagnostics'), join(output, 'diagnostics'), { recursive: true })
-cpSync(join(root, 'content/rust'), join(output, 'rust'), { recursive: true })
 cpSync(join(root, 'content/rattle'), join(output, 'rattle-results'), { recursive: true })
 cpSync(join(root, 'licenses'), join(output, 'licenses'), { recursive: true })
 write(join(output, 'assets/scene.svg'), landscape())

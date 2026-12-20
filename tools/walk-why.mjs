@@ -93,7 +93,7 @@ function tests() {
     step('Slide the same ten slots', 'Keep the width at ten and move the window so it straddles 2³¹. The correct offset is still five. Can we add these endpoints in a 32-bit unsigned integer?',
       'The window runs from 2,147,483,643 up to 2,147,483,653. Offset 5 should give 2,147,483,648.',
       bench(2_147_483_643, 2_147_483_653, 'WANTED    2,147,483,648')),
-    step('Count the bits', 'Adding these endpoints gives 2³². That needs 33 bits. Ordinary `+` in Rattle’s Rust dialect panics before the division. Wrapping the sum would keep 32 zeros and give a midpoint of 0.',
+    step('Count the bits', 'Adding these endpoints gives 2³². That needs 33 bits. Here ordinary `+` panics before the division. Wrapping the sum would keep 32 zeros and give a midpoint of 0.',
       'A leading one sits outside a row of 32 zeros. The sum is one past the largest u32.', bits),
   ]
 }

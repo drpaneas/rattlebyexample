@@ -7,7 +7,7 @@ Rattle is an experimental programming language from Anthropic. A function can st
 
 Start with [Seven coins and a promise](https://rattlebyexample.com/named-clauses.html). Two children must share all seven coins, and the second must get at least as many as the first. Both `(3, 4)` and `(2, 5)` fit those rules. What promise would make the split fair?
 
-The [index](https://rattlebyexample.com/) has 71 main lessons and a separate seven-step Rust case study. Start with [Hello World](https://rattlebyexample.com/hello-world.html) for the syntax. Follow the questions through [partial writes](https://rattlebyexample.com/partial-writes.html), [cancellation](https://rattlebyexample.com/cancellation.html) and finally [a verified expression compiler](https://rattlebyexample.com/verified-compiler.html).
+The [index](https://rattlebyexample.com/) lists 78 Rattle lessons. The main path has 71 lessons, followed by an optional seven-step case study on binary search. Start with [Hello World](https://rattlebyexample.com/hello-world.html) for the syntax. Follow the questions through [partial writes](https://rattlebyexample.com/partial-writes.html), [cancellation](https://rattlebyexample.com/cancellation.html) and finally [a verified expression compiler](https://rattlebyexample.com/verified-compiler.html).
 
 ## Read without installing Rattle
 
@@ -23,11 +23,11 @@ To read offline, run `npm test` with Node.js 20 or newer, `zip` and `unzip` inst
 
 Press `/` to search. Left and right arrow keys move between lessons in the current path or between steps when a walkthrough control has focus. Select a numbered annotation to highlight its line. Copy buttons preserve the original source, including AnTT symbols.
 
-## Optional Rust case study
+## Binary search in Rattle
 
-Begin with [Rattle’s Rust dialect](https://rattlebyexample.com/rust-dialect.html), then follow a binary search overflow. The next six lessons have expandable Rattle logs covering eight edits. Compare a [test interrupted by overflow](https://rattlebyexample.com/missed-by-tests.html#rattle-run) with an [addition rejected during verification](https://rattlebyexample.com/first-failure.html#rattle-run).
+Begin with [Narrowing a number](https://rattlebyexample.com/rust-dialect.html). What happens when a value is too large for its type? Follow that question into a binary search where the midpoint fits in 32 bits but the sum of the endpoints can overflow.
 
-[What can the caller rely on?](https://rattlebyexample.com/source-to-silicon.html#rust-comparison) replays the compiler’s counterexample in [two optimized Rust builds](content/rust/midpoint.rs). Rust’s `u32::midpoint` and the gap formula matched the wider reference on [all 13 inputs](content/rust/midpoint-results.txt) with overflow checks on and off. The final proof asks whether setting the lower bound to `midpoint + 1` advances the search for every nonempty window.
+The next six lessons have expandable Rattle logs covering eight edits. See a [test interrupted by overflow](https://rattlebyexample.com/missed-by-tests.html#rattle-run) and an [addition rejected during verification](https://rattlebyexample.com/first-failure.html#rattle-run). The [final lesson](https://rattlebyexample.com/source-to-silicon.html) asks whether setting the lower bound to `midpoint + 1` advances the search for every nonempty window.
 
 ## Rebuild or edit
 

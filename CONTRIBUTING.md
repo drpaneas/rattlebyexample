@@ -26,7 +26,7 @@ unzip -p site/rattle-examples.zip examples/hello-world/src/main.rt
 unzip -p site/rattle-examples.zip examples/hello-world/expected.txt
 ```
 
-When adding an example, copy the closest entry in `content/`. Set its position in [tools/catalog.mjs](tools/catalog.mjs). The main path runs from `named-clauses` to `verified-compiler`. The optional Rust case study runs from `rust-dialect` to `source-to-silicon`. Check navigation at both ends of each path.
+When adding an example, copy the closest entry in `content/`. Set its position in [tools/catalog.mjs](tools/catalog.mjs). The main path runs from `named-clauses` to `verified-compiler`. The optional case study **Binary search in Rattle** runs from [Narrowing a number](https://rattlebyexample.com/rust-dialect.html) to [From source to silicon](https://rattlebyexample.com/source-to-silicon.html). Check navigation at both ends of each path.
 
 - Pick a unique lowercase `slug` with hyphens. Existing slugs are public URLs. List each slug exactly once in the catalog.
 - Introduce one idea. Keep the code complete. Use `src/main.rt` for a program or `src/lib.rt` for a library. Include the relevant `specs/` and `proofs/` files when a lesson needs them.
@@ -44,17 +44,11 @@ Search the index for `wasm` to find the ten **Live** lessons. At build time, [to
 
 After editing a listing, rebuild and open the page offline. Try a typical input, a boundary value and, where applicable, a value that violates a precondition. Check that the lesson remains readable with WebAssembly disabled. Keep the inputs limited to integers and never evaluate user source. A demo tests one call. The [native checks](#check-the-sources-and-proofs) run separately on the original Rattle crates in the download. Their proofs cover the stated contracts under Rattle’s assumptions and do not verify the Wasm translation.
 
-## Refresh the optional Rust case study
+## Refresh the binary search case study
 
-The six midpoint lessons each have a collapsed recording at `#rattle-run`. Keep the [combined comparison](https://rattlebyexample.com/source-to-silicon.html#rust-comparison) on the last page. Explain what the Rust runs observed and what the Rattle contract promises for all allowed inputs.
+The six midpoint lessons each have a collapsed recording at `#rattle-run`. Explain what the program did on the recorded inputs and what its contract guarantees for every allowed input.
 
-### Rust measurements
-
-Edit [midpoint.rs](content/rust/midpoint.rs) and run `node tools/record-rust.mjs` with Rust installed, then `npm test`. The recorder compiles two optimized versions, runs each one and checks the answers against wider arithmetic. Review the log and JSON together with the source. Keep all three files in `content/rust/` together. The static build checks the source fingerprint and can run without Rust installed.
-
-### Rattle runs
-
-After the Linux checks below, run `(cd examples && python3 compare-rattle.py) > comparison.log`. The script first checks the original crate for each edit. It records the patch, commands, return codes and output for each temporary copy. Check why each edited build or run failed before updating the matching [Rattle logs](content/rattle/). Preserve the source hash, shorten machine-specific paths, omit repeated artifact lists and record the compiler revision and environment. If the compiler finds different endpoints, replay them in the Rust program and refresh both sets of results.
+After the Linux checks below, run `(cd examples && python3 compare-rattle.py) > comparison.log`. The script checks the original crate before each of eight edits in temporary copies. Review the patches, commands, return codes and output before updating the matching [Rattle logs](content/rattle/). Preserve the source hash, shorten machine-specific paths, omit repeated artifact lists and record the compiler revision and environment. If the checker finds different endpoints, update the lesson’s explanation to match the new recording.
 
 ## Add a failure comparison
 

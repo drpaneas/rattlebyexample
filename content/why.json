@@ -10,7 +10,7 @@
         "notes": [
           {
             "line": 1,
-            "text": "The Rattle compiler reads this file in its Rust dialect. Here ordinary `+` stops the program on overflow. We’ll compare the same arithmetic with Rust at the end of the case study."
+            "text": "This module selects a Rattle dialect where ordinary `+` panics on overflow. Why does the second calculation ask explicitly for a wrapping sum?"
           },
           {
             "line": 3,

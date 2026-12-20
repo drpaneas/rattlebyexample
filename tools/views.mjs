@@ -4,7 +4,7 @@ import { highlight, escape, prose } from './highlight.mjs'
 import { illustrated, walkthrough } from './walkthroughs.mjs'
 import { diagnosticKeywords, exerciseResults } from './diagnostics.mjs'
 import { comparison, hasComparison } from './comparison.mjs'
-import { recordedRun, rustComparison, rustCommands } from './rust-comparison.mjs'
+import { recordedRun } from './recorded-run.mjs'
 import { demos, demoFor } from './wasm.mjs'
 
 const project = 'https://github.com/drpaneas/rattlebyexample'
@@ -95,13 +95,13 @@ export function home() {
       <summary>Why learn Rattle?</summary>
       <p>Imagine reviewing a change that an AI wrote overnight. You asked it to divide seven coins fairly. It kept all seven coins, but gave five to one child. What promise would have caught the mistake?</p>
       <p>${local('README.md', 'Anthropic built Rattle')} to explore how to prove properties of fast programs while keeping the amount of code we have to trust small. A person or an AI can write the implementation and proof. You still need to decide whether the promise describes the job.</p>
-      <p>Rattle looks like Rust. In a verified build the compiler turns promises into facts to prove. A proof checker called AnTT checks the evidence. Read <a href="setup.html#trust">what the proof covers</a>.</p>
+      <p>In a verified build the compiler turns promises into facts to prove. A proof checker called AnTT checks the evidence. Read <a href="setup.html#trust">what the proof covers</a>.</p>
     </details>
     <details>
-      <summary>Coming from Rust, Python or Go?</summary>
-      <p><strong>Rust</strong> · Follow a <a href="linear-types.html">boarding pass</a> that must be used exactly once. If you just need a midpoint, Rust already has one. The <a href="rust-dialect.html">optional case study</a> asks what else a caller can prove about it.</p>
-      <p><strong>Python</strong> · A short script can check whether today’s file is sorted. For a sorting routine, how would you show it <a href="verified-sort.html">keeps every duplicate</a> on every input?</p>
-      <p><strong>Go</strong> · Take one operation from a service you know. What should happen to its shared counter if the caller <a href="cancellation.html">cancels halfway through</a>? Try writing that promise in Rattle.</p>
+      <summary>Which promises are worth writing?</summary>
+      <p>Can a passenger use the same <a href="linear-types.html">boarding pass</a> twice? Follow the pass through a program and see what happens if someone tries to copy it.</p>
+      <p>A list of zeros is sorted. What would guarantee that a <a href="verified-sort.html">sorting routine</a> keeps every item, including duplicates?</p>
+      <p>Two tickets share a counter. If a caller <a href="cancellation.html">cancels halfway through</a>, should the counter change at all?</p>
       <p>This release is an unmaintained research preview. Use it to experiment. The authors advise against production use.</p>
     </details>
   </section>
@@ -202,8 +202,8 @@ function furtherReading(slug) {
       </div>
       <details><summary>Check the swap</summary><p>Yes. The total is seven and 3 ≤ 4 + 1. In fact, even seven and zero pass. We still need the rule that puts the smaller share first.</p></details>
       <p>New to this syntax? Start with <a href="hello-world.html">Hello World</a> and revisit the coins after <a href="tuples.html">tuples</a>. Or follow <a href="setup.html#trust">how far a proof goes</a>.</p>`,
-    'rust-dialect': `<h2>Two different compilers</h2>
-      <p>All the <code>.rt</code> files in this case study go through Rattle. The dialect attribute changes its rules. Only the separate <a href="rust/midpoint.rs">midpoint.rs</a> experiment uses <code>rustc</code>. <a href="source-to-silicon.html#rust-comparison">Jump to the comparison</a>.</p>`,
+    'rust-dialect': `<h2>From one byte to a search index</h2>
+      <p>We lost the bit worth 256 when we kept eight bits of 258. Imagine losing the bit worth 2³² while adding two record numbers. How far off would our search land? The <a href="rust-bug.html">next example</a> follows that bit.</p>`,
     'rust-bug': `<h2>Where the bug came from</h2>
       <p>${ext('https://research.google/blog/extra-extra-read-all-about-it-nearly-all-binary-searches-and-mergesorts-are-broken/', 'Joshua Bloch described a Java search')} with signed integers. Here a wrapped unsigned index can point to an existing record in the wrong part of the file.</p>`,
     'missed-by-tests': `<h2>What would you test next?</h2>
@@ -257,7 +257,7 @@ function relatedLesson(slug) {
     assembly: ['verified-assembly', 'Can two implementations make the same promise about the final three elements?'],
     'verified-allocator': ['linear-types', 'How is permission to free a block like a single-use ticket?'],
     'verified-sort': ['named-clauses', 'Which two promises kept all the coins but still allowed an unfair split?'],
-    'verified-compiler': ['rust-dialect', 'Finished the main course? Follow the optional Rust case study.'],
+    'verified-compiler': ['rust-dialect', 'Try the optional binary search case study. What happens when a number needs one more bit?'],
     'first-contract': ['first-failure', 'Keep this contract. What happens when we put the original formula back?'],
   }
   if (!links[slug]) return ''
@@ -270,7 +270,6 @@ export function lesson(l, i) {
   const extras = l.files.slice(1)
   const demo = demoFor(l)
   const recorded = recordedRun(l)
-  const isEnd = l.slug === 'source-to-silicon'
   const edit = l.slug === 'missed-by-tests' ? midpointDemo() : comparison(l)
   const action = l.excerpt
     ? 'Check the upstream example'
@@ -295,7 +294,7 @@ export function lesson(l, i) {
   <article class="wrap">
     <div class="trail"><a href="index.html#examples">${icon('back', 17)} All examples</a><span>${icon('next', 14)} ${escape(l.chapter)}</span><small>${l.number} / ${lessons.length}</small></div>
     <h1>${escape(l.title)}</h1>
-    <p class="lead">${prose(l.intro)}${demo ? ' <a href="#live">Try it live</a>' : ''}${isEnd ? ' <a href="#rust-comparison">See the Rust comparison</a>' : ''}</p>
+    <p class="lead">${prose(l.intro)}${demo ? ' <a href="#live">Try it live</a>' : ''}</p>
     ${walkthrough(l.slug)}
     ${l.preview ? `<section class="listing preview">
       <pre><code>${l.preview.split('\n').map(highlight).join('\n')}</code></pre>
@@ -317,7 +316,6 @@ export function lesson(l, i) {
     </div>
     ${edit ? `<div class="experiment">${l.slug === 'missed-by-tests' ? '' : '<h2>Explore a recorded edit</h2>'}${edit}</div>` : ''}
     ${recorded}
-    ${isEnd ? rustComparison() : ''}
     ${furtherReading(l.slug)}
     ${relatedLesson(l.slug)}
     <section class="run"><h2>${action}</h2>
@@ -391,18 +389,13 @@ export function setup() {
     <p>Run <code>python3 check-edits.py</code> without arguments to repeat every edit. Compare your <code>edit-runs/</code> files with the recordings under <code>diagnostics/</code>. Temporary package names and the inputs chosen by a tactic can vary.</p>
     <h3>Compare a standalone proof</h3>
     <p>The AnTT model in a comparison isolates one claim. It can find a different example. For the overflowing midpoint, Rattle found two copies of 2,147,483,648. The model found 1 and 4,294,967,295. Both sums reach 2³².</p>
-    <p>The <a href="rattle-examples.zip" download>example archive</a> includes both versions under <code>proof-demos/</code>. With Rust installed and the pinned checkout beside <code>examples/</code>, run these commands from their parent directory. The second model deliberately fails. Look for a <code>low</code> and <code>high</code> whose sum reaches or exceeds 2³².</p>
+    <p>The <a href="rattle-examples.zip" download>example archive</a> includes both versions under <code>proof-demos/</code>. With Cargo installed and the pinned checkout beside <code>examples/</code>, run these commands from their parent directory. The second model deliberately fails. Look for a <code>low</code> and <code>high</code> whose sum reaches or exceeds 2³².</p>
     ${command('(cd rattle/antt && cargo build --locked -p antt)\nexport PATH="$PWD/rattle/antt/target/debug:$PATH"\n(cd examples/proof-demos/first-failure/working && antt check --no-cache src)\n(cd examples/proof-demos/first-failure/broken && antt check --no-cache src)')}
-    <h2 id="rust-runs">Repeat the two Rust runs</h2>
-    <p>In the <a href="source-to-silicon.html#rust-comparison">optional Rust case study</a> the Rust results come from running the same program twice on 13 pairs of endpoints. Download <a href="rust/midpoint.rs" download>midpoint.rs</a> and run both commands from its directory with Rust installed. You can also find the file in <code>examples/rust/</code> in the archive.</p>
-    ${command(rustCommands)}
-    <p>Both builds use optimization. The first enables overflow checks and catches panics so later cases can still run. The second disables overflow checks. The program compares both repairs against a reference that widens to 64 bits before adding. Read the <a href="rust/midpoint-results.txt">recorded output</a> for the compiler version, target and every input.</p>
-    <p>These runs answer what happened on those inputs. The <a href="first-contract.html#rattle-run">midpoint proof</a> asks whether the formula works for every ordered pair of 32-bit endpoints. Its answer depends on the precise rule you write.</p>
-    <h2 id="rattle-runs">Repeat the Rattle comparisons</h2>
+    <h2 id="rattle-runs">Repeat the binary search experiments</h2>
     <p>We built Rattle from revision <code>${revision.slice(0, 9)}</code> in an ARM64 Ubuntu VM. AnTT ran on ARM64. After Rosetta stopped during the bootstrap, we used QEMU to run the x86-64 compiler and examples. The last two optimized builds matched byte for byte. The <a href="rattle-results/suite.txt">recorded suite results</a> cover 64 tutorial crates, 14 upstream examples, 11 test targets and 46 program outputs.</p>
     <p>After <a href="#build">building the compiler</a>, open the extracted <code>examples/</code> directory. Run the command below to check each original lesson and try eight edits in temporary copies. The command records failures as well as successes. Compare your results with the files in <code>rattle-results/</code>.</p>
     ${command('python3 compare-rattle.py')}
-    <p>The Rust dialect can stop at runtime. In the <a href="rattle-results/rust-bug.txt">overflow run</a>, Python reports <code>-4</code> because signal 4 ended the process. Rattle’s ${local('rattle/compiler/backend/runtime/src/lib.rt', 'panic routine')} deliberately emits <code>ud2</code>, which raises <code>SIGILL</code>. A total function must rule out that panic before the build can succeed.</p>
+    <p>In the <a href="rattle-results/rust-bug.txt">overflow run</a>, Python reports <code>-4</code> because signal 4 ended the process. Rattle’s ${local('rattle/compiler/backend/runtime/src/lib.rt', 'panic routine')} deliberately emits <code>ud2</code>, which raises <code>SIGILL</code>. A total function must rule out that panic before the build can succeed.</p>
     <h2 id="sources">Sources &amp; credits</h2>
     <p>This independent guide draws on the ${local('rattle/docs/GUIDE.md', 'Rattle guide')}, ${local('rattle/docs/REFERENCE.md', 'language reference')} and ${local('antt/docs/primer.md', 'AnTT primer')}, plus the tests and library files listed in each lesson. The source-to-MIR translation is trusted. The backend theorem for programs without foreign code starts at MIR and relies on a model of Linux and x86-64.</p>
     <p>For a spoken introduction, see Beyond Ordinary’s ${ext('https://www.youtube.com/watch?v=J89w71FjXow&amp;t=156s', 'Rattle video at 2:36')} on the promises in a contract and ${ext('https://www.youtube.com/watch?v=J89w71FjXow&amp;t=455s', 'the sorting example at 7:35')} on what a promise can leave out.</p>
