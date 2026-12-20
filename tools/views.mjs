@@ -14,16 +14,30 @@ const ext = (url, text) =>
 const local = (path, label = path) =>
   `<a target="_blank" rel="noopener" data-source="${escape(path)}" href="${source(path)}">${escape(label)} ${icon('external', 14)}</a>`
 const copyButton = `<button type="button" class="copy" aria-label="Copy code">${icon('copy', 16)}${icon('check', 16)}<span>Copy</span></button>`
-function frame(title, desc, body, page) {
+function frame(title, desc, body, page, slug = page) {
   const home = page === 'home',
     setup = page === 'setup'
+  const site = 'https://rattlebyexample.com/'
+  const url = home ? site : site + slug + '.html'
+  const heading = home ? 'Rattle by Example' : escape(title) + ' · Rattle by Example'
+  const description = escape(desc.replaceAll('`', ''))
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${home ? 'Rattle by Example' : escape(title) + ' · Rattle by Example'}</title>
-  <meta name="description" content="${escape(desc.replaceAll('`', ''))}">
+  <title>${heading}</title>
+  <meta name="description" content="${description}">
+  <link rel="canonical" href="${url}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${heading}">
+  <meta property="og:description" content="${description}">
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${site}assets/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Rattle by Example. A purple pixel-art rattlesnake sits beside a computer in the desert.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
   <script>try { if (localStorage.getItem('theme')==='dark') document.documentElement.dataset.theme='dark' } catch {}</script>
   <link rel="stylesheet" href="assets/styles.css">
@@ -77,7 +91,7 @@ export function home() {
     `Rattle is an experimental language from Anthropic. Write down what a function promises and the compiler checks the proof for every input you allow.`
   return frame(
     '',
-    desc,
+    `Learn Anthropic’s Rattle through ${lessons.length} illustrated examples. Predict what one edit will do, then check the recorded result.`,
     `
   <section class="hero">
     <div class="scenery" aria-hidden="true"></div>
@@ -296,6 +310,7 @@ export function lesson(l, i) {
     <nav class="pager" aria-label="Example navigation">${pager(neighbor(i, -1), 'prev')}${pager(neighbor(i, 1), 'next')}</nav>
   </article>`,
     'lesson',
+    l.slug,
   )
 }
 
@@ -313,6 +328,7 @@ export function setup() {
     <p>Try a prediction without installing anything. In <a href="requires-and-ensures.html#compare">Requires and ensures</a>, select <strong>One change</strong> to see <code>next(255)</code>. Predict what the compiler will say, then choose <strong>What Rattle says</strong>. In <a href="testing.html">Tests and contracts</a>, compare a call that breaks a promise with a test that expects the wrong answer.</p>
     <p>Press <kbd>/</kbd> to search. Select a line number in the notes to highlight its code. Use the left and right arrow keys to move between examples.</p>
     <p>Each lesson opens with an illustrated walkthrough. Try <a href="binary-search.html">Binary search</a>. Predict which crate comes next, then select <strong>Next step</strong> to find out. While a walkthrough button has focus, the arrow keys move between steps.</p>
+    <p>Use the link button beside <strong>Next step</strong> to copy the public URL of that step. Even when reading offline, the link points to the website and leaves out your local file path.</p>
     <p>The lessons use plain Rattle unless they explicitly select a dialect. Arithmetic, casts and indexing can generate proof obligations. The <code>#![dialect(Rust)]</code> mode has different rules. For example, an out-of-bounds index in that dialect can panic at runtime.</p>
     <p>Walkthroughs trace values by hand. Expected output shows what each example should print. The <a href="rattle-results/suite.txt">recorded checks</a> show which programs matched their expected output. See the ${ext(project + '/actions/workflows/examples.yml', 'Linux checks')} for build results, proofs, tests and output comparisons.</p>
     <h2 id="build">1. Prepare the compiler</h2>

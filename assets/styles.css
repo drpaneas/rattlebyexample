@@ -654,7 +654,9 @@ p code {
   align-items: center;
 }
 .walk-controls {
-  gap: 16px;
+  position: relative;
+  width: fit-content;
+  gap: clamp(4px, 1.5vw, 14px);
   margin-top: 16px;
   color: var(--body);
   font-size: 14px;
@@ -668,7 +670,8 @@ p code {
   font-weight: 650;
   gap: 7px;
 }
-.walk-back {
+.walk-back,
+.walk-link {
   width: 40px;
   background: var(--soft);
   color: var(--accent);
@@ -685,8 +688,15 @@ p code {
 .walk-next:hover {
   background: var(--accent-deep);
 }
-.walk-back:enabled:hover {
+.walk-back:enabled:hover,
+.walk-link:hover {
   background: var(--lit);
+}
+.walk-controls output:not(:empty) {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  color: var(--accent-deep);
 }
 @container (max-width: 430px) {
   .walk-pictures text:not(.value, .large, .station) {

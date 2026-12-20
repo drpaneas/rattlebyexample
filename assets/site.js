@@ -95,9 +95,13 @@
     const controls = walk.querySelector('.walk-controls')
     const back = controls.querySelector('.walk-back')
     const next = controls.querySelector('.walk-next')
+    const link = controls.querySelector('.walk-link')
+    const status = controls.querySelector('output')
     const last = notes.length - 1
     let active = 0
+    let timer
     function show(i) {
+      if (status) status.textContent = ''
       pictures[active].toggleAttribute('hidden', true)
       notes[active].setAttribute('aria-hidden', 'true')
       active = i
@@ -108,16 +112,56 @@
       if (!i && document.activeElement === back) next.focus({ preventScroll: true })
       back.disabled = !i
     }
-    back.onclick = () => show(active - 1)
-    next.onclick = () => show(active === last ? 0 : active + 1)
+    function readStep() {
+      const step = /^#step-([1-9]\d*)$/.exec(location.hash)
+      if (!step || Number(step[1]) > notes.length) {
+        if (active && !location.hash) show(0)
+        return
+      }
+      show(Number(step[1]) - 1)
+      walk.scrollIntoView({ block: 'nearest' })
+    }
+    function navigate(i) {
+      show(i)
+      // Keep Back available for the previous page, even after a long walkthrough.
+      if (location.protocol !== 'file:') {
+        try {
+          history.replaceState(history.state, '', '#step-' + (i + 1))
+        } catch {
+          // A sandboxed preview or rapid key repeat can restrict history updates.
+        }
+      }
+    }
+    async function copyStep() {
+      const step = active + 1
+      const url = $('link[rel="canonical"]').href + '#step-' + step
+      if (!(await copyText(url))) {
+        window.prompt('Copy the link to step ' + step, url)
+        return
+      }
+      status.textContent = 'Step ' + step + ' link copied'
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        status.textContent = ''
+      }, 2000)
+    }
+    // Older cached lessons can still use the original walkthrough controls.
+    if (link && status) {
+      link.onclick = copyStep
+      link.hidden = false
+    }
+    back.onclick = () => navigate(active - 1)
+    next.onclick = () => navigate(active === last ? 0 : active + 1)
     controls.onkeydown = (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       event.preventDefault()
       const i = active + (event.key === 'ArrowRight' ? 1 : -1)
-      if (i >= 0 && i <= last) show(i)
+      if (i >= 0 && i <= last) navigate(i)
     }
     controls.hidden = false
+    readStep()
+    addEventListener('hashchange', readStep)
   }
 
   const splits = $('.splits')
@@ -242,19 +286,23 @@
       oldFocus.focus({ preventScroll: true })
     }
   }
+  async function copyText(value) {
+    try {
+      await navigator.clipboard.writeText(value)
+      return true
+    } catch {
+      try {
+        return legacyCopy(value)
+      } catch {
+        return false
+      }
+    }
+  }
   for (const button of all('.copy')) {
     let timer
     button.onclick = async () => {
       const code = button.closest('.snippet').querySelector('pre code')
-      let copied = false
-      try {
-        await navigator.clipboard.writeText(code.textContent)
-        copied = true
-      } catch {
-        try {
-          copied = legacyCopy(code.textContent)
-        } catch {}
-      }
+      const copied = await copyText(code.textContent)
       if (!copied) window.getSelection().selectAllChildren(code)
       button.classList.toggle('done', copied)
       button.querySelector('span').textContent = copied ? 'Copied' : 'Selected'

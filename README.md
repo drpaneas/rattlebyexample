@@ -3,15 +3,47 @@
 [![Pages](https://github.com/drpaneas/rattlebyexample/actions/workflows/pages.yml/badge.svg)](https://github.com/drpaneas/rattlebyexample/actions/workflows/pages.yml)
 [![Examples](https://github.com/drpaneas/rattlebyexample/actions/workflows/examples.yml/badge.svg)](https://github.com/drpaneas/rattlebyexample/actions/workflows/examples.yml)
 
-Rattle is an experimental programming language from Anthropic. A function can state what it promises, and the compiler checks the proof for every input the contract allows.
+Learn [Rattle](https://github.com/anthropics/rattle), Anthropic’s experimental programming language, through 78 illustrated examples. In each lesson, predict what one small edit will do, then compare your prediction with a real run. This independent guide works without installing a compiler.
 
-Start with [Seven coins and a promise](https://rattlebyexample.com/named-clauses.html). Two children must share all seven coins, and the second must get at least as many as the first. Both `(3, 4)` and `(2, 5)` fit those rules. What promise would make the split fair?
+**[Start with Hello World](https://rattlebyexample.com/hello-world.html)** · [Browse all 78 examples](https://rattlebyexample.com/#examples) · [Set up the compiler](https://rattlebyexample.com/setup.html)
+
+[![Two tests check 0 and 8. The proof covers all 128 even bytes, including 2.](.github/testing.gif)](https://rattlebyexample.com/testing.html#step-4)
+
+## Which mistake does Rattle catch before the test runs?
+
+```rattle
+#[total]
+pub fn half(even: u8) -> u8
+    requires { even % 2 ≡ 0 }
+    ensures { result + result ≡ even }
+{
+    even / 2
+}
+```
+
+The test calls `assert_eq!(half(8), 4);`. Try changing **one** number. What happens if you replace `8` with `7`? What if you replace `4` with `5` instead?
+
+<details>
+<summary>Check your prediction</summary>
+
+- **Change 8 to 7.** The [build rejects `half(7)`](content/diagnostics/odd-input.txt). Every caller, including a test, must prove that the input is even.
+- **Change 4 to 5.** The build succeeds. The [test fails when it runs](content/diagnostics/wrong-expectation.txt) because `half(8)` returns `4`.
+
+The lesson tests just two inputs, 0 and 8. The `ensures` clause says that doubling the result must recover the input for every even byte. Even without a test for `half(2)`, only `1` satisfies that promise.
+
+</details>
+
+[See all 128 even inputs light up](https://rattlebyexample.com/testing.html#step-5) or [try a byte counter at 255](https://rattlebyexample.com/requires-and-ensures.html).
+
+## Choose a starting point
+
+Try [Seven coins and a promise](https://rattlebyexample.com/named-clauses.html). Two children must share all seven coins, and the second must get at least as many as the first. Both `(3, 4)` and `(2, 5)` fit those rules. What promise would make the split fair?
 
 The [index](https://rattlebyexample.com/) lists 78 Rattle lessons. The main path has 71 lessons, followed by an optional seven-step case study on binary search. Start with [Hello World](https://rattlebyexample.com/hello-world.html) for the syntax. Follow the questions through [partial writes](https://rattlebyexample.com/partial-writes.html), [cancellation](https://rattlebyexample.com/cancellation.html) and finally [a verified expression compiler](https://rattlebyexample.com/verified-compiler.html).
 
 ## Read without installing Rattle
 
-In each interactive walkthrough, make a prediction before selecting **Next step**. Try the exercise, then expand **Check your answer**. Open the proof files when you want to see how a claim is established.
+In each interactive walkthrough, make a prediction before selecting **Next step**. Use the link button beside it to share that exact step. Try the exercise, then expand **Check your answer**. Open the proof files when you want to see how a claim is established.
 
 In all 78 lessons, read **Original code**, switch to **One change** and predict the result. Open **What Rattle says** to see how far the program got. A build may fail, a test may fail, or the program may run and print a surprising answer. For example, [removing the zero padding](content/diagnostics/price-padding.txt) turns `$3.05` into `$3.5`. **View edit and log** shows the patch, commands, statuses and recorded output. **Trace by hand** marks a separate reasoning exercise.
 
