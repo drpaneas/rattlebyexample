@@ -50,7 +50,7 @@
   {
     "slug": "missed-by-tests",
     "title": "Two passing tests",
-    "intro": "Two tests pass. Now slide a window of ten records one place to the right. When will the addition first fail? Predict the result before you move the window.",
+    "intro": "Two small tests pass. How far can we slide a window of ten records before the sum of its endpoints stops fitting in 32 bits?",
     "files": [
       {
         "path": "src/lib.rt",

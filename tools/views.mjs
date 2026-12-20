@@ -5,7 +5,6 @@ import { illustrated, walkthrough } from './walkthroughs.mjs'
 import { diagnosticKeywords, exerciseResults } from './diagnostics.mjs'
 import { comparison, hasComparison } from './comparison.mjs'
 import { recordedRun } from './recorded-run.mjs'
-import { demos, demoFor } from './wasm.mjs'
 
 const project = 'https://github.com/drpaneas/rattlebyexample'
 const source = (path) => `${upstream}/blob/${revision}/${path}`
@@ -61,7 +60,6 @@ function row(l) {
     l.intro,
     l.preview || '',
     l.excerpt ? 'upstream excerpt' : 'standalone',
-    demos.has(l.slug) ? 'live wasm webassembly' : '',
     l.slug === 'named-clauses' ? 'named clauses balanced split fair' : '',
     illustrated(l.slug) ? 'illustrated walkthrough' : '',
     diagnosticKeywords(l.slug),
@@ -69,7 +67,7 @@ function row(l) {
   ]
     .join(' ')
     .replace(/\s+/g, ' ')
-  const badge = demos.has(l.slug) ? '<small>Live</small>' : l.excerpt ? '<small>Excerpt</small>' : ''
+  const badge = l.excerpt ? '<small>Excerpt</small>' : ''
   return `<li data-index="${escape(searchable)}"><a href="${l.slug}.html"><span class="num">${l.number}</span><span>${escape(l.title)}</span>${badge}${icon('next', 16)}</a></li>`
 }
 export function home() {
@@ -110,7 +108,7 @@ export function home() {
       <h2 id="all"><span>All examples</span> <span class="badge" aria-live="polite">${lessons.length}</span></h2>
       <div class="search">${icon('search', 19)}<input type="search" id="search" placeholder="Search examples…" autocomplete="off" spellcheck="false" aria-label="Search examples" aria-keyshortcuts="/"><kbd>/</kbd><button type="button" hidden aria-label="Clear search">${icon('clear', 18)}</button></div>
     </div>
-    <p class="catalog-key">Change inputs in <button type="button" class="find-live" hidden>${demos.size} Live examples</button><noscript>the Live examples with JavaScript enabled</noscript> using WebAssembly. ${examples.length} lessons have their own project. The ${lessons.length - examples.length} marked <strong>Excerpt</strong> come from larger programs.</p>
+    <p class="catalog-key">Step through the illustrations at your own pace. ${examples.length} lessons have their own project. The ${lessons.length - examples.length} marked <strong>Excerpt</strong> come from larger programs.</p>
     <div class="chapters">
     ${chapters
       .map(
@@ -129,42 +127,7 @@ function command(text) {
   return `<div class="shell snippet"><pre><code>${escape(text)}</code></pre>${copyButton}</div>`
 }
 
-function midpointDemo() {
-  return `<section class="listing midpoint" aria-labelledby="move-title" hidden>
-    <div>
-      <h2 id="move-title">Move the ten-record window</h2>
-      <p>Jump to the first overflow, then lower the starting index by one. The browser simulates the arithmetic for each input.</p>
-      <div class="bounds">
-        <label>Start <input id="low" type="number" inputmode="numeric" min="0" max="4294967285" value="10" required></label>
-        <button type="button" data-start="2147483643">First overflow</button>
-        <button type="button" data-start="10">Reset</button>
-      </div>
-    </div>
-    <output for="low" aria-live="polite" aria-atomic="true"></output>
-  </section>`
-}
-
-function runner(demo) {
-  if (!demo) return ''
-  const { name, inputs, hint, requires, wasm } = demo
-  const fields = inputs.map(({ id, max, value }) =>
-    `<label>${id} <input id="arg-${id}" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${value}" required></label>`,
-  )
-  return `<div class="live" id="live" data-wasm="${wasm}" data-fn="${name}" data-requires="${escape(requires ?? '')}">
-    <form hidden novalidate aria-label="Run ${name} in WebAssembly">
-      <p>${escape(hint)}</p>
-      <div class="arguments">${fields.join('')}
-        <button class="primary" type="submit">${icon('play', 16)} Run</button>
-        <button type="reset">Reset</button>
-      </div>
-      <output for="${inputs.map(p => 'arg-' + p.id).join(' ')}" aria-live="polite" aria-atomic="true"></output>
-    </form>
-    <p class="unavailable">This demo needs JavaScript and WebAssembly. You can still follow the walkthrough.</p>
-    <p class="scope"><a href="setup.html#live">WebAssembly</a> runs one call. Only the native Rattle build checks proofs.</p>
-  </div>`
-}
-
-function listing({ path, code, notes }, excerpt, demo) {
+function listing({ path, code, notes }, excerpt) {
   const lines = code.split('\n')
   const rows = lines
     .map((line, i) => `<span class="line" data-num="${i + 1}">${highlight(line)}</span>`)
@@ -173,7 +136,6 @@ function listing({ path, code, notes }, excerpt, demo) {
     <div class="file snippet">
       <div class="file-head"><h2>${icon('file', 17)} ${escape(path)}${excerpt ? ' <small>Excerpt</small>' : ''}</h2>${copyButton}</div>
       <pre tabindex="0" aria-label="${escape(path)}"><code>${rows}</code></pre>
-      ${runner(demo)}
     </div>
     <ol class="notes" aria-label="Line notes for ${escape(path)}">${notes.map((n) => `<li><button type="button" title="Highlight line ${n.line}" data-line="${n.line}" aria-label="Highlight line ${n.line}" aria-pressed="false">${n.line}</button><p>${prose(n.text)}</p></li>`).join('')}</ol>
     </section>`
@@ -215,7 +177,7 @@ function furtherReading(slug) {
     'first-failure': `<h2>See the Rattle compiler’s goal</h2>
       <p>In the downloaded <code>first-failure/src/lib.rt</code>, replace the body with <code>(low + high) / 2</code>. From <code>examples/</code> on a supported host, inspect the open goals and then try the proved build.</p>
       ${command('bazel run //first-failure:first_failure.dev\nbazel build //first-failure:first_failure')}
-      <p>The <a href="rattle-results/first-failure.txt">compiler log</a> shows <code>overflow_add-result</code> failing with two equal endpoints. A search usually skips empty windows. Would requiring <code>low &lt; high</code> fix this? The <a href="missed-by-tests.html#move-title">ten-record window</a> still overflows. So do the unequal endpoints in the standalone AnTT model. All three sums reach 2³².</p>`,
+      <p>The <a href="rattle-results/first-failure.txt">compiler log</a> shows <code>overflow_add-result</code> failing with two equal endpoints. A search usually skips empty windows. Would requiring <code>low &lt; high</code> fix this? The <a href="missed-by-tests.html#rattle-run">ten-record window</a> still overflows. So do the unequal endpoints in the standalone AnTT model. All three sums reach 2³².</p>`,
     'source-to-silicon': `<h2>Where the proof stops</h2>
       <p>This program proves progress on one branch. It never reads a record. The <a href="binary-search.html">binary search lesson</a> shows what a complete library search promises about the returned index and duplicate keys.</p>
       <p>The proof relies on the front end, the proof checker and the machine model. A signal can kill the process, and even a verified program can run out of stack. See the <a href="setup.html#trust">assumptions</a> and the <a href="verified-compiler.html">expression compiler</a> for a theorem about the output of an actual executable.</p>`,
@@ -268,9 +230,8 @@ function relatedLesson(slug) {
 
 export function lesson(l, i) {
   const extras = l.files.slice(1)
-  const demo = demoFor(l)
   const recorded = recordedRun(l)
-  const edit = l.slug === 'missed-by-tests' ? midpointDemo() : comparison(l)
+  const edit = comparison(l)
   const action = l.excerpt
     ? 'Check the upstream example'
     : l.test
@@ -294,13 +255,13 @@ export function lesson(l, i) {
   <article class="wrap">
     <div class="trail"><a href="index.html#examples">${icon('back', 17)} All examples</a><span>${icon('next', 14)} ${escape(l.chapter)}</span><small>${l.number} / ${lessons.length}</small></div>
     <h1>${escape(l.title)}</h1>
-    <p class="lead">${prose(l.intro)}${demo ? ' <a href="#live">Try it live</a>' : ''}</p>
+    <p class="lead">${prose(l.intro)}</p>
     ${walkthrough(l.slug)}
     ${l.preview ? `<section class="listing preview">
       <pre><code>${l.preview.split('\n').map(highlight).join('\n')}</code></pre>
       <div><h2>${l.slug === 'recursive-proofs' ? 'AnTT excerpt' : 'Start here'}</h2><p>${prose(l.previewNote)}</p></div>
     </section>` : ''}
-    ${listing(l.files[0], l.excerpt, demo)}
+    ${listing(l.files[0], l.excerpt)}
     ${extras.length ? `<details class="proof-files">
       <summary>Explore the AnTT ${extras.some(f => f.path.startsWith('proofs/')) ? 'proof files' : 'specification'}</summary>
       ${extras.map(f => listing(f, l.excerpt)).join('')}
@@ -314,7 +275,7 @@ export function lesson(l, i) {
         ${exerciseResults(l.slug)}
       </section>
     </div>
-    ${edit ? `<div class="experiment">${l.slug === 'missed-by-tests' ? '' : '<h2>Explore a recorded edit</h2>'}${edit}</div>` : ''}
+    ${edit ? `<div class="experiment"><h2>Explore a recorded edit</h2>${edit}</div>` : ''}
     ${recorded}
     ${furtherReading(l.slug)}
     ${relatedLesson(l.slug)}
@@ -347,10 +308,7 @@ export function setup() {
     <p>Press <kbd>/</kbd> to search. Select a line number in the notes to highlight its code. Use the left and right arrow keys to move between examples.</p>
     <p>Each lesson opens with an illustrated walkthrough. Try <a href="binary-search.html">Binary search</a>. Predict which crate comes next, then select <strong>Next step</strong> to find out. While a walkthrough button has focus, the arrow keys move between steps.</p>
     <p>The lessons use plain Rattle unless they explicitly select a dialect. Arithmetic, casts and indexing can generate proof obligations. The <code>#![dialect(Rust)]</code> mode has different rules. For example, an out-of-bounds index in that dialect can panic at runtime.</p>
-    <p>Expected output describes what a program should print for the supplied input. Walkthroughs trace values by hand. See the ${ext(project + '/actions/workflows/examples.yml', 'Linux checks')} for build results, proofs, tests and output comparisons.</p>
-    <h2 id="live">What runs in a Live example?</h2>
-    <p>In <a href="named-clauses.html#live">Seven coins</a>, enter 8 and press <strong>Run</strong>. You should get <code>(4, 4)</code>. In <a href="requires-and-ensures.html#live">Requires and ensures</a>, enter 255. The demo checks the input rule and skips the call. A native Rattle build requires the caller to prove that rule ahead of time.</p>
-    <p>When we build the site, a small translator reads the arithmetic and input conditions of ten functions and turns them into WebAssembly. Your browser runs that translation offline. You can change the numbers. It cannot compile your own Rattle code or check AnTT proofs. The <a href="#trust">native proof</a> applies to the original Rattle program and does not cover this translation.</p>
+    <p>Walkthroughs trace values by hand. Expected output shows what each example should print. The <a href="rattle-results/suite.txt">recorded checks</a> show which programs matched their expected output. See the ${ext(project + '/actions/workflows/examples.yml', 'Linux checks')} for build results, proofs, tests and output comparisons.</p>
     <h2 id="build">1. Prepare the compiler</h2>
     <p>These examples use ${ext(upstream + '/tree/' + revision, 'Anthropic’s Rattle')} at revision <code>${revision.slice(0, 9)}</code>. This unmaintained release is a research preview. Its authors advise against production use. Use an isolated environment with trusted code and caches. The current toolchain cannot run natively on macOS.</p>
     <p>Allow 32 GiB of RAM, about 10 GB of free disk, and network access. Install GCC, rustup, Bash 4.4 or newer, GNU coreutils 8.31 or newer, and Bazelisk as <code>bazel</code>. Follow the ${local('rattle/README.md', 'compiler build instructions')}.</p>

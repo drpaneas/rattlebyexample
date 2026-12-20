@@ -1,5 +1,4 @@
 const paths = {
-  play: 'M6 4v16l13-8Z',
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   back: 'M20 12H4m7-7-7 7 7 7',
   external: 'M6 18 18 6M6 6h12v12',

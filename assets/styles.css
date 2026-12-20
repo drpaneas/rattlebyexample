@@ -1341,43 +1341,6 @@ article summary {
   color: var(--accent-deep);
 }
 
-.midpoint .bounds,
-.midpoint label {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.midpoint .bounds {
-  margin-top: 14px;
-}
-.midpoint input {
-  width: 15ch;
-  font: 15px var(--mono);
-  border: 1px solid var(--edge);
-  padding: 8px;
-  border-radius: 6px;
-  background: var(--paper);
-}
-.midpoint button {
-  color: var(--accent-deep);
-  background: var(--soft);
-  border-radius: 6px;
-  font-size: 15px;
-  font-weight: 650;
-  padding: 7px 12px;
-}
-.midpoint button:hover {
-  background: var(--lit);
-}
-.midpoint output {
-  padding: 14px;
-  white-space: pre-wrap;
-  background: var(--hint);
-  border-radius: 8px;
-  font: 14px/1.8 var(--mono);
-}
-
 /* Compare one edit with its captured proof diagnostic. */
 .comparison {
   margin-bottom: 30px;
@@ -1518,75 +1481,6 @@ article summary {
 }
 .chapter small + .i-next {
   margin-left: -6px;
-}
-.find-live,
-.chapter li[data-index*="live wasm"] small {
-  color: var(--string);
-  font-weight: 700;
-}
-.find-live {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.live {
-  border-top: 1px solid var(--edge);
-  background: var(--paper);
-  padding: 16px 19px;
-  font-size: 15px;
-  scroll-margin-block: 24px;
-}
-.live .arguments,
-.live label {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-}
-.live .arguments {
-  margin: 13px 0 16px;
-}
-.live label {
-  font: 550 14px var(--mono);
-  gap: 8px;
-}
-.live input {
-  background: var(--hint);
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  padding: 9px;
-  width: 15ch;
-  font-size: 16px;
-}
-.live input[max="255"] {
-  width: 8ch;
-}
-.live .primary {
-  font-size: 15px;
-  padding: 8px 14px;
-  gap: 6px;
-}
-.live button[type="reset"] {
-  color: var(--accent-deep);
-  font-weight: 620;
-}
-.live output {
-  display: block;
-  background: var(--hint);
-  padding: 10px 14px;
-  border-radius: 7px;
-  color: var(--string);
-  font: 600 14px/1.6 var(--mono);
-  overflow-wrap: anywhere;
-}
-.live output.blocked {
-  color: var(--num);
-}
-.live .scope {
-  margin-top: 10px;
-  font-size: 14px;
-}
-.live .scope a {
-  font-weight: 650;
 }
 .proof-files, .recorded {
   margin: 22px 0;
