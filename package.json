@@ -1,5 +1,6 @@
 {
   "name": "rattle-by-example",
+  "license": "Apache-2.0",
   "description": "An offline field guide to the Rattle programming language",
   "private": true,
   "type": "module",

@@ -455,6 +455,13 @@ test('archive contains complete crates, proof files and expected output', () => 
   try {
     execFileSync('unzip', ['-q', 'site/rattle-examples.zip', '-d', temp])
     const dir = join(temp, 'examples')
+    assert.equal(read(join(dir, 'LICENSE')), read('LICENSE'))
+    assert.equal(read('site/LICENSE.txt'), read('LICENSE'))
+    for (const file of readdirSync('licenses')) {
+      const notice = read(join('licenses', file))
+      assert.equal(read(join(dir, 'licenses', file)), notice)
+      assert.equal(read(join('site/licenses', file)), notice)
+    }
     assert.equal(read(join(dir, 'compare-rattle.py')), read('tools/compare-rattle.py'))
     assert.equal(read(join(dir, 'check-edits.py')), read('tools/check-edits.py'))
     assert.deepEqual(JSON.parse(read(join(dir, 'edits.json'))), manifest)

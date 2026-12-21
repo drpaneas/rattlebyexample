@@ -116,6 +116,8 @@ The last command applies the broken midpoint edit to a temporary copy of the `fi
 
 See the [contribution guide](CONTRIBUTING.md) to edit a lesson, check a proof or submit a pull request. Please [report security issues privately](SECURITY.md).
 
-## Credits
+## License and credits
+
+The original code, lessons and illustrations in Rattle by Example are licensed under the [Apache License 2.0](LICENSE). Third-party materials retain their own licenses, including the [fonts](assets/fonts/) under the SIL Open Font License 1.1.
 
 The tutorial format takes inspiration from [Go by Example](https://gobyexample.com/). Portions of the examples adapt the Rattle repository, copyright 2026 Anthropic PBC. See [the adaptation notes](licenses/README.txt), [notice](licenses/Rattle-NOTICE.txt) and [Apache License 2.0](licenses/Rattle-Apache-2.0.txt).

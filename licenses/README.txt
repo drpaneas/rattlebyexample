@@ -1,3 +1,11 @@
+Rattle by Example
+Copyright 2026 Rattle by Example contributors
+
+The original code, lessons and illustrations are licensed under the Apache
+License, Version 2.0. Third-party materials retain their own licenses.
+The website's fonts are distributed under the SIL Open Font License 1.1.
+The font licenses are included alongside the fonts in assets/fonts/.
+
 Rattle by Example is an independent tutorial. Its content includes adaptations
 of the Rattle guide, reference, skills, tests and proofs, as well as excerpts
 from the Rattle repository. Original copyright 2026 Anthropic PBC. The lessons
