@@ -52,6 +52,7 @@ function archive(sourcesOnly = false) {
   try {
     const dir = join(temp, 'examples')
     cpSync(join(root, 'licenses'), join(dir, 'licenses'), { recursive: true })
+    cpSync(join(root, 'LICENSE'), join(dir, 'LICENSE'))
     cpSync(join(root, 'content/rattle'), join(dir, 'rattle-results'), { recursive: true })
     cpSync(join(root, 'tools/compare-rattle.py'), join(dir, 'compare-rattle.py'))
     cpSync(join(root, 'tools/check-edits.py'), join(dir, 'check-edits.py'))
@@ -137,6 +138,7 @@ The script writes raw logs under edit-runs/ and skips edits if the control
 fails. Edited builds and some runs are expected to fail. Compare with
 the recorded logs in diagnostics/ in the published archive.
 
+The original examples are licensed under the Apache License 2.0 (see LICENSE).
 Sources include adaptations of Rattle © 2026 Anthropic PBC.
 See licenses/README.txt and the notices and license in that directory.
 
@@ -167,6 +169,7 @@ cpSync(join(root, 'assets'), join(output, 'assets'), { recursive: true })
 cpSync(join(root, 'content/diagnostics'), join(output, 'diagnostics'), { recursive: true })
 cpSync(join(root, 'content/rattle'), join(output, 'rattle-results'), { recursive: true })
 cpSync(join(root, 'licenses'), join(output, 'licenses'), { recursive: true })
+cpSync(join(root, 'LICENSE'), join(output, 'LICENSE.txt'))
 write(join(output, 'assets/scene.svg'), landscape())
 write(join(output, 'assets/night.svg'), landscape(true))
 write(join(output, 'assets/logo.svg'), logo())
