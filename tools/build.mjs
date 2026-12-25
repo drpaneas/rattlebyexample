@@ -4,7 +4,7 @@ import { resolve, relative, join, dirname } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
-import { examples, lessons, projectFiles, revision, upstream } from './catalog.mjs'
+import { examples, lessons, projectFiles, release, revision, upstream } from './catalog.mjs'
 import { landscape, logo, valley } from './scene.mjs'
 import { home, setup, lesson } from './views.mjs'
 import { cases } from '../content/checks/cases.mjs'
@@ -71,6 +71,13 @@ local_path_override(
     const index = []
     for (const l of examples) {
       for (const [name, text] of Object.entries(projectFiles(l))) write(join(dir, l.slug, name), text)
+      // For the downloaded compiler, which reads this in place of BUILD.bazel. It is not part of
+      // projectFiles, so the fingerprints of the recorded edits stay as they are.
+      write(join(dir, l.slug, 'Rattle.json'), JSON.stringify({
+        name: l.crate,
+        version: '0.1.0',
+        crates: { [l.crate]: { path: '.', deps: ['std'] } },
+      }, null, 2))
       index.push(l.number + '  ' + l.title + '\n    ' + l.command)
     }
     for (const slug of Object.keys(cases)) {
@@ -90,12 +97,26 @@ Read the lesson at https://rattlebyexample.com/named-clauses.html
 The main path ends with the verified expression compiler. The optional
 binary search case study starts with rust-dialect.
 
-Unzip beside a checkout of Anthropic's Rattle at this revision.
+The quickest way to run a crate is the downloaded compiler from the Rattle
+Foundation, ${release}, a volunteer continuation of Rattle that is not
+connected to Anthropic. It is an early preview, not for production use.
+Use a trusted, isolated x86-64 Linux environment with AVX2. To install
+it, see https://rattlebyexample.com/setup.html and then try
+
+cd hello-world
+cargo-rattle prove
+cargo-rattle run
+
+To prove all the crates and compare the program output, run
+python3 check.py --cargo-rattle from examples/.
+
+The download does not run tests. For the tests, the excerpts and the
+recorded edits, build the compiler from source. Unzip beside a checkout
+of Anthropic's Rattle at this revision.
 ${upstream}/tree/${revision}
 
-Use a trusted, isolated x86-64 Linux environment with AVX2. This
-research preview has known limitations. For compiler setup, see
-https://rattlebyexample.com/setup.html
+This research preview has known limitations. For compiler setup, see
+https://rattlebyexample.com/setup.html#build
 
 Adjust MODULE.bazel if the checkout is elsewhere. After building the
 compiler, try these commands from the extracted examples directory.
@@ -110,7 +131,7 @@ Each binary has an expected.txt. Libraries have proofs and no executable.
 Upstream excerpts stay in their original projects. For the latest checks,
 see https://github.com/drpaneas/rattlebyexample/actions/workflows/examples.yml
 
-To check all the crates in this archive, run python3 check.py.
+To check all the crates in this archive with Bazel, run python3 check.py.
 
 The proof-demos folder contains standalone AnTT models. Each isolates one
 claim from the lesson. The broken versions are deliberately false. With
