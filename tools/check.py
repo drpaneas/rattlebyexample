@@ -1,4 +1,6 @@
-"""Prove the bundled crates, run their tests and check each program's stdout."""
+"""Prove the bundled crates, run their tests and check each program's stdout.
+
+Uses Bazel and a compiler built from source, or, with --cargo-rattle, the downloaded compiler."""
 import argparse
 import json
 from pathlib import Path
@@ -30,9 +32,25 @@ def upstream_targets(catalog):
     return builds, tests
 
 
-def check_output(root, path, name):
+def check_download(root, crates, programs):
+    """Prove each crate with cargo-rattle and compare stdout. Tests need Bazel."""
+    failed = []
+    for path in crates:
+        print(f"Proving {path.name}", flush=True)
+        if subprocess.run(["cargo-rattle", "prove", "--quiet"], cwd=path).returncode:
+            failed.append(path.name)
+    for path, name in programs:
+        if path.name not in failed and not check_output(root, path, path / "target/prove/bin" / name):
+            failed.append(path.name)
+    if failed:
+        sys.exit("Unexpected results in " + ", ".join(failed))
+    print(f"Proved {len(crates)} crates and compared stdout from {len(programs)} programs. "
+          "No tests or upstream examples were run.")
+
+
+def check_output(root, path, binary):
     expected = (path / "expected.txt").read_bytes()
-    args = [root / "bazel-bin" / path.name / name]
+    args = [binary]
     if path.name == "reading-files":
         args.append(root / "note.txt")
     try:
@@ -59,7 +77,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--include-upstream", type=Path, metavar="CATALOG", nargs="+", default=[],
                         help="also check the excerpt targets from the given lesson catalogs")
+    parser.add_argument("--cargo-rattle", action="store_true",
+                        help="use the downloaded compiler: proofs and program output only")
     args = parser.parse_args()
+    if args.cargo_rattle and args.include_upstream:
+        parser.error("upstream examples need Bazel")
     root = Path(__file__).resolve().parent
     if not (root / "MODULE.bazel").is_file():
         sys.exit("Run the copy in the extracted examples directory.")
@@ -75,7 +97,7 @@ def main():
     if translated:
         print("Running x86-64 Linux programs through binfmt_misc.", flush=True)
 
-    builds, tests, programs = [], [], []
+    builds, tests, programs, crates = [], [], [], []
     for build in sorted(root.glob("*/BUILD.bazel")):
         path = build.parent
         if path.name.startswith("bazel-"):
@@ -87,6 +109,7 @@ def main():
             sys.exit(f"Missing crate rule in {build}")
         kind, name = match.groups()
         builds.append(f"//{path.name}:{name}")
+        crates.append(path)
         if kind == "binary":
             if not (path / "expected.txt").is_file():
                 sys.exit(f"Missing expected.txt for {path.name}")
@@ -95,6 +118,9 @@ def main():
             tests.append(f"//{path.name}:{test}")
     if not builds or not programs or not tests:
         sys.exit("The examples directory must contain crates, programs and tests.")
+    if args.cargo_rattle:
+        check_download(root, crates, programs)
+        return
 
     upstream_builds, upstream_tests = ([], [])
     for catalog in args.include_upstream:
@@ -113,7 +139,8 @@ def main():
     if build.returncode:
         # bazel-bin can still contain executables from an earlier build.
         sys.exit("The build failed. Skipping stdout checks to avoid running stale binaries.")
-    failed = [p.name for p, name in programs if not check_output(root, p, name)]
+    failed = [p.name for p, name in programs
+              if not check_output(root, p, root / "bazel-bin" / p.name / name)]
     if failed:
         sys.exit("Unexpected results in " + ", ".join(failed))
     if test.returncode:

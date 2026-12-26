@@ -1,4 +1,4 @@
-import { chapters, examples, lessons, neighbor, revision, upstream } from './catalog.mjs'
+import { chapters, examples, lessons, neighbor, revision, upstream, release } from './catalog.mjs'
 import { icon, emblem } from './icons.mjs'
 import { highlight, escape, prose } from './highlight.mjs'
 import { illustrated, walkthrough } from './walkthroughs.mjs'
@@ -263,10 +263,14 @@ export function lesson(l, i) {
     : (l.slug === 'hello-world' ? 'Open <code>hello-world/src/main.rt</code> in the archive. A crate is a unit the compiler builds. This one produces an executable. ' : '') +
       'From the <code>examples/</code> directory on x86-64 Linux, ' +
       (l.test
-        ? 'run the test target to check both the proofs and the test results.'
+        ? 'run the test target to check both the proofs and the test results. The downloaded compiler cannot run tests yet, so this needs the one built from source.'
         : l.library
-          ? 'build the library to check its proof obligations. A successful build normally prints no proof text.'
-          : 'use Bazel to build and run this program.')
+          ? 'check the proof obligations of the library with the downloaded compiler.'
+          : 'prove and run this program with the downloaded compiler. <code>run</code> alone checks no proof.')
+  // Whole crates also run with the downloaded compiler. Tests and excerpts need Bazel.
+  const download = !l.excerpt && !l.test &&
+    `cd ${l.slug}\ncargo-rattle prove` +
+      (l.library ? '' : `\ncargo-rattle run${l.slug === 'reading-files' ? ' -- ../note.txt' : ''}`)
   return frame(
     l.title,
     l.intro,
@@ -301,7 +305,11 @@ export function lesson(l, i) {
     ${relatedLesson(l.slug)}
     <section class="run"><h2>${action}</h2>
       <p>${context} <a href="setup.html">Setup guide</a></p>
-      ${command(l.command)}
+      ${download
+        ? `${command(download)}
+      <p>With the compiler built from source, run this from <code>examples/</code> instead.</p>
+      ${command(l.command)}`
+        : command(l.command)}
       ${l.excerpt ? '' : `<a class="download" href="rattle-examples.zip" download>${icon('download', 16)} Download all example crates</a>`}
     </section>
     <details class="refs"><summary>Related source files</summary>
@@ -322,7 +330,7 @@ export function setup() {
   <article class="wrap guide">
     <div class="trail"><a href="index.html#examples">${icon('back', 17)} All examples</a></div>
     <h1>Setup guide</h1>
-    <p class="lead">You can read every example offline. To build and verify the full Rattle crates, you’ll need an x86-64 Linux machine with AVX2.</p>
+    <p class="lead">You can read every example offline. To build and verify the full Rattle crates, you’ll need an x86-64 Linux machine with AVX2. A download gets you started in a few minutes.</p>
     <h2>Reading the examples</h2>
     <p>Start with <a href="named-clauses.html">seven coins</a>. Which two promises allow an unfair split? Try adding one more. If you prefer to learn the syntax first, begin with <a href="hello-world.html">Hello World</a>.</p>
     <p>Try a prediction without installing anything. In <a href="requires-and-ensures.html#compare">Requires and ensures</a>, select <strong>One change</strong> to see <code>next(255)</code>. Predict what the compiler will say, then choose <strong>What Rattle says</strong>. In <a href="testing.html">Tests and contracts</a>, compare a call that breaks a promise with a test that expects the wrong answer.</p>
@@ -331,27 +339,40 @@ export function setup() {
     <p>Use the link button beside <strong>Next step</strong> to copy the public URL of that step. Even when reading offline, the link points to the website and leaves out your local file path.</p>
     <p>The lessons use plain Rattle unless they explicitly select a dialect. Arithmetic, casts and indexing can generate proof obligations. The <code>#![dialect(Rust)]</code> mode has different rules. For example, an out-of-bounds index in that dialect can panic at runtime.</p>
     <p>Walkthroughs trace values by hand. Expected output shows what each example should print. The <a href="rattle-results/suite.txt">recorded checks</a> show which programs matched their expected output. See the ${ext(project + '/actions/workflows/examples.yml', 'Linux checks')} for build results, proofs, tests and output comparisons.</p>
-    <h2 id="build">1. Prepare the compiler</h2>
+    <h2 id="download">1. Download the compiler</h2>
+    <p>The quickest way to run the lessons is the package from the ${ext('https://github.com/rattle-foundation/rattle', 'Rattle Foundation')}, a volunteer project that continues Rattle. It is not connected to Anthropic, and this guide is independent of both. The release named here, <code>${release}</code>, is an early preview that nobody has audited. Do not use it in production, and run it only on code you trust. Its ${ext(`https://github.com/rattle-foundation/rattle/blob/${release}/rattle/docs/THREAT_MODEL.md`, 'threat model')} lists known holes.</p>
+    <p>You need x86-64 Linux with AVX2, Python 3.11 or newer, <code>curl</code> and 4 GB of free disk. The ${ext('https://rattle-foundation.github.io/install.sh', 'install script')} checks the SHA-256 of the download, unpacks it into <code>~/.rattle</code> and adds a line to your shell’s startup files. It needs no root.</p>
+    ${command(`curl -fsSL https://rattle-foundation.github.io/install.sh |\n  sh -s -- --version ${release}\n. ~/.rattle/env`)}
+    <p>The ${ext('https://rattle-foundation.github.io/install/', 'install page')} shows how to do the same by hand. There is a Windows package too, but it cannot check proofs yet, and there is no Mac package of the compiler.</p>
+    <p>The download proves and runs the standalone crates. It cannot run their <code>#[test]</code> functions, and the excerpts and recorded edits expect the pinned sources. For those, <a href="#build">build the compiler from source</a>.</p>
+    <h2>2. Get the examples</h2>
+    <p>The example archive holds ${examples.length} standalone crates and a plain-text sample for the file lesson. The other ${lessons.length - examples.length} lessons are excerpts. Their commands run inside the original checkout, with the original proofs and test inputs.</p>
+    <a class="primary" href="rattle-examples.zip" download>${icon('download', 18)} Download example crates</a>
+    <p>With the downloaded compiler you can unzip the archive anywhere.</p>
+    ${command('unzip rattle-examples.zip\ncd examples/hello-world\ncargo-rattle prove\ncargo-rattle run')}
+    <p><code>prove</code> checks the contracts and ends with <code>Proved \`hello_world\`</code>. <code>run</code> prints <code>Hello, world!</code>. It checks no proof and says so.</p>
+    <p>To try an edit, change the greeting in <code>src/main.rt</code>, repeat <code>cargo-rattle run</code> and compare the output with <code>expected.txt</code>. Restore the greeting before checking the whole archive.</p>
+    <p>To prove every standalone crate and compare the program output, run this from <code>examples/</code>.</p>
+    ${command('python3 check.py --cargo-rattle')}
+    <h2>3. Check a contract</h2>
+    <p>Open <a href="requires-and-ensures.html">Requires and ensures</a>. A crate puts code and contracts in <code>src/</code>, mathematical definitions in <code>specs/</code>, and answers to proof obligations in <code>proofs/</code>. <code>Rattle.json</code> names the crate and its dependencies for the download, and <code>BUILD.bazel</code> does so for Bazel.</p>
+    ${command('cd examples/requires-and-ensures\ncargo-rattle prove')}
+    <p>Change <code>next(254)</code> to <code>next(255)</code> in <code>src/lib.rt</code> and prove again. The new argument <a href="diagnostics/requires-and-ensures.txt">violates the precondition</a>, and the open goal is printed. Restore the original call and repeat. A successful proof checks the stated claims under the threat model above. <code>build</code> and <code>run</code> carry no such guarantee.</p>
+    <h2 id="build">4. Or build the compiler from source</h2>
+    <p>This is the way to run everything in this guide, including the tests, the excerpts and the recorded edits.</p>
     <p>These examples use ${ext(upstream + '/tree/' + revision, 'Anthropic’s Rattle')} at revision <code>${revision.slice(0, 9)}</code>. This unmaintained release is a research preview. Its authors advise against production use. Use an isolated environment with trusted code and caches. The current toolchain cannot run natively on macOS.</p>
     <p>Allow 32 GiB of RAM, about 10 GB of free disk, and network access. Install GCC, rustup, Bash 4.4 or newer, GNU coreutils 8.31 or newer, and Bazelisk as <code>bazel</code>. Follow the ${local('rattle/README.md', 'compiler build instructions')}.</p>
     <p>For a fresh checkout, run these commands from the directory where you want to keep Rattle and the examples.</p>
     ${command(`git clone ${upstream}.git rattle\ngit -C rattle checkout --detach ${revision}`)}
     <p>Check for <code>rattle/rattle/build/rattle</code> first. If it’s missing, a bootstrap takes roughly four to six hours on 12 cores.</p>
     ${command('(cd rattle/antt && rustup target add x86_64-unknown-linux-musl)\n(cd rattle/rattle && ./bootstrap.sh)')}
-    <h2>2. Get the examples</h2>
-    <p>The download contains ${examples.length} standalone crates and a plain-text sample for the file lesson. The other ${lessons.length - examples.length} lessons are excerpts. Their commands run inside the original checkout, with the original proofs and test inputs.</p>
-    <a class="primary" href="rattle-examples.zip" download>${icon('download', 18)} Download example crates</a>
-    <p>Unzip the archive beside the checkout. The module uses a relative path to Rattle. If you keep it elsewhere, update <code>examples/MODULE.bazel</code>.</p>
+    <p>Unzip the example archive beside the checkout. The module uses a relative path to Rattle. If you keep it elsewhere, update <code>examples/MODULE.bazel</code>.</p>
     ${command('unzip rattle-examples.zip\ncd examples\nbazel run //hello-world:hello_world')}
-    <p>You should see <code>Hello, world!</code>. The first build also checks the logic and standard library, which can take several minutes.</p>
-    <p>To try an edit, change the greeting in <code>hello-world/src/main.rt</code> and repeat just the <code>bazel run</code> command from <code>examples/</code>. Compare the output with <code>hello-world/expected.txt</code>. Restore the greeting before checking the whole archive.</p>
-    <h2>3. Check a contract</h2>
-    <p>Open <a href="requires-and-ensures.html">Requires and ensures</a>. A crate puts code and contracts in <code>src/</code>, mathematical definitions in <code>specs/</code>, and answers to proof obligations in <code>proofs/</code>. The <code>BUILD.bazel</code> file names the crate and its dependencies.</p>
-    ${command('bazel build //requires-and-ensures:requires_and_ensures')}
-    <p>Change <code>next(254)</code> to <code>next(255)</code> in <code>requires-and-ensures/src/lib.rt</code>. The new argument <a href="diagnostics/requires-and-ensures.txt">violates the precondition</a>. To inspect open goals as you edit, use the development target.</p>
+    <p>You should see <code>Hello, world!</code>. The first build also checks the logic and standard library, which can take several minutes. To check a contract, run <code>bazel build //requires-and-ensures:requires_and_ensures</code>. To inspect open goals as you edit, use the development target. It gives no verdict.</p>
     ${command('bazel run //requires-and-ensures:requires_and_ensures.dev')}
-    <p>Restore the original call and repeat the normal build. The development command alone gives no verdict. A successful proved build checks the stated claims under the <a href="${source('rattle/docs/THREAT_MODEL.md')}" data-source="rattle/docs/THREAT_MODEL.md">Rattle threat model</a>. Unproved builds carry no guarantees.</p>
-    <h2>4. See when a test fails</h2>
+    <p>Unproved builds carry no guarantees. A successful proved build checks the stated claims under the <a href="${source('rattle/docs/THREAT_MODEL.md')}" data-source="rattle/docs/THREAT_MODEL.md">Rattle threat model</a>.</p>
+    <h2>5. See when a test fails</h2>
+    <p>Tests run through Bazel, so this step needs the compiler built from source.</p>
     <p>Open <a href="testing.html">Tests and contracts</a>. Run both tests once, then make one change at a time in <code>testing/src/lib.rt</code>. Repeat this command after each edit.</p>
     ${command('bazel test --test_output=errors //testing:testing_test')}
     <p>First change the expected answer in <code>assert_eq!</code> from 4 to 5. The call <code>half(8)</code> still meets its precondition. Look for the test name <code>halves_eight</code> and the word <code>panicked</code> in the <a href="diagnostics/wrong-expectation.txt">test log</a>. In this crate a failed assertion prints neither value.</p>

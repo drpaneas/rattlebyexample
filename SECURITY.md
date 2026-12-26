@@ -2,7 +2,7 @@
 
 Use [GitHub’s private vulnerability report form](https://github.com/drpaneas/rattlebyexample/security/advisories/new) for issues affecting the website, example downloads or build workflows. Include the affected page or commit, the impact, and minimal steps to reproduce it. Remove credentials, private code and personal data. Keep sensitive details out of public issues and pull requests.
 
-For bugs in the language, compiler or prover, consult the [upstream Rattle project](https://github.com/anthropics/rattle/security). For incorrect lesson text or unexpected output without security impact, [open an issue](https://github.com/drpaneas/rattlebyexample/issues/new).
+For bugs in the language, compiler or prover, consult the [upstream Rattle project](https://github.com/anthropics/rattle/security). If you found one with the downloaded compiler, report it to the [Rattle Foundation](https://github.com/rattle-foundation/rattle/security). For incorrect lesson text or unexpected output without security impact, [open an issue](https://github.com/drpaneas/rattlebyexample/issues/new).
 
 ## Running examples safely
 

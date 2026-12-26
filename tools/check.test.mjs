@@ -502,6 +502,7 @@ test('archive contains complete crates, proof files and expected output', () => 
       for (const [path, text] of Object.entries(projectFiles(l)))
         assert.equal(file(path), text === '' ? '' : text + '\n')
       assert(file('BUILD.bazel').includes('name = "' + l.crate + '"'))
+      assert.deepEqual(Object.keys(JSON.parse(file('Rattle.json')).crates), [l.crate])
       assert(!/proved\s*=\s*False/.test(file('BUILD.bazel')))
       assert(file('proofs/Lib.antt').length > 0)
       for (const { code } of l.files) {
