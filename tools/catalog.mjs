@@ -48,6 +48,9 @@ export function neighbor(index, delta) {
 }
 
 export const revision = '3237c1496bb7566637d2bacf51c67d8c984d4e56'
+// The downloadable compiler that the run instructions name. It comes from the Rattle Foundation,
+// not from the pinned revision above. Change it only after running the lessons with the new release.
+export const release = 'v0.1.0-preview.3'
 export const upstream = 'https://github.com/anthropics/rattle'
 export const examples = lessons.filter((l) => !l.excerpt)
 for (const [i, l] of lessons.entries()) {

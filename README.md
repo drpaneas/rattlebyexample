@@ -77,7 +77,30 @@ For an optional local HTTP preview, `npm start` builds the site and runs Python 
 
 The [source archive](https://rattlebyexample.com/rattle-examples.zip) contains 64 individual crates in one Bazel module. There are 46 binary examples with expected output and 18 libraries, including two test targets. Fourteen more lessons use excerpts from larger upstream projects. Each excerpt page gives the command for its original project.
 
-The [setup guide](https://rattlebyexample.com/setup.html) starts with an exercise you can do in a browser. To compile Rattle programs locally, you need x86-64 Linux with AVX2. Bootstrapping the compiler takes about four to six hours on 12 cores with 32 GiB of RAM. Follow the [compiler instructions](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md) in a trusted, isolated environment. Place the extracted `examples/` next to the repository directory `rattle/`, or adjust the override in `examples/MODULE.bazel`.
+The [setup guide](https://rattlebyexample.com/setup.html) starts with an exercise you can do in a browser. To compile Rattle programs locally, you need x86-64 Linux with AVX2.
+
+### With the downloaded compiler
+
+The [Rattle Foundation](https://github.com/rattle-foundation/rattle), a volunteer project that continues Rattle and is not connected to Anthropic, publishes a ready-made compiler. You need Python 3.11 or newer, `curl` and 4 GB of free disk. The release below is an early preview that nobody has audited. It is not for production use, so run it only on code you trust.
+
+```sh
+curl -fsSL https://rattle-foundation.github.io/install.sh | sh -s -- --version v0.1.0-preview.3
+. ~/.rattle/env
+```
+
+Then, from the extracted `examples/` directory:
+
+```sh
+(cd hello-world && cargo-rattle prove && cargo-rattle run)
+(cd named-clauses && cargo-rattle prove)
+python3 check.py --cargo-rattle
+```
+
+`prove` checks the contracts. `build` and `run` check no proof. The last command proves the 64 standalone crates and compares the output of the 46 programs. The download does not run `#[test]` functions, and the excerpts and recorded edits expect the pinned Anthropic sources. For those, build from source.
+
+### With a compiler built from source
+
+Bootstrapping the compiler takes about four to six hours on 12 cores with 32 GiB of RAM. Follow the [compiler instructions](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md) in a trusted, isolated environment. Place the extracted `examples/` next to the repository directory `rattle/`, or adjust the override in `examples/MODULE.bazel`.
 
 ```sh
 cd examples
